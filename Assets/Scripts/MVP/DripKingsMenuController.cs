@@ -17,6 +17,7 @@ namespace DripKings.MVP
         private bool raceLoaded;
         private GarageVehiclePreview garagePreview;
         private DripKingsTabletView tabletView;
+        private int selectedPaint = -1;
 
         private GUIStyle primaryButton;
         private GUIStyle secondaryButton;
@@ -58,6 +59,21 @@ namespace DripKings.MVP
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             raceLoaded = scene.name == RacingScene;
+            if (!raceLoaded) return;
+
+            // A reversible runtime street district keeps the existing checkpoint scene
+            // and its .meta files untouched. We can swap this for authored assets later.
+            if (FindFirstObjectByType<RaceDistrictStreets>() == null)
+                new GameObject("DRIP KINGS Test Commercial District")
+                    .AddComponent<RaceDistrictStreets>();
+            ArcadeCarController car = FindFirstObjectByType<ArcadeCarController>();
+            if (car != null)
+            {
+                if (car.GetComponent<RaceCarVisuals>() == null)
+                    car.gameObject.AddComponent<RaceCarVisuals>();
+                if (car.GetComponent<RaceHandlingFeedback>() == null)
+                    car.gameObject.AddComponent<RaceHandlingFeedback>();
+            }
         }
 
         private void OnDestroy()
@@ -127,6 +143,8 @@ namespace DripKings.MVP
         private void OpenGarage()
         {
             if (raceLoaded) Time.timeScale = 0f;
+            selectedPaint = LocalGarage.SavedPaintIndex;
+            if (garagePreview != null) garagePreview.PreviewPaint(selectedPaint);
             page = Page.Garage;
         }
 
@@ -137,13 +155,13 @@ namespace DripKings.MVP
             if (tabletView != null) tabletView.GoHome();
         }
 
-        private void BuyPaint()
+        private bool BuySelectedPaint(int index)
         {
+            if (!LocalGarage.BuySavedPaint(index)) return false;
             LocalGarage garage = FindFirstObjectByType<LocalGarage>();
-            if (garage != null)
-                garage.BuyNextPaint();
-            else
-                LocalGarage.BuySavedPaint();
+            if (garage != null) garage.RefreshFromSave();
+            if (garagePreview != null) garagePreview.ShowSavedPaint();
+            return true;
         }
 
         private void OnGUI()
@@ -221,7 +239,7 @@ namespace DripKings.MVP
             if (Button(new Rect(830, 316, 320, 112), "TABLET", false))
                 OpenNewspaper();
 
-            Label(new Rect(130, 445, 320, 38), "DRIVE / HANDBRAKE / CHECKPOINTS", 14, Muted, TextAnchor.MiddleCenter);
+            Label(new Rect(130, 445, 320, 38), "DRIVE / E-BRAKE / CHECKPOINTS", 14, Muted, TextAnchor.MiddleCenter);
             Label(new Rect(480, 445, 320, 38), "CUSTOMIZE YOUR RIDE", 14, Muted, TextAnchor.MiddleCenter);
             Label(new Rect(830, 445, 320, 38), "APPS / SHOPS / CLASSIFIEDS", 14, Muted, TextAnchor.MiddleCenter);
             if (raceLoaded)
@@ -250,20 +268,38 @@ namespace DripKings.MVP
             Label(new Rect(744, 309, 330, 32), "LOCAL CREDITS", 17, Muted);
             Label(new Rect(744, 341, 330, 70), credits.ToString(), 47, Gold,
                 TextAnchor.MiddleLeft, FontStyle.Bold);
-            Label(new Rect(744, 402, 330, 35),
-                "PAINT  " + (paint + 1) + " / " + LocalGarage.PaintStyleCount, 22, Cream);
-            if (Button(new Rect(744, 448, 315, 64),
-                "REPAINT  - " + LocalGarage.PaintCost + " CR", true))
-                BuyPaint();
+            if (!LocalGarage.IsValidPaint(selectedPaint))
+                selectedPaint = paint;
+            if (garagePreview != null) garagePreview.PreviewPaint(selectedPaint);
+
+            Label(new Rect(744, 402, 360, 34),
+                "PREVIEW: " + LocalGarage.PaintName(selectedPaint), 20, Cream);
+            for (int i = 0; i < LocalGarage.PaintStyleCount; i++)
+            {
+                Rect swatch = new Rect(744 + i * 67, 441, 57, 39);
+                Color originalBackground = GUI.backgroundColor;
+                GUI.backgroundColor = LocalGarage.PaintColor(i);
+                if (GUI.Button(swatch, i == selectedPaint ? "✓" : ""))
+                    selectedPaint = i;
+                GUI.backgroundColor = originalBackground;
+                if (i == selectedPaint)
+                    Fill(new Rect(swatch.x, swatch.y + 39, swatch.width, 3), Gold);
+            }
+            if (selectedPaint == paint)
+                Label(new Rect(744, 489, 333, 45), "THIS PAINT IS ALREADY APPLIED", 16, Gold);
+            else if (Button(new Rect(744, 489, 327, 48),
+                "BUY PAINT  - " + LocalGarage.PaintCost + " CR", true))
+                BuySelectedPaint(selectedPaint);
+
             if (credits < LocalGarage.PaintCost)
-                Label(new Rect(744, 516, 340, 28), "Race to earn more credits.", 15, Gold);
+                Label(new Rect(744, 545, 340, 24), "Need credits? Use DEV REFILL in Tablet.", 14, Gold);
             DrawBackButton();
         }
 
         private void DrawNewspaper()
         {
             if (tabletView != null)
-                tabletView.Draw(BuyPaint);
+                tabletView.Draw(BuySelectedPaint);
             if (Button(new Rect(85, 622, 267, 37), "<  CLOSE TABLET", false))
                 OpenHub();
         }

@@ -17,6 +17,17 @@ namespace DripKings.MVP
         private RenderTexture renderTexture;
         private Material paintMaterial;
         private int appliedPaint = -1;
+        private int candidatePaintIndex = -1;
+
+        public void PreviewPaint(int index)
+        {
+            candidatePaintIndex = LocalGarage.IsValidPaint(index) ? index : -1;
+        }
+
+        public void ShowSavedPaint()
+        {
+            candidatePaintIndex = -1;
+        }
 
         public RenderTexture Texture => renderTexture;
 
@@ -143,7 +154,7 @@ namespace DripKings.MVP
 
             if (!inGarage) return;
 
-            int nextPaint = LocalGarage.SavedPaintIndex;
+            int nextPaint = candidatePaintIndex >= 0 ? candidatePaintIndex : LocalGarage.SavedPaintIndex;
             if (nextPaint != appliedPaint)
             {
                 appliedPaint = nextPaint;

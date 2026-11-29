@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace DripKings.MVP
 {
@@ -27,16 +26,41 @@ namespace DripKings.MVP
         // Shared saved values let the title-menu garage work before the racing scene is loaded.
         public const int PaintCost = 25;
         public static int PaintStyleCount => Palette.Length;
+        private static readonly string[] PaintNames = { "Street Red", "Electric Blue", "Track Green", "Sunburst Yellow", "Pearl White" };
+        public static string PaintName(int index) => IsValidPaint(index) ? PaintNames[index] : "Unknown";
+        public static Color PaintColor(int index) => IsValidPaint(index) ? Palette[index] : Color.gray;
+        public static bool IsValidPaint(int index) => index >= 0 && index < Palette.Length;
+
+        // Development builds ONLY. One click grants test money so the mechanic shop can be tested
+        // without deleting purchases. This does NOT exist in a production player.
+        public static bool AddDeveloperTestCredits(int amount = 1000)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (amount <= 0 || amount > 1000) return false;
+            int before = SavedCredits;
+            if (before > int.MaxValue - amount) return false;
+            PlayerPrefs.SetInt(CreditsKey, before + amount);
+            PlayerPrefs.Save();
+            return true;
+#else
+            return false;
+#endif
+        }
         public static int SavedCredits => Mathf.Max(0, PlayerPrefs.GetInt(CreditsKey, StarterTestCredits));
         public static int SavedPaintIndex => Mathf.Clamp(PlayerPrefs.GetInt(ColorKey, 0), 0, Palette.Length - 1);
         public static Color SavedPaintColor => Palette[SavedPaintIndex];
 
         public static bool BuySavedPaint()
+            => BuySavedPaint((SavedPaintIndex + 1) % Palette.Length);
+
+        // Purchase a SPECIFIC visible color. Existing owners get their own color for free.
+        public static bool BuySavedPaint(int colorIndex)
         {
+            if (!IsValidPaint(colorIndex) || colorIndex == SavedPaintIndex) return false;
             int credits = SavedCredits;
             if (credits < PaintCost) return false;
             PlayerPrefs.SetInt(CreditsKey, credits - PaintCost);
-            PlayerPrefs.SetInt(ColorKey, (SavedPaintIndex + 1) % Palette.Length);
+            PlayerPrefs.SetInt(ColorKey, colorIndex);
             PlayerPrefs.Save();
             return true;
         }
@@ -58,10 +82,14 @@ namespace DripKings.MVP
             }
         }
 
-        private void Update()
+        // Paint is now purchased from a visible swatch in Garage or DEP BOYS.
+        // No blind keyboard purchase while racing.
+
+        public void RefreshFromSave()
         {
-            if (DripKingsMenuController.IsGameplayActive && Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
-                BuyNextPaint();
+            credits = SavedCredits;
+            colorIndex = SavedPaintIndex;
+            ApplyPaint();
         }
 
         public bool BuyNextPaint()
@@ -113,7 +141,7 @@ namespace DripKings.MVP
         {
             if (!DripKingsMenuController.IsGameplayActive) return;
             // Read the shared save so menu purchases never leave stale HUD values.
-            GUI.Label(new Rect(16, 70, 500, 25), $"Garage: {SavedCredits} credits | Paint {SavedPaintIndex + 1}/{Palette.Length} | G: repaint ({Mathf.Max(1, paintCost)})");
+            GUI.Label(new Rect(16, 70, 500, 25), $"Garage: {SavedCredits} credits | Paint: {PaintName(SavedPaintIndex)} | Change it in Garage / DEP BOYS");
         }
     }
 }

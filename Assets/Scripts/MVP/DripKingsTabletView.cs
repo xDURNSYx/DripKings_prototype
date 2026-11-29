@@ -15,6 +15,7 @@ namespace DripKings.MVP
         public bool AtHome => CurrentApp == App.Home;
 
         private string notice = "All shops are fictional. Purchases use local game credits only.";
+        private int selectedPaint = -1;
 
         private static readonly Color Frame = new Color32(5, 9, 17, 255);
         private static readonly Color Screen = new Color32(17, 26, 42, 255);
@@ -34,7 +35,7 @@ namespace DripKings.MVP
 
         public void GoHome() => OpenApp(App.Home);
 
-        public void Draw(Action buyPaint)
+        public void Draw(Func<int, bool> buyPaint)
         {
             Fill(new Rect(92, 172, 1096, 450), Frame);
             Fill(new Rect(100, 181, 1080, 430), Screen);
@@ -44,6 +45,14 @@ namespace DripKings.MVP
                 ClassifiedsMarket.Credits + " CREDITS", 18, Gold, FontStyle.Bold, TextAnchor.MiddleRight);
             if (!AtHome && GUI.Button(new Rect(1011, 197, 141, 33), "HOME"))
                 GoHome();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (AtHome && GUI.Button(new Rect(1001, 197, 153, 33), "DEV +1000 CR"))
+            {
+                notice = LocalGarage.AddDeveloperTestCredits()
+                    ? "+1,000 TEST CREDITS ADDED. Development mode only."
+                    : "Test refill unavailable. No credits were changed.";
+            }
+#endif
 
             Fill(new Rect(124, 241, 1032, 1), new Color(1f, 1f, 1f, 0.15f));
 
@@ -122,19 +131,35 @@ namespace DripKings.MVP
                 Text(new Rect(168, 543, 850, 23), "Prototype listings only. Player-created advertisements are not connected.", 14, Muted);
         }
 
-        private void DrawService(Action buyPaint)
+        private void DrawService(Func<int, bool> buyPaint)
         {
-            Header("DEP BOYS", "Mechanic installs and paint. Buy components at D-BAY or DAUTO ZONE.");
+            Header("DEP BOYS", "Choose a visible paint color, or pay labor to install an owned part.");
             Fill(new Rect(154, 337, 970, 55), Tile);
-            Text(new Rect(173, 342, 610, 28), "CUSTOM PAINT SHOP", 20, Cream, FontStyle.Bold);
-            Text(new Rect(173, 368, 570, 19), "Apply the next saved Garage paint color.", 14, Muted);
-            if (GUI.Button(new Rect(908, 347, 195, 36), "PAINT " + LocalGarage.PaintCost + " CR"))
+            if (!LocalGarage.IsValidPaint(selectedPaint))
+                selectedPaint = LocalGarage.SavedPaintIndex;
+
+            Text(new Rect(173, 341, 320, 28), "CUSTOM PAINT SHOP", 19, Cream, FontStyle.Bold);
+            Text(new Rect(173, 366, 330, 20), "PREVIEW: " + LocalGarage.PaintName(selectedPaint), 15, Gold);
+            for (int i = 0; i < LocalGarage.PaintStyleCount; i++)
             {
-                int before = ClassifiedsMarket.Credits;
-                buyPaint?.Invoke();
-                notice = ClassifiedsMarket.Credits < before
-                    ? "New paint purchased. Garage and race car share the saved color."
-                    : "Paint unavailable: insufficient credits.";
+                Rect swatch = new Rect(539 + i * 65, 348, 53, 32);
+                Color old = GUI.backgroundColor;
+                GUI.backgroundColor = LocalGarage.PaintColor(i);
+                if (GUI.Button(swatch, i == selectedPaint ? "✓" : ""))
+                    selectedPaint = i;
+                GUI.backgroundColor = old;
+                if (i == selectedPaint)
+                    Fill(new Rect(swatch.x, swatch.y + 34, swatch.width, 3), Gold);
+            }
+            if (LocalGarage.SavedPaintIndex == selectedPaint)
+                Text(new Rect(904, 348, 199, 32), "ALREADY APPLIED", 14, Gold, FontStyle.Bold,
+                    TextAnchor.MiddleCenter);
+            else if (GUI.Button(new Rect(908, 347, 195, 36), "PAINT " + LocalGarage.PaintCost + " CR"))
+            {
+                bool success = buyPaint != null && buyPaint(selectedPaint);
+                notice = success
+                    ? LocalGarage.PaintName(selectedPaint) + " paint purchased and saved in your Garage."
+                    : "Paint unavailable: check credit balance.";
             }
             for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
             {
