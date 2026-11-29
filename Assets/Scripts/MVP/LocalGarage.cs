@@ -8,12 +8,26 @@ namespace DripKings.MVP
     {
         private const string CreditsKey = "DripKings.MVP.Credits";
         private const string ColorKey = "DripKings.MVP.Color";
+        private const string StarterGrantKey = "DripKings.MVP.1000CreditTestGrantV1";
+        public const int StarterTestCredits = 1000;
+
+        // One-time offline testing balance. Existing paint, installed parts and shops are untouched.
+        // This must be removed/replaced by a server-authoritative onboarding grant in multiplayer.
+        public static bool EnsureStarterTestCredits()
+        {
+            if (PlayerPrefs.GetInt(StarterGrantKey, 0) == 1) return false;
+            int existing = Mathf.Max(0, PlayerPrefs.GetInt(CreditsKey, 0));
+            PlayerPrefs.SetInt(CreditsKey, Mathf.Max(existing, StarterTestCredits));
+            PlayerPrefs.SetInt(StarterGrantKey, 1);
+            PlayerPrefs.Save();
+            return true;
+        }
         private static readonly Color[] Palette = { Color.red, Color.blue, Color.green, Color.yellow, Color.white };
 
         // Shared saved values let the title-menu garage work before the racing scene is loaded.
         public const int PaintCost = 25;
         public static int PaintStyleCount => Palette.Length;
-        public static int SavedCredits => Mathf.Max(0, PlayerPrefs.GetInt(CreditsKey, 100));
+        public static int SavedCredits => Mathf.Max(0, PlayerPrefs.GetInt(CreditsKey, StarterTestCredits));
         public static int SavedPaintIndex => Mathf.Clamp(PlayerPrefs.GetInt(ColorKey, 0), 0, Palette.Length - 1);
         public static Color SavedPaintColor => Palette[SavedPaintIndex];
 
@@ -27,7 +41,7 @@ namespace DripKings.MVP
             return true;
         }
         [SerializeField] private Renderer carRenderer;
-        [SerializeField] private int startingCredits = 100;
+        [SerializeField] private int startingCredits = StarterTestCredits;
         [SerializeField] private int paintCost = 25;
         private int credits;
         private int colorIndex;
@@ -35,7 +49,7 @@ namespace DripKings.MVP
 
         private void Awake()
         {
-            credits = Mathf.Max(0, PlayerPrefs.GetInt(CreditsKey, startingCredits));
+            credits = Mathf.Max(0, PlayerPrefs.GetInt(CreditsKey, Mathf.Max(startingCredits, StarterTestCredits)));
             colorIndex = Mathf.Clamp(PlayerPrefs.GetInt(ColorKey, 0), 0, Palette.Length - 1);
             if (carRenderer != null)
             {

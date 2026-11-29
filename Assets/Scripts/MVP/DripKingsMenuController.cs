@@ -43,6 +43,9 @@ namespace DripKings.MVP
             }
 
             instance = this;
+            // The operator needs enough saved offline credits to test all tablet apps.
+            // One-time grant does not recur after purchases or affect existing ownership.
+            LocalGarage.EnsureStarterTestCredits();
             DontDestroyOnLoad(gameObject);
             page = Page.Title;
             raceLoaded = SceneManager.GetActiveScene().name == RacingScene;
@@ -102,6 +105,23 @@ namespace DripKings.MVP
                 SceneManager.LoadScene(RacingScene, LoadSceneMode.Single);
                 raceLoaded = true;
             }
+        }
+
+        private void StartNewRace()
+        {
+            if (!raceLoaded)
+            {
+                OpenRace();
+                return;
+            }
+
+            // Restart the current race without erasing Garage, credits, or tablet purchases.
+            MvpRaceRestart restart = FindFirstObjectByType<MvpRaceRestart>();
+            if (restart != null)
+                restart.Restart();
+            else
+                SceneManager.LoadScene(RacingScene, LoadSceneMode.Single);
+            OpenRace();
         }
 
         private void OpenGarage()
@@ -201,11 +221,17 @@ namespace DripKings.MVP
             if (Button(new Rect(830, 316, 320, 112), "TABLET", false))
                 OpenNewspaper();
 
-            Label(new Rect(130, 445, 320, 38), "DRIVE / DRIFT / CHECKPOINTS", 14, Muted, TextAnchor.MiddleCenter);
+            Label(new Rect(130, 445, 320, 38), "DRIVE / HANDBRAKE / CHECKPOINTS", 14, Muted, TextAnchor.MiddleCenter);
             Label(new Rect(480, 445, 320, 38), "CUSTOMIZE YOUR RIDE", 14, Muted, TextAnchor.MiddleCenter);
             Label(new Rect(830, 445, 320, 38), "APPS / SHOPS / CLASSIFIEDS", 14, Muted, TextAnchor.MiddleCenter);
             if (raceLoaded)
-                Label(new Rect(360, 527, 560, 40), "RACE PAUSED  •  ESC TO RESUME", 19, Gold, TextAnchor.MiddleCenter);
+            {
+                if (Button(new Rect(130, 501, 320, 62), "RESTART RACE", false))
+                    StartNewRace();
+                Label(new Rect(493, 507, 650, 51),
+                    "RESUME keeps your position. RESTART returns you to the start.",
+                    17, Gold, TextAnchor.MiddleLeft);
+            }
         }
 
         private void DrawGarage()
