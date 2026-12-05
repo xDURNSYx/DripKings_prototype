@@ -45,15 +45,11 @@ namespace DripKings.MVP
                 Stripe(new Vector3(x, 0.078f, -29), new Vector3(2.35f, .016f, .24f));
             }
 
-            // Sidewalks on outer edges; deliberately no collision so checkpoints
-            // remain reachable while handling and placement are under development.
-            for (int x = -1; x <= 1; x += 2)
-            {
-                Strip("West curb", new Vector3(x * 7.2f, .16f, -7),
-                    new Vector3(.8f, .32f, 53f), Sidewalk);
-                Strip("East curb", new Vector3(25 + x * 7.2f, .16f, -7),
-                    new Vector3(.8f, .32f, 53f), Sidewalk);
-            }
+            Curb("West outer curb", -7.2f, -33.5f, 19.5f);
+            Curb("East outer curb", 32.2f, -33.5f, 19.5f);
+            // Stop two units short of each connector to leave room to turn.
+            Curb("West inner curb", 7.2f, -21f, 7f);
+            Curb("East inner curb", 17.8f, -21f, 7f);
 
             // Center block and surrounding skyline give players motion references
             // and identifiable automotive destinations, without blocking the roads.
@@ -89,9 +85,11 @@ namespace DripKings.MVP
             AddBlock("DASHED LANE MARKING", position, scale, Stripes, false);
         }
 
-        private void Strip(string name, Vector3 position, Vector3 scale, Color tint)
+        private void Curb(string name, float x, float startZ, float endZ)
         {
-            AddBlock(name, position, scale, tint, false);
+            var center = new Vector3(x, .16f, (startZ + endZ) * .5f);
+            var size = new Vector3(.8f, .32f, endZ - startZ);
+            AddBlock(name, center, size, Sidewalk, true);
         }
 
         private void Building(string name, Vector3 ground, Vector3 size, Color tint, bool commercial)
