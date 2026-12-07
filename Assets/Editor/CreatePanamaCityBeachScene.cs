@@ -95,6 +95,13 @@ namespace DripKings.EditorTools
             var runner = worldObject.AddComponent<PcbCoastRunner>();
             runner.Configure(race, garage, car.transform);
 
+            // Global grade for the coast run; see PcbLook for the settings and why.
+            var postObject = new GameObject("PCB Post Processing");
+            var volume = postObject.AddComponent<UnityEngine.Rendering.Volume>();
+            volume.isGlobal = true;
+            volume.priority = 10f;
+            volume.sharedProfile = PcbLook.EnsureProfile();
+
             // Sky and atmosphere are saved with the scene so it previews correctly
             // in the editor before Play, and so the skybox shader ships in builds.
             Material sky = EnsureSkyMaterial();

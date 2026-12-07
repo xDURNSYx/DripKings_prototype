@@ -15,6 +15,7 @@ namespace DripKings.MVP.PanamaCity
         private readonly List<Vector3> vertices = new List<Vector3>(8192);
         private readonly List<Vector3> normals = new List<Vector3>(8192);
         private readonly List<Vector2> uvs = new List<Vector2>(8192);
+        private readonly List<Vector4> tangents = new List<Vector4>(8192);
         private readonly List<int> triangles = new List<int>(16384);
 
         public int VertexCount => vertices.Count;
@@ -39,6 +40,7 @@ namespace DripKings.MVP.PanamaCity
             }
 
             Vector3 normal = cross.normalized;
+            Vector4 tangent = TangentOf(a, b, c, ua, ub, uc, normal);
             int start = vertices.Count;
             vertices.Add(a);
             vertices.Add(b);
@@ -49,9 +51,44 @@ namespace DripKings.MVP.PanamaCity
             uvs.Add(ua);
             uvs.Add(ub);
             uvs.Add(uc);
+            tangents.Add(tangent);
+            tangents.Add(tangent);
+            tangents.Add(tangent);
             triangles.Add(start);
             triangles.Add(start + 1);
             triangles.Add(start + 2);
+        }
+
+        /// <summary>
+        /// Per-face tangent from the UV gradient, so the normal maps generated in the
+        /// palette have a frame to work in. The w component carries handedness.
+        /// </summary>
+        private static Vector4 TangentOf(Vector3 a, Vector3 b, Vector3 c,
+            Vector2 ua, Vector2 ub, Vector2 uc, Vector3 normal)
+        {
+            Vector2 du1 = ub - ua;
+            Vector2 du2 = uc - ua;
+            float determinant = du1.x * du2.y - du2.x * du1.y;
+            if (Mathf.Abs(determinant) < 1e-9f) return FallbackTangent(normal);
+
+            Vector3 dp1 = b - a;
+            Vector3 dp2 = c - a;
+            Vector3 tangent = (dp1 * du2.y - dp2 * du1.y) / determinant;
+            Vector3 bitangent = (dp2 * du1.x - dp1 * du2.x) / determinant;
+
+            tangent -= normal * Vector3.Dot(normal, tangent);
+            if (tangent.sqrMagnitude < 1e-8f) return FallbackTangent(normal);
+            tangent.Normalize();
+            float handedness = Vector3.Dot(Vector3.Cross(normal, tangent), bitangent) < 0f ? -1f : 1f;
+            return new Vector4(tangent.x, tangent.y, tangent.z, handedness);
+        }
+
+        private static Vector4 FallbackTangent(Vector3 normal)
+        {
+            Vector3 tangent = Vector3.Cross(normal, Vector3.up);
+            if (tangent.sqrMagnitude < 1e-6f) tangent = Vector3.Cross(normal, Vector3.right);
+            tangent.Normalize();
+            return new Vector4(tangent.x, tangent.y, tangent.z, 1f);
         }
 
         public void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d,
@@ -145,6 +182,7 @@ namespace DripKings.MVP.PanamaCity
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
             mesh.SetUVs(0, uvs);
+            mesh.SetTangents(tangents);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             return mesh;

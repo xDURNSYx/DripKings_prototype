@@ -42,6 +42,7 @@ namespace DripKings.MVP.PanamaCity
     public sealed class PcbPalette
     {
         private readonly Dictionary<PcbRole, Material> materials = new Dictionary<PcbRole, Material>();
+        private readonly Dictionary<Texture2D, Color32[]> sources = new Dictionary<Texture2D, Color32[]>();
         private readonly List<Texture2D> textures = new List<Texture2D>();
         private readonly List<Material> owned = new List<Material>();
 
@@ -66,26 +67,26 @@ namespace DripKings.MVP.PanamaCity
             Texture2D facadePink = FacadeTexture("PCB Facade Pink", new Color32(232, 198, 190, 255),
                 new Color32(58, 88, 110, 255), 97);
 
-            Add(PcbRole.Asphalt, new Color32(150, 150, 150, 255), 0.22f, 0f, asphalt, 1f / 9f);
-            Add(PcbRole.Kerb, new Color32(196, 192, 184, 255), 0.15f, 0f, concrete, 1f / 4f);
-            Add(PcbRole.Sidewalk, new Color32(206, 202, 194, 255), 0.16f, 0f, concrete, 1f / 6f);
+            Add(PcbRole.Asphalt, new Color32(150, 150, 150, 255), 0.22f, 0f, asphalt, 1f / 9f, 3.2f);
+            Add(PcbRole.Kerb, new Color32(196, 192, 184, 255), 0.15f, 0f, concrete, 1f / 4f, 2.4f);
+            Add(PcbRole.Sidewalk, new Color32(206, 202, 194, 255), 0.16f, 0f, concrete, 1f / 6f, 2.6f);
             Add(PcbRole.PaintWhite, new Color32(242, 242, 236, 255), 0.28f, 0f, null, 1f);
             Add(PcbRole.PaintYellow, new Color32(238, 190, 62, 255), 0.28f, 0f, null, 1f);
-            Add(PcbRole.Sand, new Color32(238, 222, 190, 255), 0.10f, 0f, sand, 1f / 8f);
-            Add(PcbRole.DuneGrass, new Color32(150, 158, 96, 255), 0.06f, 0f, dune, 1f / 5f);
-            Add(PcbRole.Water, new Color32(84, 168, 190, 255), 0.62f, 0.08f, water, 1f / 60f);
+            Add(PcbRole.Sand, new Color32(238, 222, 190, 255), 0.10f, 0f, sand, 1f / 8f, 1.6f);
+            Add(PcbRole.DuneGrass, new Color32(150, 158, 96, 255), 0.06f, 0f, dune, 1f / 5f, 2.2f);
+            Add(PcbRole.Water, new Color32(84, 168, 190, 255), 0.74f, 0.08f, water, 1f / 80f, 1.6f);
             Add(PcbRole.Foam, new Color32(236, 244, 246, 255), 0.42f, 0f, null, 1f);
-            Add(PcbRole.Roof, new Color32(176, 174, 170, 255), 0.12f, 0f, roof, 1f / 5f);
-            Add(PcbRole.Concrete, new Color32(178, 174, 166, 255), 0.14f, 0f, concrete, 1f / 8f);
+            Add(PcbRole.Roof, new Color32(176, 174, 170, 255), 0.12f, 0f, roof, 1f / 5f, 2.4f);
+            Add(PcbRole.Concrete, new Color32(178, 174, 166, 255), 0.14f, 0f, concrete, 1f / 8f, 2.4f);
             Add(PcbRole.Metal, new Color32(186, 192, 200, 255), 0.62f, 0.75f, null, 1f);
             Add(PcbRole.DarkMetal, new Color32(74, 78, 86, 255), 0.52f, 0.65f, null, 1f);
-            Add(PcbRole.Wood, new Color32(176, 150, 120, 255), 0.10f, 0f, wood, 1f / 3f);
-            Add(PcbRole.PalmTrunk, new Color32(126, 108, 86, 255), 0.05f, 0f, wood, 1f / 2f);
+            Add(PcbRole.Wood, new Color32(176, 150, 120, 255), 0.10f, 0f, wood, 1f / 3f, 2f);
+            Add(PcbRole.PalmTrunk, new Color32(126, 108, 86, 255), 0.05f, 0f, wood, 1f / 2f, 2f);
             Add(PcbRole.PalmLeaf, new Color32(74, 118, 62, 255), 0.10f, 0f, null, 1f);
             Add(PcbRole.Glass, new Color32(88, 128, 148, 255), 0.94f, 0.30f, null, 1f);
-            Add(PcbRole.FacadeLight, new Color32(255, 255, 255, 255), 0.35f, 0.02f, facadeLight, 1f / 3.6f);
-            Add(PcbRole.FacadeWarm, new Color32(255, 255, 255, 255), 0.30f, 0.02f, facadeWarm, 1f / 3.6f);
-            Add(PcbRole.FacadePink, new Color32(255, 255, 255, 255), 0.30f, 0.02f, facadePink, 1f / 3.6f);
+            Add(PcbRole.FacadeLight, new Color32(255, 255, 255, 255), 0.35f, 0.02f, facadeLight, 1f / 3.6f, 2.2f);
+            Add(PcbRole.FacadeWarm, new Color32(255, 255, 255, 255), 0.30f, 0.02f, facadeWarm, 1f / 3.6f, 2.2f);
+            Add(PcbRole.FacadePink, new Color32(255, 255, 255, 255), 0.30f, 0.02f, facadePink, 1f / 3.6f, 2.2f);
             Add(PcbRole.StuccoWhite, new Color32(240, 238, 230, 255), 0.14f, 0f, null, 1f);
             Add(PcbRole.StuccoCream, new Color32(226, 206, 172, 255), 0.14f, 0f, null, 1f);
             Add(PcbRole.NeonTeal, new Color32(64, 226, 210, 255), 0.75f, 0.10f, null, 1f);
@@ -102,7 +103,7 @@ namespace DripKings.MVP.PanamaCity
         }
 
         private void Add(PcbRole role, Color color, float smoothness, float metallic,
-            Texture2D map, float uvScale)
+            Texture2D map, float uvScale, float bump = 0f)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
@@ -128,10 +129,56 @@ namespace DripKings.MVP.PanamaCity
                     material.SetTexture("_MainTex", map);
                     material.SetTextureScale("_MainTex", scale);
                 }
+                if (bump > 0f) ApplyNormalMap(material, map, scale, bump);
             }
             materials[role] = material;
             owned.Add(material);
         }
+
+        /// <summary>
+        /// Relief for a surface that would otherwise read as flat plastic. The height
+        /// field is the albedo's own luminance, so every texture gets matching grain
+        /// without a second authoring pass, and the result is a tangent-space normal map
+        /// sized to exactly the same tiling as the base colour.
+        /// </summary>
+        private void ApplyNormalMap(Material material, Texture2D map, Vector2 scale, float strength)
+        {
+            if (!material.HasProperty("_BumpMap")) return;
+            Texture2D normal = NormalMap(map, strength);
+            if (normal == null) return;
+
+            material.SetTexture("_BumpMap", normal);
+            material.SetTextureScale("_BumpMap", scale);
+            if (material.HasProperty("_BumpScale")) material.SetFloat("_BumpScale", 1f);
+            material.EnableKeyword("_NORMALMAP");
+        }
+
+        private Texture2D NormalMap(Texture2D source, float strength)
+        {
+            if (!sources.TryGetValue(source, out Color32[] pixels)) return null;
+            int size = source.width;
+            var result = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                // Wrap the samples so the tile still seams correctly.
+                float left = Luminance(pixels[y * size + (x - 1 + size) % size]);
+                float right = Luminance(pixels[y * size + (x + 1) % size]);
+                float down = Luminance(pixels[((y - 1 + size) % size) * size + x]);
+                float up = Luminance(pixels[((y + 1) % size) * size + x]);
+
+                var normal = new Vector3((left - right) * strength, (down - up) * strength, 1f).normalized;
+                result[y * size + x] = new Color32(
+                    (byte)Mathf.Clamp(Mathf.RoundToInt((normal.x * 0.5f + 0.5f) * 255f), 0, 255),
+                    (byte)Mathf.Clamp(Mathf.RoundToInt((normal.y * 0.5f + 0.5f) * 255f), 0, 255),
+                    (byte)Mathf.Clamp(Mathf.RoundToInt((normal.z * 0.5f + 0.5f) * 255f), 0, 255),
+                    255);
+            }
+            return Finish(source.name + " Normal", result, size);
+        }
+
+        private static float Luminance(Color32 color)
+            => (color.r * 0.299f + color.g * 0.587f + color.b * 0.114f) / 255f;
 
         public void Dispose()
         {
@@ -141,6 +188,7 @@ namespace DripKings.MVP.PanamaCity
                 Discard(texture);
             owned.Clear();
             textures.Clear();
+            sources.Clear();
             materials.Clear();
         }
 
@@ -163,6 +211,7 @@ namespace DripKings.MVP.PanamaCity
             texture.SetPixels32(pixels);
             texture.Apply(true, false);
             textures.Add(texture);
+            sources[texture] = pixels;
             return texture;
         }
 
@@ -226,9 +275,12 @@ namespace DripKings.MVP.PanamaCity
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
-                float wave = Mathf.Sin(x * 0.19f + Mathf.Sin(y * 0.11f) * 2.4f) * 0.5f + 0.5f;
-                float chop = Mathf.Sin((x * 0.6f + y * 0.8f) + Hash(x, y, 7) * 6f) * 0.5f + 0.5f;
-                float value = 0.72f + wave * 0.20f + chop * 0.10f;
+                // Two swells on different headings plus fine chop. A single sine tiles
+                // into an obvious quilt once the plane runs to the horizon.
+                float swell = Mathf.Sin((x * 0.13f + y * 0.05f)) * 0.5f
+                            + Mathf.Sin((y * 0.17f - x * 0.06f)) * 0.5f;
+                float chop = (Hash(x, y, 7) - 0.5f);
+                float value = 0.70f + swell * 0.10f + chop * 0.10f;
                 pixels[y * size + x] = new Color32(
                     (byte)Mathf.Clamp(value * 96f, 0, 255),
                     (byte)Mathf.Clamp(value * 196f, 0, 255),

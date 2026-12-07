@@ -57,6 +57,27 @@ Surface detail comes from small procedural textures (asphalt, concrete, sand, du
 water, wood, roof gravel, stucco window facades, checkers) generated at runtime — no
 imported art, no external downloads.
 
+## Look and lighting
+
+The grade lives in `Assets/Settings/VolumeProfiles/PCB_CoastRun.asset` and is regenerated
+from code by `Drip Kings > World > Rebuild Coast Run Look` (`Assets/Editor/PcbLook.cs`),
+so it is reproducible and reviewable rather than hand-tuned YAML:
+
+- **ACES tonemapping** with +0.45 exposure, contrast +14, saturation +10 and a warm
+  white balance. ACES holds the sunlit sand and the shaded shopfronts in one exposure.
+- **Bloom** 0.6 at a 0.82 threshold with a warm tint — the low sun on chrome, glass and
+  the water is most of the late-afternoon read.
+- **Vignette** 0.24.
+- **SSAO** is active on `PC_High_Renderer` (radius 0.55 m, intensity 0.55).
+- **MSAA 4x** is on in `PC_High`; the cables, spokes and lane lines were aliasing badly
+  at 1x.
+
+Every textured material also gets a **procedural tangent-space normal map** built from
+its own albedo luminance at the same tiling, so asphalt grain, concrete stipple, sand,
+plank gaps, facade window reveals and the water chop have real relief. The meshes carry
+per-face tangents from the UV gradient (`PcbMeshBuilder.TangentOf`) so the maps have a
+frame to work in.
+
 ## Performance shape
 
 Geometry is accumulated into **one mesh per material per 600 m of route** (~211 draw
