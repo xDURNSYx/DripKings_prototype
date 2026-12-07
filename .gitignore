@@ -31,3 +31,8 @@ Thumbs.db
 UpgradeLog.htm
 UnitySnapshot.json
 Drip Kings Proposal.txt
+
+# Restored automatically by the Unity MCP package's NuGet resolver; never part of the game
+Assets/Plugins/NuGet/
+Assets/Plugins/NuGet.meta
+Assets/Plugins.meta

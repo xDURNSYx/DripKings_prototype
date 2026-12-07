@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/DripKings_MVP_Test.unity
     guid: 8a97cf11a7415b849bcf49b86e59b712
   - enabled: 1
+    path: Assets/Scenes/PanamaCityBeach.unity
+    guid: fe6175d5b7a1f9a41ad172467f73a9bc
+  - enabled: 1
     path: Assets/Scenes/NetcodeBootstrap.unity
     guid: f5a93bc41ea7426390174edbcfc352bd
   - enabled: 1

@@ -9,12 +9,14 @@ namespace DripKings.MVP
     {
         public const string StartupScene = "DripKings_StartMenu";
         public const string RacingScene = "DripKings_MVP_Test";
+        public const string CoastRunScene = "PanamaCityBeach";
 
         private enum Page { Title, Hub, Race, Garage, Newspaper }
 
         private static DripKingsMenuController instance;
         private Page page = Page.Title;
         private bool raceLoaded;
+        private string activeRaceScene = RacingScene;
         private GarageVehiclePreview garagePreview;
         private DripKingsTabletView tabletView;
         private int selectedPaint = -1;
@@ -49,21 +51,30 @@ namespace DripKings.MVP
             LocalGarage.EnsureStarterTestCredits();
             DontDestroyOnLoad(gameObject);
             page = Page.Title;
-            raceLoaded = SceneManager.GetActiveScene().name == RacingScene;
+            raceLoaded = IsRaceScene(SceneManager.GetActiveScene().name);
+            if (SceneManager.GetActiveScene().name == CoastRunScene) activeRaceScene = CoastRunScene;
             Time.timeScale = 1f;
             SceneManager.sceneLoaded += OnSceneLoaded;
             garagePreview = gameObject.AddComponent<GarageVehiclePreview>();
             tabletView = gameObject.AddComponent<DripKingsTabletView>();
         }
 
+        private static bool IsRaceScene(string sceneName)
+            => sceneName == RacingScene || sceneName == CoastRunScene;
+
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            raceLoaded = scene.name == RacingScene;
-            if (!raceLoaded) return;
+            if (!IsRaceScene(scene.name))
+            {
+                raceLoaded = false;
+                return;
+            }
 
-            // A reversible runtime street district keeps the existing checkpoint scene
-            // and its .meta files untouched. We can swap this for authored assets later.
-            if (FindFirstObjectByType<RaceDistrictStreets>() == null)
+            raceLoaded = true;
+            activeRaceScene = scene.name;
+
+            // The short test district belongs to the prototype race scene only.
+            if (scene.name == RacingScene && FindFirstObjectByType<RaceDistrictStreets>() == null)
                 new GameObject("DRIP KINGS Test Commercial District")
                     .AddComponent<RaceDistrictStreets>();
             ArcadeCarController car = FindFirstObjectByType<ArcadeCarController>();
@@ -116,16 +127,16 @@ namespace DripKings.MVP
         {
             page = Page.Race;
             Time.timeScale = 1f;
-            if (!raceLoaded)
-            {
-                SceneManager.LoadScene(RacingScene, LoadSceneMode.Single);
-                raceLoaded = true;
-            }
+            // Load only when the wanted course is not already the live scene, so
+            // RESUME keeps the car where it is.
+            if (!raceLoaded || SceneManager.GetActiveScene().name != activeRaceScene)
+                SceneManager.LoadScene(activeRaceScene, LoadSceneMode.Single);
+            raceLoaded = true;
         }
 
         private void StartNewRace()
         {
-            if (!raceLoaded)
+            if (!raceLoaded || SceneManager.GetActiveScene().name != activeRaceScene)
             {
                 OpenRace();
                 return;
@@ -136,7 +147,20 @@ namespace DripKings.MVP
             if (restart != null)
                 restart.Restart();
             else
-                SceneManager.LoadScene(RacingScene, LoadSceneMode.Single);
+                SceneManager.LoadScene(activeRaceScene, LoadSceneMode.Single);
+            OpenRace();
+        }
+
+        /// <summary>Panama City Beach coast run: west end to the east end bridge.</summary>
+        private void StartCoastRun()
+        {
+            activeRaceScene = CoastRunScene;
+            OpenRace();
+        }
+
+        private void StartStreetTrack()
+        {
+            activeRaceScene = RacingScene;
             OpenRace();
         }
 
@@ -229,26 +253,41 @@ namespace DripKings.MVP
 
         private void DrawHub()
         {
-            Label(new Rect(74, 187, 1130, 48), "CHOOSE YOUR LANE", 36, Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Label(new Rect(90, 237, 1100, 32), "Where do you want to go?", 19, Muted, TextAnchor.MiddleCenter);
+            Label(new Rect(74, 173, 1130, 48), "CHOOSE YOUR LANE", 36, Cream, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Label(new Rect(90, 221, 1100, 32), "Where do you want to go?", 19, Muted, TextAnchor.MiddleCenter);
 
-            if (Button(new Rect(130, 316, 320, 112), raceLoaded ? "RESUME RACE" : "RACE", true))
-                OpenRace();
-            if (Button(new Rect(480, 316, 320, 112), "GARAGE", false))
+            const float width = 250f;
+            const float gap = 26f;
+            float left = (1280f - (width * 4f + gap * 3f)) * 0.5f;
+            const float top = 278f;
+
+            bool coastActive = activeRaceScene == CoastRunScene;
+            if (Button(new Rect(left, top, width, 104f), "COAST RUN", true))
+                StartCoastRun();
+            if (Button(new Rect(left + width + gap, top, width, 104f), "STREET TRACK", false))
+                StartStreetTrack();
+            if (Button(new Rect(left + (width + gap) * 2f, top, width, 104f), "GARAGE", false))
                 OpenGarage();
-            if (Button(new Rect(830, 316, 320, 112), "TABLET", false))
+            if (Button(new Rect(left + (width + gap) * 3f, top, width, 104f), "TABLET", false))
                 OpenNewspaper();
 
-            Label(new Rect(130, 445, 320, 38), "DRIVE / E-BRAKE / CHECKPOINTS", 14, Muted, TextAnchor.MiddleCenter);
-            Label(new Rect(480, 445, 320, 38), "CUSTOMIZE YOUR RIDE", 14, Muted, TextAnchor.MiddleCenter);
-            Label(new Rect(830, 445, 320, 38), "APPS / SHOPS / CLASSIFIEDS", 14, Muted, TextAnchor.MiddleCenter);
+            Label(new Rect(left, top + 114f, width, 40f), "WEST END → EAST BRIDGE", 14, Muted, TextAnchor.MiddleCenter);
+            Label(new Rect(left + width + gap, top + 114f, width, 40f), "4-GATE TEST DISTRICT", 14, Muted, TextAnchor.MiddleCenter);
+            Label(new Rect(left + (width + gap) * 2f, top + 114f, width, 40f), "CUSTOMIZE YOUR RIDE", 14, Muted, TextAnchor.MiddleCenter);
+            Label(new Rect(left + (width + gap) * 3f, top + 114f, width, 40f), "APPS / SHOPS / CLASSIFIEDS", 14, Muted, TextAnchor.MiddleCenter);
+
+            Label(new Rect(74, top + 158f, 1132f, 30f),
+                "PANAMA CITY BEACH COAST RUN  ·  FRONT BEACH ROAD FROM THE WEST END TO THE HATHAWAY BRIDGE",
+                15, Gold, TextAnchor.MiddleCenter);
+
             if (raceLoaded)
             {
-                if (Button(new Rect(130, 501, 320, 62), "RESTART RACE", false))
+                if (Button(new Rect(left, 486f, 250f, 58f), "RESTART RACE", false))
                     StartNewRace();
-                Label(new Rect(493, 507, 650, 51),
-                    "RESUME keeps your position. RESTART returns you to the start.",
-                    17, Gold, TextAnchor.MiddleLeft);
+                Label(new Rect(left + width + gap, 492f, 640f, 46f),
+                    (coastActive ? "COAST RUN IS LIVE." : "STREET TRACK IS LIVE.")
+                    + "  RESUME keeps your position. RESTART returns you to the start.",
+                    16, Gold, TextAnchor.MiddleLeft);
             }
         }
 

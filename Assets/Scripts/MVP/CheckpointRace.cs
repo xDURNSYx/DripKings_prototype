@@ -9,8 +9,15 @@ namespace DripKings.MVP
         [SerializeField] private int lapsToFinish = 1;
         [SerializeField] private LocalGarage garage;
         [SerializeField, Min(0)] private int finishReward = 50;
+        [SerializeField] private bool showHud = true;
 
         public void Configure(LocalGarage targetGarage) => garage = targetGarage;
+
+        /// <summary>Number of gates on a longer course, applied before the first Start.</summary>
+        public void SetCheckpointCount(int count) => checkpointCount = Mathf.Clamp(count, 1, 512);
+
+        /// <summary>Courses with their own HUD switch the stock lap readout off.</summary>
+        public void SetHudVisible(bool visible) => showHud = visible;
         private int nextCheckpoint;
         private int completedLaps;
         private float startTime;
@@ -62,6 +69,7 @@ namespace DripKings.MVP
 
         private void OnGUI()
         {
+            if (!showHud) return;
             if (!DripKingsMenuController.IsGameplayActive) return;
             GUI.Label(new Rect(16, 16, 420, 28), finished
                 ? $"FINISH! {finishTime:F2}s | +{awardedCredits} credits"

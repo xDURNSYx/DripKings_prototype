@@ -34,9 +34,14 @@ namespace DripKings.EditorTools
             Directory.CreateDirectory(outputFolder);
             string executable = Path.Combine(outputFolder, "DripKings.exe");
 
+            var scenes = new System.Collections.Generic.List<string> { menuScene, raceScene };
+            // The Panama City Beach coast run ships when its scene has been generated.
+            const string coastRunScene = "Assets/Scenes/PanamaCityBeach.unity";
+            if (File.Exists(coastRunScene)) scenes.Add(coastRunScene);
+
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { menuScene, raceScene },
+                scenes = scenes.ToArray(),
                 locationPathName = executable,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.Development | BuildOptions.AllowDebugging
@@ -46,7 +51,7 @@ namespace DripKings.EditorTools
                 throw new InvalidOperationException("Windows build failed. Inspect the Unity Editor build report.");
 
             Debug.Log("DRIP_KINGS_MVP_BUILD_PASS: " + executable + " | bytes: " + report.summary.totalSize);
-            Debug.Log("DRIP_KINGS_MENU_BUILD_PASS: " + menuScene + " -> " + raceScene);
+            Debug.Log("DRIP_KINGS_MENU_BUILD_PASS: " + string.Join(", ", scenes));
         }
     }
 }
