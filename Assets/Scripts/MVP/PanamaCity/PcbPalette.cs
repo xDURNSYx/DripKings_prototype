@@ -83,7 +83,12 @@ namespace DripKings.MVP.PanamaCity
             Add(PcbRole.Wood, new Color32(176, 150, 120, 255), 0.10f, 0f, wood, 1f / 3f, 2f);
             Add(PcbRole.PalmTrunk, new Color32(126, 108, 86, 255), 0.05f, 0f, wood, 1f / 2f, 2f);
             Add(PcbRole.PalmLeaf, new Color32(74, 118, 62, 255), 0.10f, 0f, null, 1f);
-            Add(PcbRole.Glass, new Color32(88, 128, 148, 255), 0.94f, 0.30f, null, 1f);
+            // Fronds are single quads; with back faces culled they vanish when the car
+            // looks up at a palm. Rendering both faces costs nothing and saves the crown.
+            MakeDoubleSided(materials[PcbRole.PalmLeaf]);
+            // Dark and slightly rough: at 0.94 smoothness every window became a mirror of
+            // the sky and tower bases read as cyan sheets at street level.
+            Add(PcbRole.Glass, new Color32(58, 82, 100, 255), 0.80f, 0.22f, null, 1f);
             Add(PcbRole.FacadeLight, new Color32(255, 255, 255, 255), 0.35f, 0.02f, facadeLight, 1f / 3.6f, 2.2f);
             Add(PcbRole.FacadeWarm, new Color32(255, 255, 255, 255), 0.30f, 0.02f, facadeWarm, 1f / 3.6f, 2.2f);
             Add(PcbRole.FacadePink, new Color32(255, 255, 255, 255), 0.30f, 0.02f, facadePink, 1f / 3.6f, 2.2f);
@@ -133,6 +138,14 @@ namespace DripKings.MVP.PanamaCity
             }
             materials[role] = material;
             owned.Add(material);
+        }
+
+        private static void MakeDoubleSided(Material material)
+        {
+            if (material == null) return;
+            // CullMode.Off. URP Lit exposes it as _CullMode; the Standard shader as _Cull.
+            if (material.HasProperty("_CullMode")) material.SetFloat("_CullMode", 0f);
+            if (material.HasProperty("_Cull")) material.SetFloat("_Cull", 0f);
         }
 
         /// <summary>

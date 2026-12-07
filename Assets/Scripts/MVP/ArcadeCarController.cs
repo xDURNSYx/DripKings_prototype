@@ -21,6 +21,9 @@ namespace DripKings.MVP
         private Rigidbody body;
         private float smoothedSteering;
 
+        /// <summary>Smoothed steering input, -1..1. Read by the car's visual wheels.</summary>
+        public float Steering => smoothedSteering;
+
         private void Awake()
         {
             body = GetComponent<Rigidbody>();

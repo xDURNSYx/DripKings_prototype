@@ -479,8 +479,37 @@ namespace DripKings.MVP.PanamaCity
                     new Vector3(depthAcross + 1.2f, 4.8f, widthAlong + 0.8f), rotation);
                 Box(PcbRole.Concrete, center + Vector3.up * (height * 0.5f + 0.7f),
                     new Vector3(depthAcross + 0.7f, 1.4f, widthAlong + 0.7f), rotation);
-                Box(PcbRole.Roof, center + Vector3.up * (height * 0.5f + 2.8f),
-                    new Vector3(depthAcross * 0.36f, 3.4f, widthAlong * 0.42f), rotation);
+
+                // A setback crown, a parapet ring and real rooftop plant: one flat box on
+                // another is what makes a procedural skyline read as placeholders.
+                float crownHeight = Rand(4.5f, 9f);
+                Vector3 crownCentre = basePoint + Vector3.up * (height + crownHeight * 0.5f);
+                Box(facade, crownCentre,
+                    new Vector3(depthAcross * 0.60f, crownHeight, widthAlong * 0.64f), rotation);
+                Box(PcbRole.Concrete, crownCentre + Vector3.up * (crownHeight * 0.5f + 0.3f),
+                    new Vector3(depthAcross * 0.64f, 0.6f, widthAlong * 0.68f), rotation);
+
+                float halfDepth = depthAcross * 0.5f + 0.1f;
+                float halfWidth = widthAlong * 0.5f + 0.1f;
+                Vector3 parapetBase = basePoint + Vector3.up * (height + 0.55f);
+                Box(PcbRole.StuccoWhite, parapetBase + rotation * new Vector3(0f, 0f, halfWidth),
+                    new Vector3(depthAcross + 0.4f, 1.1f, 0.3f), rotation);
+                Box(PcbRole.StuccoWhite, parapetBase - rotation * new Vector3(0f, 0f, halfWidth),
+                    new Vector3(depthAcross + 0.4f, 1.1f, 0.3f), rotation);
+                Box(PcbRole.StuccoWhite, parapetBase + rotation * new Vector3(halfDepth, 0f, 0f),
+                    new Vector3(0.3f, 1.1f, widthAlong + 0.4f), rotation);
+                Box(PcbRole.StuccoWhite, parapetBase - rotation * new Vector3(halfDepth, 0f, 0f),
+                    new Vector3(0.3f, 1.1f, widthAlong + 0.4f), rotation);
+
+                for (int unit = 0; unit < 2; unit++)
+                {
+                    Vector3 plant = basePoint + Vector3.up * (height + 2.4f)
+                        + rotation * new Vector3(Rand(-depthAcross * 0.22f, depthAcross * 0.22f), 0f,
+                            Rand(-widthAlong * 0.25f, widthAlong * 0.25f));
+                    Box(PcbRole.Metal, plant,
+                        new Vector3(Rand(2.2f, 3.4f), Rand(2.4f, 3.6f), Rand(2.2f, 3.4f)), rotation);
+                }
+
                 Box(PcbRole.NeonTeal, basePoint + Vector3.up * (height - 0.9f),
                     new Vector3(0.5f, 0.35f, widthAlong + 0.5f), rotation);
 
@@ -524,6 +553,21 @@ namespace DripKings.MVP.PanamaCity
                 Box(facade, center, new Vector3(depthAcross, height, widthAlong), rotation);
                 Box(PcbRole.Concrete, center + Vector3.up * (height * 0.5f + 0.35f),
                     new Vector3(depthAcross + 0.5f, 0.8f, widthAlong + 0.5f), rotation);
+
+                if (floors > 1)
+                {
+                    // Rooftop plant: air handlers and a stair head, so the roof line is not
+                    // a single clean slab when the car looks down from the bridge.
+                    Vector3 roof = basePoint + Vector3.up * height;
+                    Box(PcbRole.Metal, roof + Vector3.up * 1.3f
+                            + rotation * new Vector3(Rand(-depthAcross * 0.2f, depthAcross * 0.2f), 0f,
+                                Rand(-widthAlong * 0.25f, widthAlong * 0.25f)),
+                        new Vector3(1.8f, 2.2f, 1.8f), rotation);
+                    Box(PcbRole.Roof, roof + Vector3.up * 0.95f
+                            + rotation * new Vector3(Rand(-depthAcross * 0.25f, depthAcross * 0.25f), 0f,
+                                Rand(-widthAlong * 0.3f, widthAlong * 0.3f)),
+                        new Vector3(2.4f, 1.4f, 2.4f), rotation);
+                }
 
                 if (shopFront)
                 {
@@ -582,6 +626,15 @@ namespace DripKings.MVP.PanamaCity
                 Box(paint, body, new Vector3(1.85f, 0.72f, 4.35f), carRotation);
                 Box(PcbRole.Glass, body + Vector3.up * 0.62f, new Vector3(1.6f, 0.55f, 2.1f), carRotation);
                 Box(PcbRole.DarkMetal, position + Vector3.up * 0.28f, new Vector3(2.0f, 0.3f, 4.2f), carRotation);
+                // Four wheels and a raked screen: without them a parked car is a coloured box.
+                foreach (int side in new[] { -1, 1 })
+                foreach (int axle in new[] { -1, 1 })
+                {
+                    Box(PcbRole.DarkMetal, position + carRotation * new Vector3(side * 0.92f, 0.34f, axle * 1.35f),
+                        new Vector3(0.26f, 0.62f, 0.62f), carRotation);
+                }
+                Box(PcbRole.Glass, body + Vector3.up * 0.60f + carRotation * new Vector3(0f, 0f, 1.24f),
+                    new Vector3(1.5f, 0.5f, 0.12f), carRotation);
             }
 
             private void CrossStreet(PcbRouteSample sample)
@@ -599,34 +652,42 @@ namespace DripKings.MVP.PanamaCity
                     new Vector3(0.4f, 0.5f, 4.6f), rotation);
                 Box(PcbRole.CarPaintA, mast + Vector3.up * 6.5f + sample.Inland * 2.4f,
                     new Vector3(0.42f, 0.22f, 0.3f), rotation);
+
+                // Zebra bars across the junction: the car reads road markings far better
+                // than it reads any amount of facade detail.
+                for (int bar = -9; bar <= 9; bar++)
+                {
+                    Box(PcbRole.PaintWhite, sample.Offset(bar * 1.15f, 0.045f),
+                        new Vector3(0.62f, 0.02f, 3.6f), rotation);
+                }
             }
 
             private void Palm(Vector3 basePoint, float scale)
             {
                 UseChunkAt(basePoint);
                 float lean = Rand(-0.18f, 0.18f);
-                var rotation = Quaternion.Euler(lean * 30f, Rand(0f, 360f), lean * 22f);
                 float height = Rand(6.5f, 11f) * scale;
                 Vector3 trunkBase = basePoint;
-                for (int i = 0; i < 5; i++)
+                // Tapered round trunk: stacked boxes read as a stack of boxes from 10 m away.
+                const int segments = 7;
+                for (int i = 0; i < segments; i++)
                 {
-                    float t0 = i / 5f;
-                    float t1 = (i + 1) / 5f;
-                    Vector3 a = trunkBase + Quaternion.Euler(0f, 0f, 0f) * Vector3.up * (height * t0);
-                    Vector3 offset = new Vector3(lean * height * t0, 0f, lean * 0.5f * height * t0);
-                    Vector3 segment = a + offset + Vector3.up * (height * 0.1f);
-                    Box(PcbRole.PalmTrunk, segment,
-                        new Vector3(0.42f - t0 * 0.14f, height * (t1 - t0) + 0.06f, 0.42f - t0 * 0.14f), rotation);
+                    float t0 = i / (float)segments;
+                    Vector3 start = trunkBase + new Vector3(lean * height * t0, height * t0, lean * 0.5f * height * t0);
+                    float radius = 0.24f - t0 * 0.09f;
+                    M(PcbRole.PalmTrunk).AddCylinder(start, radius, radius - 0.012f,
+                        height / segments + 0.05f, 7);
                 }
 
                 Vector3 crown = trunkBase + new Vector3(lean * height, height, lean * 0.5f * height);
-                Box(PcbRole.PalmTrunk, crown, new Vector3(0.5f, 0.5f, 0.5f), rotation);
-                int fronds = 9;
+                M(PcbRole.PalmTrunk).AddCylinder(crown - Vector3.up * 0.25f, 0.30f, 0.18f, 0.55f, 7);
+                int fronds = 13;
                 for (int i = 0; i < fronds; i++)
                 {
                     float angle = i * 360f / fronds + Rand(-10f, 10f);
-                    float rise = Rand(16f, 44f);
-                    float length = Rand(3.4f, 4.6f) * scale;
+                    // A few low fronds hang below horizontal: that skirt is the palm read.
+                    float rise = i % 5 == 0 ? Rand(-24f, -4f) : Rand(14f, 46f);
+                    float length = Rand(3.4f, 4.8f) * scale;
                     Quaternion frondRotation = Quaternion.Euler(rise, angle, 0f);
                     Vector3 direction = frondRotation * Vector3.forward;
                     Vector3 side = Vector3.Cross(direction, Vector3.up).normalized;

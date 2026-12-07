@@ -64,6 +64,32 @@ shader, not another texture. The ReflectionProbe pass was deferred with it — s
 already comes from the skybox, and a moving probe was not worth the risk before the water
 itself reflects something.
 
+## The coupe is lofted, not assembled
+
+`RaceCarVisuals` used to dress the physics cube with ~20 primitives. It now builds one
+lofted shell (`CarBodyMesh`): a stack of 11 cross-sections from tail to nose, welded rings,
+painted body and glazing as two submeshes of the same mesh so shading stays smooth across
+the roof and shoulder. Proportions matter more than detail here — the first attempt had
+oversized wheels, a low shoulder that turned the glazing into a black band, and a nose
+that tapered to a beak. All three read as "not a car" from the chase camera, which is the
+only angle that ever matters.
+
+The cube Rigidbody and collider are untouched; that is still the physics body, and the
+visual is a child that counteracts the cube's non-uniform scale. Wheels spin from the
+body's forward speed and steer from `ArcadeCarController.Steering`, which exists only for
+the visual.
+
+## Foliage and facades
+
+- Palm fronds are single quads. With back faces culled they disappear when the car looks
+  up at a palm, so `PcbRole.PalmLeaf` renders double-sided. Do not "optimise" that back on.
+- Ground-level glass is deliberately dark and only 0.80 smoothness: at 0.94 every window
+  mirrored the sky and tower bases read as cyan sheets from the road.
+- Towers get a setback crown, a parapet ring and rooftop plant. A flat box on a flat box is
+  what makes a procedural skyline read as placeholders.
+- Cross streets carry zebra bars at the junction, at the same height as the lane paint
+  (0.045). Markings the driver can read buy more than facade detail does.
+
 ## Known constraint: the bridge climb
 
 `ArcadeCarController` freezes X/Z rotation, so the car body cannot pitch on the bridge

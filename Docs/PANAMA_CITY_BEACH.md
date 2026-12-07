@@ -43,10 +43,12 @@ be regenerated at any time.
   white edge lines, kerbs and sidewalks, following a 6.2 km Catmull-Rom centreline.
 - **Beach**: sand beach sloping into the Gulf, dune line with sea oats, beach access
   walkovers, lifeguard towers, umbrellas, and a moving water plane.
-- **Gulf front**: high-rise condo towers with balcony slabs, glass railings and rooftop
-  mechanical plant; low-rise gulf-front motels and pool decks between them.
+- **Gulf front**: high-rise condo towers with balcony slabs, glass railings, a setback
+  crown, a parapet ring and rooftop mechanical plant; low-rise gulf-front motels and pool
+  decks between them.
 - **Inland**: strip retail with awnings, shop signage, hotels, a gas station with canopy,
-  parking lots, parked cars, palms, streetlights, cross streets with signals, billboards.
+  parking lots, parked cars with wheels, palms with round tapered trunks, streetlights,
+  cross streets with signals and zebra crossings, billboards.
 - **Landmarks**: start gantry, "Panama City Beach" welcome sign, spinning SkyWheel,
   City Pier out over the water, and the Hathaway Bridge: girder deck, piers, parapets,
   deck lighting, twin pylons and stay cables.
@@ -56,6 +58,11 @@ be regenerated at any time.
 Surface detail comes from small procedural textures (asphalt, concrete, sand, dune grass,
 water, wood, roof gravel, stucco window facades, checkers) generated at runtime — no
 imported art, no external downloads.
+
+The player car is not part of this scene's generator: `RaceCarVisuals` lofts its shell
+(`CarBodyMesh`) over the shared physics cube, with wheels that spin and steer, glazing and
+lit lamps. It belongs to the MVP rather than the coast run, so the test track gets the same
+car.
 
 ## Look and lighting
 
