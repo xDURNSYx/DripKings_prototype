@@ -21,7 +21,13 @@ namespace DripKings.EditorTools
         [MenuItem("Drip Kings/MVP/Build Timestamped Windows Preview")]
         public static void BuildTimestampedPreview() => BuildTo(Path.Combine("Builds", "MVP-preview-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")));
 
-        private static void BuildTo(string outputFolder)
+        // Boots straight onto the Panama City Beach coast run, skipping the menu, so the
+        // track can be driven directly. The menu build reaches only DripKings_MVP_Test.
+        [MenuItem("Drip Kings/MVP/Build Coast Run Preview")]
+        public static void BuildCoastRunPreview() =>
+            BuildTo(Path.Combine("Builds", "CoastRun-preview-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")), coastRunFirst: true);
+
+        private static void BuildTo(string outputFolder, bool coastRunFirst = false)
         {
             const string menuScene = "Assets/DripKings_StartMenu.unity";
             const string raceScene = "Assets/DripKings_MVP_Test.unity";
@@ -34,10 +40,18 @@ namespace DripKings.EditorTools
             Directory.CreateDirectory(outputFolder);
             string executable = Path.Combine(outputFolder, "DripKings.exe");
 
-            var scenes = new System.Collections.Generic.List<string> { menuScene, raceScene };
             // The Panama City Beach coast run ships when its scene has been generated.
             const string coastRunScene = "Assets/Scenes/PanamaCityBeach.unity";
-            if (File.Exists(coastRunScene)) scenes.Add(coastRunScene);
+            bool haveCoastRun = File.Exists(coastRunScene);
+            if (coastRunFirst && !haveCoastRun)
+                throw new FileNotFoundException("Generate " + coastRunScene + " before building a coast run preview.");
+
+            // Unity opens scene index 0, so putting the coast run first boots straight onto it.
+            var scenes = new System.Collections.Generic.List<string>();
+            if (coastRunFirst) scenes.Add(coastRunScene);
+            scenes.Add(menuScene);
+            scenes.Add(raceScene);
+            if (haveCoastRun && !coastRunFirst) scenes.Add(coastRunScene);
 
             var options = new BuildPlayerOptions
             {
