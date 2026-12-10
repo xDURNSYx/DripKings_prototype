@@ -141,6 +141,25 @@ namespace DripKings.MVP
             PlayerPrefs.Save();
         }
 
+        // Credits can now flow in as well as out, which is what makes anything downstream
+        // measurable. Mirrors TrySpend: a bad amount is refused outright rather than clamped,
+        // and nothing is written when it is refused. Public where TrySpend is private because
+        // the demand simulation and its tests pay the shop from outside this class, while
+        // spending stays behind the market's own verbs.
+        //
+        // In-game credits only. This balance has no exchange, no convertibility and no
+        // real-world value, and nothing here creates one. PlayerPrefs is a prototype store;
+        // a real economy needs a server-authoritative ledger.
+        public static bool Receive(int amount)
+        {
+            if (amount < 0) return false;
+            int balance = Credits;
+            if (amount > int.MaxValue - balance) return false; // Refuse rather than wrap or saturate.
+            PlayerPrefs.SetInt(CreditsKey, balance + amount);
+            PlayerPrefs.Save();
+            return true;
+        }
+
         private static bool TrySpend(int cost)
         {
             if (cost < 0 || Credits < cost) return false;

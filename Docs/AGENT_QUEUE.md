@@ -12,7 +12,7 @@ Scope rule: in-game credits only. No token, no convertibility, no real-world val
 - [x] **Separate shop inventory from player ownership.** Player parts stay boolean
       flags in `ClassifiedsMarket`. Shop stock becomes an integer quantity per
       catalog entry. Different concepts, currently sharing one representation.
-- [ ] **Add a credit verb.** `Receive(int)` on `ClassifiedsMarket`, mirroring
+- [x] **Add a credit verb.** `Receive(int)` on `ClassifiedsMarket`, mirroring
       `TrySpend`. Until money can flow in, nothing downstream is measurable.
 - [ ] **Add a day tick.** Something to advance the in-game day. A method call is
       enough; no real-time clock, no scene work.

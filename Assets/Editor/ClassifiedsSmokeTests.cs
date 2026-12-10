@@ -123,6 +123,23 @@ namespace DripKings.EditorTools
                        ClassifiedsMarket.OwnsPart(0) && ClassifiedsMarket.OwnsPart(2),
                     "clearing the shelf empties every listing and keeps player parts", ref assertions);
 
+                // Credits can flow in as well as out.
+                Assert(ClassifiedsMarket.Receive(0) && ClassifiedsMarket.Credits == 17,
+                    "receiving nothing is allowed and moves no credits", ref assertions);
+                Assert(!ClassifiedsMarket.Receive(-5) && ClassifiedsMarket.Credits == 17,
+                    "a negative receipt is refused", ref assertions);
+                Assert(ClassifiedsMarket.Receive(33) && ClassifiedsMarket.Credits == 50,
+                    "a receipt credits the balance", ref assertions);
+                Assert(ClassifiedsMarket.Receive(10) && ClassifiedsMarket.Receive(5) &&
+                       ClassifiedsMarket.Credits == 65,
+                    "receipts accumulate", ref assertions);
+                Assert(PlayerPrefs.GetInt("DripKings.MVP.Credits", 0) == 65,
+                    "a receipt persists to the same credits key that spending uses", ref assertions);
+                Assert(!ClassifiedsMarket.Receive(int.MaxValue) && ClassifiedsMarket.Credits == 65,
+                    "a receipt that would overflow the balance is refused outright", ref assertions);
+                Assert(ClassifiedsMarket.PayToInstall(1) && ClassifiedsMarket.Credits == 65,
+                    "the spend path still clears after a receipt", ref assertions);
+
                 Debug.Log("DRIP_KINGS_CLASSIFIEDS_PASS: " + assertions + " assertions passed");
             }
             catch (Exception exception)
