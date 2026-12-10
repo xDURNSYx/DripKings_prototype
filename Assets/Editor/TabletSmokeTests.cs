@@ -30,10 +30,11 @@ namespace DripKings.EditorTools
                 Assert(tablet.AtHome, "unknown app rejected", ref count);
 
                 // Existing save-state tests snapshot and restore game credits, colors and ownership.
+                SimulationClockSmokeTests.Run();
                 ClassifiedsSmokeTests.Run();
                 MvpSmokeTests.Run();
                 Debug.Log("DRIP_KINGS_TABLET_PASS: " + count +
-                    " navigation assertions; classifieds and racing regression suites invoked.");
+                    " navigation assertions; clock, classifieds and racing regression suites invoked.");
             }
             catch (Exception exception)
             {
