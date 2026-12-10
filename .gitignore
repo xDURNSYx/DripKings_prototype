@@ -36,3 +36,16 @@ Drip Kings Proposal.txt
 Assets/Plugins/NuGet/
 Assets/Plugins/NuGet.meta
 Assets/Plugins.meta
+
+# === Agent and tooling scratch (added 2026-12-10) ===
+# Build and run logs at the repo root
+/build.log
+/dripkings-build-*.log
+
+# Local AI tooling state, not part of the game
+/.codex/
+/.ai-game-dev/
+/_dead-ai-game-dev-20261210/
+
+# Local capture output
+/Snapshots/
