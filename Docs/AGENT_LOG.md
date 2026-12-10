@@ -3,6 +3,42 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-10 — queue item 3: add a day tick
+
+Scheduled run. Branch `feature/npc-demand`.
+
+- Baseline gate before any edit: PASS, 66 seconds on a warm import.
+- Added `SimulationClock` in `DripKings.MVP`: `Day`, `AdvanceDay()`, `AdvanceDays(int)`
+  and `Reset()`, persisted under `DripKings.Simulation.Day`. Advanced only by an explicit
+  call: no real-time clock, no coroutine, no `Update`, no scene object, so a batch run can
+  step a hundred days without waiting a hundred frames and a run stays reproducible.
+- Put in its own file rather than on `ClassifiedsMarket`. The market holds prices, stock
+  and the balance; the day is simulation time that items 4 to 6 (arrivals per day, revenue
+  per day, payback days) read without the market owning the clock. Same namespace,
+  assembly and PlayerPrefs convention, so nothing else moved.
+- Follows the market's refusal style rather than clamping: a non-positive step or one that
+  would overflow the counter is refused and writes nothing. `Day` floors at `FirstDay`, so
+  a corrupt or hand-edited save reads as day one instead of day zero or a negative day,
+  and the clock recovers forward from it.
+- Thirteen assertions in a new `SimulationClockSmokeTests`, snapshotting and restoring the
+  day key so repeat runs stay hermetic. Registered in `TabletSmokeTests.Run` ahead of the
+  classifieds suite, which is how the gate reaches it; without that wiring the new
+  assertions would never have run.
+- One assertion checks that advancing a day moves no credits and no stock. Nothing is
+  wired to the tick yet: arrivals are the next queue item.
+- Gate after the change: PASS. `DRIP_KINGS_CLOCK_PASS` 13 assertions (new),
+  `DRIP_KINGS_CLASSIFIEDS_PASS` 39, `DRIP_KINGS_MVP_SMOKE_PASS` 25,
+  `DRIP_KINGS_TABLET_PASS` 14. No `error CS` lines.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `47598a7`.
+
+For the owner: the design spec, the NPC customer demand model doc, is still not in the
+repository. This item needed only the queue text, but item 4 is the first that cannot be
+done faithfully without it — it names a site traffic figure the queue does not give. An
+unattended run will otherwise have to invent that number and say so. A copy under `Docs/`
+before the next run would fix that.
+
 ## 2026-12-10 — queue item 2: add a credit verb
 
 Manual test fire, not a scheduled run: the owner force-ran the task ahead of the

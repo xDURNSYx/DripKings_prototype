@@ -14,7 +14,7 @@ Scope rule: in-game credits only. No token, no convertibility, no real-world val
       catalog entry. Different concepts, currently sharing one representation.
 - [x] **Add a credit verb.** `Receive(int)` on `ClassifiedsMarket`, mirroring
       `TrySpend`. Until money can flow in, nothing downstream is measurable.
-- [ ] **Add a day tick.** Something to advance the in-game day. A method call is
+- [x] **Add a day tick.** Something to advance the in-game day. A method call is
       enough; no real-time clock, no scene work.
 - [ ] **Add customers with identity.** Arrivals per day from a site traffic figure,
       each carrying a need drawn from the catalog and a persistent `customer_id`.
