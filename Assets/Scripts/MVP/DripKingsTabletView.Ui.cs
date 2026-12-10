@@ -1,0 +1,321 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DripKings.MVP
+{
+    /// <summary>
+    /// The tablet's screens, drawn into a rect the menu owns. Rebuilt whole on every state
+    /// change, because the slate is small and entirely described by the save data.
+    /// </summary>
+    public sealed partial class DripKingsTabletView
+    {
+        internal void Render(RectTransform root, Func<int, bool> buyPaint)
+        {
+            DripKingsUi.Panel(root, "Tablet Frame", 92f, 172f, 1096f, 450f,
+                new Color32(5, 9, 17, 255));
+            DripKingsUi.Panel(root, "Tablet Screen", 100f, 181f, 1080f, 430f,
+                DripKingsUi.Screen);
+            DripKingsUi.Panel(root, "Tablet Rule", 100f, 181f, 1080f, 4f, DripKingsUi.Gold);
+
+            DripKingsUi.Label(root, "Tablet Title", 133f, 197f, 520f, 35f,
+                "DK  /  DRIP KINGS TABLET", 24, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft,
+                FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Credits", 787f, 199f, 208f, 32f,
+                ClassifiedsMarket.Credits + " CREDITS", 18, DripKingsUi.Gold,
+                TextAlignmentOptions.MidlineRight, FontStyles.Bold, false);
+
+            if (!AtHome)
+                DripKingsUi.SmallButton(root, "Home", 1011f, 197f, 141f, 33f, "HOME", GoHome);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (AtHome)
+                DripKingsUi.SmallButton(root, "Dev Credits", 1001f, 197f, 153f, 33f,
+                    "DEV +1000 CR", AddTestCredits);
+#endif
+
+            DripKingsUi.Panel(root, "Tablet Hairline", 124f, 241f, 1032f, 1f,
+                DripKingsUi.Hairline);
+
+            if (AtHome) DrawHome(root);
+            else
+            {
+                switch (CurrentApp)
+                {
+                    case App.DBay: DrawMarket(root); break;
+                    case App.DepBoys: DrawService(root, buyPaint); break;
+                    case App.DAutoZone: DrawPartsStore(root); break;
+                    case App.Jobs: DrawJobs(root); break;
+                    case App.Gazette: DrawGazette(root); break;
+                }
+            }
+
+            DripKingsUi.Panel(root, "Tablet Footer Rule", 126f, 572f, 1028f, 1f,
+                new Color(1f, 1f, 1f, 0.16f));
+            DripKingsUi.Label(root, "Tablet Notice", 145f, 576f, 990f, 28f, notice, 15,
+                DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+        }
+
+        // ------------------------------------------------------------------------- home
+
+        private void DrawHome(RectTransform root)
+        {
+            DripKingsUi.Label(root, "Home Heading", 147f, 259f, 1000f, 39f,
+                "YOUR STREET. YOUR BUSINESS. YOUR APPS.", 23, DripKingsUi.Cream,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+
+            AppTile(root, 155f, 308f, App.DBay, "D-BAY", "Classifieds & marketplace",
+                new Color32(59, 107, 153, 255));
+            AppTile(root, 491f, 308f, App.DepBoys, "DEP BOYS", "Mechanic service & paint",
+                new Color32(161, 91, 62, 255));
+            AppTile(root, 827f, 308f, App.DAutoZone, "DAUTO ZONE", "Auto parts & upgrades",
+                new Color32(85, 132, 96, 255));
+            AppTile(root, 155f, 434f, App.Jobs, "DK JOBS", "Employment & shops for sale",
+                new Color32(99, 82, 149, 255));
+            AppTile(root, 491f, 434f, App.Gazette, "DK GAZETTE", "Community news & events",
+                new Color32(139, 108, 58, 255));
+
+            DripKingsUi.Panel(root, "More Apps", 829f, 443f, 318f, 97f,
+                new Color(0.15f, 0.20f, 0.29f, 0.50f));
+            DripKingsUi.Label(root, "More Apps Title", 843f, 454f, 283f, 47f,
+                "MORE APPS COMING", 19, DripKingsUi.Muted, TextAlignmentOptions.Center,
+                FontStyles.Bold);
+            DripKingsUi.Label(root, "More Apps Note", 840f, 503f, 290f, 23f,
+                "Clubs · GPS · Racing events", 14, DripKingsUi.Muted,
+                TextAlignmentOptions.Center);
+        }
+
+        private void AppTile(RectTransform root, float x, float y, App app, string title,
+            string subtitle, Color tint)
+        {
+            DripKingsUi.Panel(root, title + " Tile", x, y, 316f, 108f, DripKingsUi.Tile);
+            DripKingsUi.Panel(root, title + " Accent", x, y, 9f, 108f, tint);
+            DripKingsUi.Label(root, title + " Title", x + 21f, y + 13f, 277f, 44f, title, 28,
+                DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, title + " Subtitle", x + 21f, y + 55f, 280f, 28f, subtitle,
+                15, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            DripKingsUi.SmallButton(root, title + " Open", x + 227f, y + 72f, 78f, 28f, "OPEN",
+                () => OpenApp(app));
+        }
+
+        // ---------------------------------------------------------------------- catalogs
+
+        private void DrawMarket(RectTransform root)
+        {
+            Header(root, "D-BAY", "Buy local classified parts; seller postings are coming later.");
+            DrawCatalog(root, true);
+        }
+
+        private void DrawPartsStore(RectTransform root)
+        {
+            Header(root, "DAUTO ZONE",
+                "Retail parts catalog. Uses the same saved Garage inventory.");
+            DrawCatalog(root, false);
+        }
+
+        private void DrawCatalog(RectTransform root, bool classifieds)
+        {
+            for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+            {
+                var part = ClassifiedsMarket.GetPart(i);
+                int y = 340 + i * 66;
+                int index = i;
+                DripKingsUi.Panel(root, "Part " + i, 154f, y, 970f, 61f, DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Part Name " + i, 171f, y + 5f, 520f, 30f, part.Name, 21,
+                    DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Part Note " + i, 171f, y + 34f, 620f, 22f,
+                    part.Description, 14, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+                if (ClassifiedsMarket.OwnsPart(i))
+                    DripKingsUi.Label(root, "Owned " + i, 934f, y + 11f, 164f, 39f, "OWNED", 17,
+                        DripKingsUi.Gold, TextAlignmentOptions.Center, FontStyles.Bold, false);
+                else
+                    DripKingsUi.SmallButton(root, "Buy " + i, 896f, y + 12f, 205f, 38f,
+                        "BUY " + ClassifiedsMarket.PartPrice(i) + " CR",
+                        () => BuyPart(index, part.Name));
+            }
+
+            if (classifieds)
+                DripKingsUi.Label(root, "Classifieds Note", 168f, 543f, 850f, 23f,
+                    "Prototype listings only. Player-created advertisements are not connected.",
+                    14, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
+                    false);
+        }
+
+        private void BuyPart(int index, string partName)
+        {
+            SetNotice(ClassifiedsMarket.BuyPart(index)
+                ? partName + " purchased. Install through DEP BOYS."
+                : "Cannot purchase " + partName + ": check credits or ownership.");
+        }
+
+        // ----------------------------------------------------------------------- service
+
+        private void DrawService(RectTransform root, Func<int, bool> buyPaint)
+        {
+            Header(root, "DEP BOYS",
+                "Choose a visible paint color, or pay labor to install an owned part.");
+            DripKingsUi.Panel(root, "Paint Row", 154f, 337f, 970f, 55f, DripKingsUi.Tile);
+            if (!LocalGarage.IsValidPaint(selectedPaint))
+                selectedPaint = LocalGarage.SavedPaintIndex;
+
+            DripKingsUi.Label(root, "Paint Heading", 173f, 341f, 320f, 28f,
+                "CUSTOM PAINT SHOP", 19, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft,
+                FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Paint Preview", 173f, 366f, 330f, 20f,
+                "PREVIEW: " + LocalGarage.PaintName(selectedPaint), 15, DripKingsUi.Gold,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+            for (int i = 0; i < LocalGarage.PaintStyleCount; i++)
+            {
+                int index = i;
+                DripKingsUi.Swatch(root, "Service Paint " + i, 539f + i * 65f, 348f, 53f, 32f,
+                    LocalGarage.PaintColor(i), i == selectedPaint, () => SelectPaint(index));
+            }
+
+            if (LocalGarage.SavedPaintIndex == selectedPaint)
+                DripKingsUi.Label(root, "Paint Applied", 904f, 348f, 199f, 32f,
+                    "ALREADY APPLIED", 14, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                    FontStyles.Bold, false);
+            else
+                DripKingsUi.SmallButton(root, "Paint Buy", 908f, 347f, 195f, 36f,
+                    "PAINT " + LocalGarage.PaintCost + " CR", () => BuyPaint(buyPaint));
+
+            for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+            {
+                var part = ClassifiedsMarket.GetPart(i);
+                int y = 404 + i * 54;
+                int index = i;
+                DripKingsUi.Panel(root, "Service Part " + i, 154f, y, 970f, 49f,
+                    DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Service Part Name " + i, 173f, y + 5f, 465f, 33f,
+                    part.Name, 19, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft,
+                    FontStyles.Bold, false);
+
+                if (ClassifiedsMarket.InstalledPart(i))
+                    DripKingsUi.Label(root, "Installed " + i, 893f, y + 8f, 208f, 30f,
+                        "INSTALLED", 17, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                        FontStyles.Bold, false);
+                else if (!ClassifiedsMarket.OwnsPart(i))
+                    DripKingsUi.Label(root, "Not Owned " + i, 810f, y + 8f, 285f, 30f,
+                        "BUY PART FIRST", 16, DripKingsUi.Muted, TextAlignmentOptions.Center,
+                        FontStyles.Bold, false);
+                else
+                    DripKingsUi.SmallButton(root, "Install " + i, 875f, y + 7f, 220f, 35f,
+                        (ClassifiedsMarket.OwnsShop ? "SELF-INSTALL " : "INSTALL ")
+                        + ClassifiedsMarket.LaborPrice(i) + " CR",
+                        () => InstallPart(index, part.Name));
+            }
+        }
+
+        private void SelectPaint(int index)
+        {
+            selectedPaint = index;
+            Changed?.Invoke();
+        }
+
+        private void BuyPaint(Func<int, bool> buyPaint)
+        {
+            bool success = buyPaint != null && buyPaint(selectedPaint);
+            SetNotice(success
+                ? LocalGarage.PaintName(selectedPaint) + " paint purchased and saved in your Garage."
+                : "Paint unavailable: check credit balance.");
+        }
+
+        private void InstallPart(int index, string partName)
+        {
+            SetNotice(ClassifiedsMarket.PayToInstall(index)
+                ? partName + " installed. Labor and ownership saved."
+                : "Installation failed: check credits and saved ownership.");
+        }
+
+        // -------------------------------------------------------------------------- jobs
+
+        private void DrawJobs(RectTransform root)
+        {
+            Header(root, "DK JOBS", "Employment and business opportunities across the district.");
+
+            DripKingsUi.Panel(root, "Job Row", 154f, 330f, 970f, 91f, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Job Title", 170f, 340f, 601f, 30f, "MECHANIC WANTED", 21,
+                DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Job Note", 170f, 374f, 620f, 24f,
+                "Local application only; wages and shifts arrive later.", 15, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            if (ClassifiedsMarket.MechanicApplicationSent)
+                DripKingsUi.Label(root, "Job Applied", 886f, 349f, 219f, 49f, "APPLICATION SENT",
+                    16, DripKingsUi.Gold, TextAlignmentOptions.Center, FontStyles.Bold, false);
+            else
+                DripKingsUi.SmallButton(root, "Apply", 903f, 353f, 194f, 38f, "APPLY", ApplyForJob);
+
+            DripKingsUi.Panel(root, "Shop Row", 154f, 433f, 970f, 91f, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Shop Title", 170f, 442f, 602f, 30f,
+                "MECHANIC SHOP FOR SALE", 21, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft,
+                FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Shop Note", 170f, 473f, 638f, 24f,
+                "Wholesale parts and self-install privileges. 500 CR.", 15, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            if (ClassifiedsMarket.OwnsShop)
+                DripKingsUi.Label(root, "Shop Owned", 884f, 454f, 213f, 43f, "SHOP OWNED", 18,
+                    DripKingsUi.Gold, TextAlignmentOptions.Center, FontStyles.Bold, false);
+            else
+                DripKingsUi.SmallButton(root, "Buy Shop", 903f, 454f, 194f, 38f, "BUY 500 CR",
+                    BuyShop);
+        }
+
+        private void ApplyForJob()
+        {
+            SetNotice(ClassifiedsMarket.ApplyForMechanicJob()
+                ? "Mechanic application saved on this device."
+                : "Application already on record.");
+        }
+
+        private void BuyShop()
+        {
+            SetNotice(ClassifiedsMarket.BuyMechanicShop()
+                ? "Mechanic shop purchased. Wholesale access unlocked."
+                : "You need 500 saved game credits to own this shop.");
+        }
+
+        // ----------------------------------------------------------------------- gazette
+
+        private static void DrawGazette(RectTransform root)
+        {
+            Header(root, "DK GAZETTE", "Local news, racing community and upcoming district events.");
+
+            DripKingsUi.Panel(root, "Welcome Row", 154f, 328f, 970f, 88f, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Welcome Title", 178f, 341f, 898f, 33f,
+                "WELCOME TO DRIP KINGS", 25, DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft,
+                FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Welcome Note", 178f, 375f, 898f, 28f,
+                "Build your car. Earn credits. Find parts and jobs on your tablet.", 17,
+                DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+            DripKingsUi.Panel(root, "Bulletin Row", 154f, 428f, 970f, 91f, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Bulletin Title", 178f, 442f, 890f, 27f, "RACE BULLETIN", 21,
+                DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Bulletin Note", 178f, 473f, 892f, 29f,
+                "Live player news and event submissions are planned—not yet online.", 16,
+                DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+        }
+
+        // ---------------------------------------------------------------------- helpers
+
+        private static void Header(RectTransform root, string title, string subtitle)
+        {
+            DripKingsUi.Label(root, "Header", 150f, 259f, 780f, 42f, title, 31,
+                DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Header Note", 152f, 298f, 960f, 23f, subtitle, 16,
+                DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void AddTestCredits()
+        {
+            SetNotice(LocalGarage.AddDeveloperTestCredits()
+                ? "+1,000 TEST CREDITS ADDED. Development mode only."
+                : "Test refill unavailable. No credits were changed.");
+        }
+#endif
+    }
+}

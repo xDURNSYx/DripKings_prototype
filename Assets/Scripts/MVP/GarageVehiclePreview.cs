@@ -158,7 +158,9 @@ namespace DripKings.MVP
             if (nextPaint != appliedPaint)
             {
                 appliedPaint = nextPaint;
-                Color color = LocalGarage.SavedPaintColor;
+                // The candidate, not the saved colour: previewing an unbought paint has to
+                // show that paint, which is the entire point of the swatches.
+                Color color = LocalGarage.PaintColor(nextPaint);
                 if (paintMaterial.HasProperty("_BaseColor")) paintMaterial.SetColor("_BaseColor", color);
                 if (paintMaterial.HasProperty("_Color")) paintMaterial.SetColor("_Color", color);
             }

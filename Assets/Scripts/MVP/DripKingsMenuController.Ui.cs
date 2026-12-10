@@ -1,0 +1,352 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DripKings.MVP
+{
+    /// <summary>
+    /// The UGUI half of the menu: chrome and one screen per <see cref="Page"/>, rebuilt on
+    /// demand. Logic (timescale, scene loading, save purchases) stays in
+    /// DripKingsMenuController; this file only draws it and routes clicks back.
+    ///
+    /// Screens are rebuilt rather than bound field-by-field because every screen is small
+    /// and fully described by save data, so a rebuild cannot go stale.
+    /// </summary>
+    public sealed partial class DripKingsMenuController
+    {
+        private const float DesignWidth = 1280f;
+        private const float DesignHeight = 720f;
+
+        private Canvas menuCanvas;
+        private RectTransform menuFrame;
+        private RectTransform pageRoot;
+        private GameObject backdropRoot;
+        private GameObject brandRoot;
+        private RectTransform overlayRoot;
+        private int renderedPage = int.MinValue;
+        private bool uiDirty = true;
+
+        private void BuildMenuUi()
+        {
+            menuCanvas = DripKingsUi.CreateCanvas(transform, "Drip Kings UI", 100);
+            DripKingsUi.EnsureEventSystem(menuCanvas.transform);
+
+            backdropRoot = BuildBackdrop(menuCanvas.transform).gameObject;
+
+            menuFrame = DripKingsUi.Anchor(menuCanvas.transform, "Frame",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                new Vector2(DesignWidth, DesignHeight));
+
+            brandRoot = BuildBrand(menuFrame).gameObject;
+
+            pageRoot = DripKingsUi.Fill(menuFrame, "Page");
+            overlayRoot = DripKingsUi.Fill(menuCanvas.transform, "Overlay");
+            overlayRoot.GetComponent<RectTransform>().SetAsLastSibling();
+
+            uiDirty = true;
+            renderedPage = int.MinValue;
+        }
+
+        /// <summary>Ask for a rebuild at end of frame; safe to call from a button handler.</summary>
+        private void MarkUiDirty()
+        {
+            uiDirty = true;
+        }
+
+        private void UpdateUi()
+        {
+            if (menuCanvas == null) return;
+            if (!uiDirty && renderedPage == (int)page) return;
+
+            uiDirty = false;
+            renderedPage = (int)page;
+            Rebuild();
+        }
+
+        private void Rebuild()
+        {
+            bool chrome = page != Page.Race;
+            if (backdropRoot != null) backdropRoot.SetActive(chrome);
+            if (brandRoot != null) brandRoot.SetActive(chrome);
+
+            ClearChildren(pageRoot);
+            ClearChildren(overlayRoot);
+
+            switch (page)
+            {
+                case Page.Title: BuildTitlePage(); break;
+                case Page.Hub: BuildHubPage(); break;
+                case Page.Garage: BuildGaragePage(); break;
+                case Page.Newspaper: BuildTabletPage(); break;
+                case Page.Race: BuildRaceOverlay(); break;
+            }
+        }
+
+        private static void ClearChildren(RectTransform root)
+        {
+            if (root == null) return;
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                GameObject child = root.GetChild(i).gameObject;
+                // Deactivate before Destroy: Destroy is deferred to end of frame, and a live
+                // child would still draw and swallow clicks until then.
+                child.SetActive(false);
+                Destroy(child);
+            }
+        }
+
+        // ----------------------------------------------------------------------- chrome
+
+        private RectTransform BuildBackdrop(Transform parent)
+        {
+            RectTransform root = DripKingsUi.Fill(parent, "Backdrop");
+            StretchImage(root, "Night", DripKingsUi.Night);
+
+            // Evenly spread across whatever the canvas width turns out to be, so the texture
+            // reaches both edges instead of stopping at the 1280-wide reference box.
+            const int stripes = 24;
+            for (int i = 0; i < stripes; i++)
+            {
+                float t = i / (stripes - 1f);
+                RectTransform stripe = DripKingsUi.Anchor(root, "Stripe", new Vector2(t, 0f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2f, 0f));
+                stripe.anchorMax = new Vector2(t, 1f);
+                stripe.sizeDelta = new Vector2(2f, 0f);
+                AddImage(stripe, DripKingsUi.Stripe);
+            }
+
+            RectTransform topRule = DripKingsUi.Anchor(root, "Top Rule", new Vector2(0f, 1f),
+                new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 7f));
+            topRule.anchorMax = new Vector2(1f, 1f);
+            AddImage(topRule, DripKingsUi.Gold);
+
+            RectTransform footer = DripKingsUi.Anchor(root, "Footer", new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 118f));
+            footer.anchorMin = new Vector2(0f, 0f);
+            footer.anchorMax = new Vector2(1f, 0f);
+            AddImage(footer, DripKingsUi.Bar);
+
+            RectTransform footerRule = DripKingsUi.Anchor(footer, "Footer Rule",
+                new Vector2(0f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 3f));
+            footerRule.anchorMax = new Vector2(1f, 1f);
+            AddImage(footerRule, new Color(0.96f, 0.62f, 0.15f, 0.55f));
+
+            // Bottom-anchored inside the bar, as the previous layout had them. Centring them in
+            // the bar instead puts them under the tablet's CLOSE button, which also lives here.
+            RectTransform production = DripKingsUi.Anchor(footer, "Production",
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(60f, 32f),
+                new Vector2(740f, 28f));
+            DripKingsUi.Label(production,
+                "A DURNS PRODUCTION   /   DEVELOP. UNITE. REINVENT. NAVIGATE. SUCCEED.",
+                15, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            RectTransform build = DripKingsUi.Anchor(footer, "Build", new Vector2(1f, 0f),
+                new Vector2(1f, 0f), new Vector2(-60f, 32f), new Vector2(270f, 28f));
+            DripKingsUi.Label(build, "LOCAL DEVELOPMENT BUILD", 14, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
+
+            return root;
+        }
+
+        private RectTransform BuildBrand(Transform parent)
+        {
+            // An empty stretch rect, so children use the same top-left design coordinates as
+            // the rest of the screens.
+            RectTransform root = DripKingsUi.Fill(parent, "Brand");
+
+            DripKingsUi.Panel(root, "Mark", 58f, 44f, 9f, 95f, DripKingsUi.Gold);
+
+            TextMeshProUGUI drip = DripKingsUi.Label(root, "Drip", 90f, 36f, 400f, 77f, "DRIP",
+                72, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            // Measure instead of guessing where DRIP ends, so KINGS always butts up to it.
+            // Do not resize the label to its text: it is a stretched child, and sizeDelta on
+            // a stretched rect grows it past the parent on both sides and shifts the text.
+            drip.ForceMeshUpdate();
+            float dripWidth = drip.preferredWidth;
+
+            DripKingsUi.Label(root, "Kings", 90f + dripWidth, 36f, 400f, 77f, "KINGS", 72,
+                DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+
+            DripKingsUi.Label(root, "Tagline", 92f, 111f, 650f, 32f,
+                "OWN THE ROAD. BUILD YOUR LEGACY.", 20, DripKingsUi.Muted);
+            DripKingsUi.Panel(root, "Brand Rule", 90f, 154f, 1100f, 1f, DripKingsUi.Hairline);
+
+            return root;
+        }
+
+        // ----------------------------------------------------------------------- screens
+
+        private void BuildTitlePage()
+        {
+            DripKingsUi.Label(pageRoot, "Heading", 100f, 205f, 1080f, 62f,
+                "WELCOME TO THE STREETS", 40, DripKingsUi.Cream, TextAlignmentOptions.Center,
+                FontStyles.Bold);
+            DripKingsUi.Label(pageRoot, "Subheading", 130f, 270f, 1020f, 48f,
+                "Your race. Your ride. Your story.", 23, DripKingsUi.Muted,
+                TextAlignmentOptions.Center);
+            DripKingsUi.TextButton(pageRoot, "Start", 450f, 358f, 380f, 86f, "START", true, 30,
+                OpenHub);
+            DripKingsUi.Label(pageRoot, "Hint", 355f, 464f, 570f, 36f,
+                "PRESS ENTER OR SELECT START", 17, DripKingsUi.Muted, TextAlignmentOptions.Center);
+        }
+
+        private void BuildHubPage()
+        {
+            DripKingsUi.Label(pageRoot, "Heading", 74f, 173f, 1130f, 48f, "CHOOSE YOUR LANE",
+                36, DripKingsUi.Cream, TextAlignmentOptions.Center, FontStyles.Bold);
+            DripKingsUi.Label(pageRoot, "Subheading", 90f, 221f, 1100f, 32f,
+                "Where do you want to go?", 19, DripKingsUi.Muted, TextAlignmentOptions.Center);
+
+            const float width = 250f;
+            const float gap = 26f;
+            const float top = 278f;
+            float left = (DesignWidth - (width * 4f + gap * 3f)) * 0.5f;
+            float step = width + gap;
+
+            DripKingsUi.TextButton(pageRoot, "Coast Run", left, top, width, 104f, "COAST RUN",
+                true, 27, StartCoastRun);
+            DripKingsUi.TextButton(pageRoot, "Street Track", left + step, top, width, 104f,
+                "STREET TRACK", false, 27, StartStreetTrack);
+            DripKingsUi.TextButton(pageRoot, "Garage", left + step * 2f, top, width, 104f,
+                "GARAGE", false, 27, OpenGarage);
+            DripKingsUi.TextButton(pageRoot, "Tablet", left + step * 3f, top, width, 104f,
+                "TABLET", false, 27, OpenNewspaper);
+
+            string[] captions =
+            {
+                "WEST END › EAST BRIDGE", // U+203A: the SDF font has no U+2192 arrow.
+                "4-GATE TEST DISTRICT",
+                "CUSTOMIZE YOUR RIDE",
+                "APPS / SHOPS / CLASSIFIEDS"
+            };
+            for (int i = 0; i < captions.Length; i++)
+                DripKingsUi.Label(pageRoot, "Caption " + i, left + step * i, top + 114f, width,
+                    40f, captions[i], 14, DripKingsUi.Muted, TextAlignmentOptions.Center);
+
+            DripKingsUi.Label(pageRoot, "Route", 74f, top + 158f, 1132f, 30f,
+                "PANAMA CITY BEACH COAST RUN  ·  FRONT BEACH ROAD FROM THE WEST END TO THE HATHAWAY BRIDGE",
+                15, DripKingsUi.Gold, TextAlignmentOptions.Center);
+
+            if (!raceLoaded) return;
+
+            DripKingsUi.TextButton(pageRoot, "Restart Race", left, 486f, 250f, 58f,
+                "RESTART RACE", false, 18, StartNewRace);
+            DripKingsUi.Label(pageRoot, "Status", left + step, 492f, 640f, 46f,
+                (activeRaceScene == CoastRunScene ? "COAST RUN IS LIVE." : "STREET TRACK IS LIVE.")
+                + "  RESUME keeps your position. RESTART returns you to the start.",
+                16, DripKingsUi.Gold);
+        }
+
+        private void BuildGaragePage()
+        {
+            DripKingsUi.Panel(pageRoot, "Panel", 160f, 185f, 960f, 382f, DripKingsUi.PanelBack);
+            DripKingsUi.Panel(pageRoot, "Panel Rule", 160f, 185f, 960f, 4f, DripKingsUi.Gold);
+            DripKingsUi.Label(pageRoot, "Heading", 198f, 203f, 880f, 72f, "THE GARAGE", 40,
+                DripKingsUi.Cream, TextAlignmentOptions.Center, FontStyles.Bold);
+            DripKingsUi.Label(pageRoot, "Subheading", 198f, 269f, 880f, 32f, "MAKE IT YOURS",
+                18, DripKingsUi.Muted, TextAlignmentOptions.Center);
+            DripKingsUi.Panel(pageRoot, "Panel Hairline", 196f, 298f, 885f, 1f,
+                DripKingsUi.Hairline);
+
+            if (garagePreview != null && garagePreview.Texture != null)
+            {
+                // 640x336 target, centred in the 520-wide showroom slot.
+                const float height = 208f;
+                float width = height * garagePreview.Texture.width / garagePreview.Texture.height;
+                float x = 190f + (520f - width) * 0.5f;
+                RectTransform showroom = DripKingsUi.Node(pageRoot, "Showroom", x, 311f, width,
+                    height);
+                var raw = showroom.gameObject.AddComponent<RawImage>();
+                raw.texture = garagePreview.Texture;
+                raw.raycastTarget = false;
+                DripKingsUi.Label(pageRoot, "Showroom Caption", x, 518f, width, 25f,
+                    "ROTATING SHOWROOM CAR", 13, DripKingsUi.Muted, TextAlignmentOptions.Center);
+            }
+
+            int credits = LocalGarage.SavedCredits;
+            int paint = LocalGarage.SavedPaintIndex;
+            if (!LocalGarage.IsValidPaint(selectedPaint)) selectedPaint = paint;
+            if (garagePreview != null) garagePreview.PreviewPaint(selectedPaint);
+
+            DripKingsUi.Label(pageRoot, "Credits Label", 744f, 309f, 330f, 32f, "LOCAL CREDITS",
+                17, DripKingsUi.Muted);
+            DripKingsUi.Label(pageRoot, "Credits", 744f, 341f, 330f, 70f, credits.ToString(), 47,
+                DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            DripKingsUi.Label(pageRoot, "Preview", 744f, 402f, 360f, 34f,
+                "PREVIEW: " + LocalGarage.PaintName(selectedPaint), 20, DripKingsUi.Cream);
+
+            for (int i = 0; i < LocalGarage.PaintStyleCount; i++)
+            {
+                int index = i;
+                DripKingsUi.Swatch(pageRoot, "Paint " + i, 744f + i * 67f, 441f, 57f, 39f,
+                    LocalGarage.PaintColor(i), i == selectedPaint,
+                    () => SelectPaint(index));
+            }
+
+            if (selectedPaint == paint)
+                DripKingsUi.Label(pageRoot, "Applied", 744f, 489f, 333f, 45f,
+                    "THIS PAINT IS ALREADY APPLIED", 16, DripKingsUi.Gold);
+            else
+                DripKingsUi.TextButton(pageRoot, "Buy Paint", 744f, 489f, 327f, 48f,
+                    "BUY PAINT  - " + LocalGarage.PaintCost + " CR", true, 20, BuyPaintClicked);
+
+            if (credits < LocalGarage.PaintCost)
+                DripKingsUi.Label(pageRoot, "Hint", 744f, 545f, 340f, 24f,
+                    "Need credits? Use DEV REFILL in Tablet.", 14, DripKingsUi.Gold);
+
+            DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO MENU",
+                false, 20, OpenHub);
+        }
+
+        private void BuildTabletPage()
+        {
+            if (tabletView != null) tabletView.Render(pageRoot, BuySelectedPaint);
+
+            // Screen-anchored, because the footer bar is anchored to the screen rather than
+            // the 720-tall design box and the two must stay together on tall displays.
+            RectTransform close = DripKingsUi.Anchor(overlayRoot, "Close Tablet",
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(85f, 61f),
+                new Vector2(267f, 37f));
+            DripKingsUi.Decorate(close, "‹  CLOSE TABLET", 15, false, OpenHub);
+        }
+
+        private void BuildRaceOverlay()
+        {
+            RectTransform rect = DripKingsUi.Anchor(overlayRoot, "Menu Plate",
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-34f, -26f),
+                new Vector2(196f, 43f));
+            DripKingsUi.Decorate(rect, "MENU  [ESC]", 18, false, OpenHub);
+        }
+
+        // ----------------------------------------------------------------------- actions
+
+        private void SelectPaint(int index)
+        {
+            selectedPaint = index;
+            if (garagePreview != null) garagePreview.PreviewPaint(index);
+            MarkUiDirty();
+        }
+
+        private void BuyPaintClicked()
+        {
+            BuySelectedPaint(selectedPaint);
+            MarkUiDirty();
+        }
+
+        // ------------------------------------------------------------------ small helpers
+
+        private static Image StretchImage(RectTransform parent, string name, Color color)
+        {
+            RectTransform rect = DripKingsUi.Fill(parent, name);
+            return AddImage(rect, color);
+        }
+
+        private static Image AddImage(RectTransform rect, Color color)
+        {
+            var image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.sprite = DripKingsUi.Solid;
+            image.raycastTarget = false;
+            return image;
+        }
+    }
+}
