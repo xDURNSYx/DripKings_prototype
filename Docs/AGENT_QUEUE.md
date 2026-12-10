@@ -9,7 +9,7 @@ Scope rule: in-game credits only. No token, no convertibility, no real-world val
 
 ## Queue
 
-- [ ] **Separate shop inventory from player ownership.** Player parts stay boolean
+- [x] **Separate shop inventory from player ownership.** Player parts stay boolean
       flags in `ClassifiedsMarket`. Shop stock becomes an integer quantity per
       catalog entry. Different concepts, currently sharing one representation.
 - [ ] **Add a credit verb.** `Receive(int)` on `ClassifiedsMarket`, mirroring

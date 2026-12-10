@@ -12,9 +12,13 @@ namespace DripKings.MVP
         private const string CreditsKey = "DripKings.MVP.Credits";
         private const string ShopKey = Prefix + "MechanicShop";
         private const string AppliedKey = Prefix + "MechanicApplication";
+        private const string StockPrefix = Prefix + "ShopStock.";
 
         public const int MechanicShopPrice = 500;
         public const int CustomPaintPrice = 25;
+
+        /// <summary>Upper bound on shelf stock for one listing; keeps the running total in range.</summary>
+        public const int MaxShopStockPerListing = 999;
 
         public struct Part
         {
@@ -98,6 +102,45 @@ namespace DripKings.MVP
             return true;
         }
 
+        // Shop shelf stock and player part ownership are different concepts and are stored
+        // separately. The player either has a listing fitted or bought (a boolean flag), while
+        // the shop holds a count of a listing it can hand over, which rises and falls. Nothing
+        // charges or earns credits here yet; a sale is wired up once money can flow in.
+
+        /// <summary>How many units of a listing the shop currently holds.</summary>
+        public static int ShopStock(int index) =>
+            IsValid(index) ? Mathf.Max(0, PlayerPrefs.GetInt(StockKey(index), 0)) : 0;
+
+        /// <summary>Adds units to the shelf. Rejects a non-positive quantity or one that would pass the cap.</summary>
+        public static bool Restock(int index, int quantity)
+        {
+            if (!IsValid(index) || quantity <= 0) return false;
+            int held = ShopStock(index);
+            if (quantity > MaxShopStockPerListing - held) return false;
+            PlayerPrefs.SetInt(StockKey(index), held + quantity);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        /// <summary>Removes units from the shelf, all or nothing. Leaves player ownership untouched.</summary>
+        public static bool TryTakeFromStock(int index, int quantity = 1)
+        {
+            if (!IsValid(index) || quantity <= 0) return false;
+            int held = ShopStock(index);
+            if (held < quantity) return false;
+            PlayerPrefs.SetInt(StockKey(index), held - quantity);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        /// <summary>Empties every shelf. For a fresh simulation run or a test.</summary>
+        public static void ClearShopStock()
+        {
+            for (int i = 0; i < Catalog.Length; i++)
+                PlayerPrefs.DeleteKey(StockKey(i));
+            PlayerPrefs.Save();
+        }
+
         private static bool TrySpend(int cost)
         {
             if (cost < 0 || Credits < cost) return false;
@@ -110,5 +153,6 @@ namespace DripKings.MVP
         private static bool IsValid(int index) => index >= 0 && index < Catalog.Length;
         private static string PartKey(int index) => Prefix + "PartOwned." + index;
         private static string InstalledKey(int index) => Prefix + "PartInstalled." + index;
+        private static string StockKey(int index) => StockPrefix + index;
     }
 }

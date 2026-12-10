@@ -30,6 +30,7 @@ namespace DripKings.EditorTools
             {
                 keys.Add("DripKings.Classifieds.PartOwned." + i);
                 keys.Add("DripKings.Classifieds.PartInstalled." + i);
+                keys.Add("DripKings.Classifieds.ShopStock." + i);
             }
 
             var snapshot = new Dictionary<string, SavedValue>();
@@ -89,6 +90,38 @@ namespace DripKings.EditorTools
                     "owned shop installs for zero labor charge", ref assertions);
                 Assert(!ClassifiedsMarket.BuyPart(2) && ClassifiedsMarket.Credits == 17,
                     "discounted duplicate purchase rejected", ref assertions);
+
+                // Shop shelf stock is a count and is held apart from the player's own parts.
+                Assert(ClassifiedsMarket.ShopStock(0) == 0 && ClassifiedsMarket.ShopStock(-1) == 0,
+                    "shelf starts empty and an invalid listing holds nothing", ref assertions);
+                Assert(ClassifiedsMarket.Restock(0, 4) && ClassifiedsMarket.ShopStock(0) == 4,
+                    "restocking adds a quantity", ref assertions);
+                Assert(!ClassifiedsMarket.Restock(0, 0) && !ClassifiedsMarket.Restock(0, -3) &&
+                       ClassifiedsMarket.ShopStock(0) == 4,
+                    "restock rejects a non-positive quantity", ref assertions);
+                Assert(!ClassifiedsMarket.Restock(0, ClassifiedsMarket.MaxShopStockPerListing) &&
+                       ClassifiedsMarket.ShopStock(0) == 4,
+                    "restock refuses to pass the per-listing cap", ref assertions);
+                Assert(ClassifiedsMarket.Restock(0, 2) && ClassifiedsMarket.ShopStock(0) == 6,
+                    "stock accumulates rather than toggling", ref assertions);
+                Assert(ClassifiedsMarket.TryTakeFromStock(0, 2) && ClassifiedsMarket.ShopStock(0) == 4,
+                    "taking stock decrements the shelf", ref assertions);
+                Assert(ClassifiedsMarket.TryTakeFromStock(0) && ClassifiedsMarket.ShopStock(0) == 3,
+                    "taking stock removes one unit by default", ref assertions);
+                Assert(!ClassifiedsMarket.TryTakeFromStock(0, 99) && ClassifiedsMarket.ShopStock(0) == 3,
+                    "cannot take more stock than the shelf holds", ref assertions);
+                Assert(ClassifiedsMarket.OwnsPart(0) && ClassifiedsMarket.InstalledPart(0) &&
+                       ClassifiedsMarket.Credits == 17,
+                    "shelf movements leave ownership, installation and credits alone", ref assertions);
+                Assert(ClassifiedsMarket.OwnsPart(1) && ClassifiedsMarket.ShopStock(1) == 0,
+                    "owning a part does not stock the shelf", ref assertions);
+                Assert(ClassifiedsMarket.Restock(2, 1) && !ClassifiedsMarket.BuyPart(2) &&
+                       ClassifiedsMarket.ShopStock(2) == 1,
+                    "shelf stock does not re-grant an already owned part", ref assertions);
+                ClassifiedsMarket.ClearShopStock();
+                Assert(ClassifiedsMarket.ShopStock(0) == 0 && ClassifiedsMarket.ShopStock(2) == 0 &&
+                       ClassifiedsMarket.OwnsPart(0) && ClassifiedsMarket.OwnsPart(2),
+                    "clearing the shelf empties every listing and keeps player parts", ref assertions);
 
                 Debug.Log("DRIP_KINGS_CLASSIFIEDS_PASS: " + assertions + " assertions passed");
             }
