@@ -33,11 +33,13 @@ Scheduled run. Branch `feature/npc-demand`.
 
 Verdict: PASS. Commit `47598a7`.
 
-For the owner: the design spec, the NPC customer demand model doc, is still not in the
-repository. This item needed only the queue text, but item 4 is the first that cannot be
-done faithfully without it — it names a site traffic figure the queue does not give. An
-unattended run will otherwise have to invent that number and say so. A copy under `Docs/`
-before the next run would fix that.
+For the owner: the design spec is still not in the repository, but it is readable, which
+the two earlier entries did not know. It is the Claude doc "DripKings — NPC customer
+demand model" at https://claude.ai/artifact/de4141e3-ce94-4a0c-b7c4-46855e3b5083, whose
+Run log this run also appended to. It carries the customer loop, the scoring table, the
+CSV columns and a build order. Item 4 is the first item that needs it, and a run with the
+Claude Docs tools can now read it there rather than invent a traffic figure. A copy under
+`Docs/` would still help a run that has only the filesystem.
 
 ## 2026-12-10 — queue item 2: add a credit verb
 
