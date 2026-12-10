@@ -3,6 +3,34 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-10 — queue item 2: add a credit verb
+
+Manual test fire, not a scheduled run: the owner force-ran the task ahead of the
+12:36 schedule to prove the plumbing. Followed the configured prompt unchanged.
+Branch `feature/npc-demand`.
+
+- Baseline gate before any edit: PASS, 51 seconds on a warm import.
+- Added `ClassifiedsMarket.Receive(int)`. Mirrors `TrySpend`: refuses a negative
+  amount, or one that would overflow the balance, and writes nothing when refused.
+  Goes through the same `DripKings.MVP.Credits` key that spending uses. Public where
+  `TrySpend` is private, because the simulation pays the shop from outside the class.
+- `LocalGarage` already had two inflow paths and neither fits: `AwardCredits` is an
+  instance method on a `MonoBehaviour`, and `AddDeveloperTestCredits` is editor or
+  development-build only and capped at 1000. Refusing on overflow follows the latter
+  and `TrySpend`, rather than `AwardCredits`, which saturates silently.
+- Seven assertions cover the contract: zero allowed, negative refused, receipts
+  accumulate, the write lands on the shared credits key, overflow refused outright,
+  and the spend path still clears afterwards.
+- Gate after the change: PASS. `DRIP_KINGS_CLASSIFIEDS_PASS` 39 assertions (was 32),
+  `DRIP_KINGS_MVP_SMOKE_PASS` 25, `DRIP_KINGS_TABLET_PASS` 14. No `error CS` lines.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `ac60cb3`.
+
+Plumbing checked on the way through, since that was the point of the fire: folder
+access, `git` on the right branch, the gate, and the push all work. The design spec
+doc is still missing from the repository; it is not needed until queue item 4.
+
 ## 2026-12-10 — queue item 1: separate shop inventory from player ownership
 
 Scheduled run. Branch `feature/npc-demand`.
