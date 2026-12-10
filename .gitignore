@@ -49,3 +49,6 @@ Assets/Plugins.meta
 
 # Local capture output
 /Snapshots/
+
+# All log files at the repo root (smoke runs, builds, batch output)
+/*.log
