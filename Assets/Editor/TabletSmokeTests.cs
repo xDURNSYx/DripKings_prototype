@@ -9,12 +9,40 @@ namespace DripKings.EditorTools
     /// <summary>Validate tablet app routing and run the existing commerce/race regressions.</summary>
     public static class TabletSmokeTests
     {
+        /// <summary>
+        /// The suites this runner invokes, each paired with the marker name it logs.
+        /// Single source of truth for the verification gate: the roster is logged as
+        /// <c>DRIP_KINGS_SUITES_EXPECTED</c> before any suite runs, and
+        /// <c>Tools/agent-verify.ps1</c> requires a matching
+        /// <c>DRIP_KINGS_&lt;name&gt;_PASS</c> from every entry. A suite added here is
+        /// gated without the script being edited, which is what keeps the two from
+        /// drifting apart; the script also keeps its own floor list, so a roster that
+        /// never reaches the log cannot shrink what the gate demands.
+        /// </summary>
+        private static readonly (string Marker, Action Run)[] Suites =
+        {
+            ("CLOCK",       SimulationClockSmokeTests.Run),
+            ("CUSTOMERS",   CustomerFlowSmokeTests.Run),
+            ("DEMAND",      ShopDemandSmokeTests.Run),
+            ("METRICS",     DemandMetricsSmokeTests.Run),
+            ("TUNING",      DemandTuningSmokeTests.Run),
+            ("CLASSIFIEDS", ClassifiedsSmokeTests.Run),
+            ("MVP_SMOKE",   MvpSmokeTests.Run),
+        };
+
+        /// <summary>This runner's own marker, logged after every suite above has passed.</summary>
+        private const string OwnMarker = "TABLET";
+
         [MenuItem("Drip Kings/MVP/Run Tablet and Economy Smoke Tests")]
         public static void Run()
         {
             GameObject objectForTest = null;
             try
             {
+                // Declared before anything can fail, so the gate knows what was owed
+                // even when the run dies partway through.
+                Debug.Log("DRIP_KINGS_SUITES_EXPECTED: " + DeclaredRoster());
+
                 objectForTest = new GameObject("Drip Kings Tablet Route Smoke");
                 var tablet = objectForTest.AddComponent<DripKingsTabletView>();
                 int count = 0;
@@ -30,20 +58,22 @@ namespace DripKings.EditorTools
                 Assert(tablet.AtHome, "unknown app rejected", ref count);
 
                 // Existing save-state tests snapshot and restore game credits, colors and ownership.
-                SimulationClockSmokeTests.Run();
-                CustomerFlowSmokeTests.Run();
-                ShopDemandSmokeTests.Run();
-                DemandMetricsSmokeTests.Run();
-                DemandTuningSmokeTests.Run();
-                ClassifiedsSmokeTests.Run();
-                MvpSmokeTests.Run();
-                Debug.Log("DRIP_KINGS_TABLET_PASS: " + count +
-                    " navigation assertions; clock, customers, demand, metrics, tuning," +
-                    " classifieds and racing regression suites invoked.");
+                // Driven off the roster rather than listed again here: two lists would be
+                // one list too many, and the gate enforces the roster.
+                var invoked = new string[Suites.Length];
+                for (int i = 0; i < Suites.Length; i++)
+                {
+                    Suites[i].Run();
+                    invoked[i] = Suites[i].Marker;
+                }
+
+                Debug.Log("DRIP_KINGS_" + OwnMarker + "_PASS: " + count +
+                    " navigation assertions; " + string.Join(", ", invoked) +
+                    " regression suites invoked.");
             }
             catch (Exception exception)
             {
-                Debug.LogError("DRIP_KINGS_TABLET_FAIL: " + exception);
+                Debug.LogError("DRIP_KINGS_" + OwnMarker + "_FAIL: " + exception);
                 if (Application.isBatchMode)
                     EditorApplication.Exit(1);
                 throw;
@@ -53,6 +83,19 @@ namespace DripKings.EditorTools
                 if (objectForTest != null)
                     UnityEngine.Object.DestroyImmediate(objectForTest);
             }
+        }
+
+        /// <summary>
+        /// Every marker name the gate should insist on for this run: each suite's, then
+        /// this runner's own, which is logged last and only on success.
+        /// </summary>
+        private static string DeclaredRoster()
+        {
+            var names = new string[Suites.Length + 1];
+            for (int i = 0; i < Suites.Length; i++)
+                names[i] = Suites[i].Marker;
+            names[Suites.Length] = OwnMarker;
+            return string.Join(", ", names);
         }
 
         private static void Assert(bool condition, string message, ref int count)

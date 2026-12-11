@@ -3,6 +3,78 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-11 — beta one item 1: make `agent-verify.ps1` actually judge the run
+
+Scheduled run. Branch `feature/npc-demand`. First item of the beta one list.
+
+- Baseline gate before any edit: PASS in 160 seconds — and it printed
+  `DRIP_KINGS_CLOCK_PASS`, which is the bug this item is about, demonstrated on the way
+  in. Checked the baseline log by hand before changing anything, because a run that
+  tightens the gate needs to know whether the old one was hiding a real failure: all
+  eight markers present, 0 `error CS`, 0 `_FAIL`, Unity return code 0. Nothing was
+  hiding. Every earlier PASS on this queue is therefore probably sound, but that is now
+  known rather than assumed.
+- `Tools/agent-verify.ps1` rewritten. A PASS now requires four things instead of one:
+  Unity's reported return code is zero, no `error CS` line, no `DRIP_KINGS_\w+_FAIL`
+  marker, and a `DRIP_KINGS_<name>_PASS` for **every** suite in the roster. All failure
+  reasons are collected and reported together, so one run names everything wrong rather
+  than stopping at the first and hiding the rest behind a second gate run.
+- The exit code took more than a grep. The old `& $Editor | Out-Null` form had no exit
+  code to read and threw Unity's streams away; the script now launches with
+  `Start-Process -PassThru`, touches `$proc.Handle` (without which `ExitCode` reads back
+  empty), waits with a timeout, and redirects stdout and stderr to files beside the log.
+  The process exit code is **not** trusted on its own: if another `Unity` process is
+  still alive when ours exits, the code we hold belongs to the launcher and not to the
+  run, so it is discarded. Unity prints `Application will terminate with return code N`
+  as it leaves, and that line is the authoritative code — readable whether or not the
+  process we waited on was the one that ran the suites.
+- A timeout is now a FAIL rather than a silent pass: the old `Start-Sleep 20` plus
+  `Wait-Process -Timeout 1800` let the script fall through to the log checks on a hung
+  Editor. Timeout raised to 2400 seconds for a cold import, and Unity is killed on it.
+- **The roster lives in C#, not in the script.** `TabletSmokeTests` now holds one
+  `(Marker, Run)[]` array, runs the suites off it, and logs
+  `DRIP_KINGS_SUITES_EXPECTED: ...` before anything can fail. The gate requires the
+  union of that declaration and its own floor list. Reason: hardcoding eight names in
+  the shell script would mean a ninth suite added in C# is not gated and nobody finds
+  out — the same class of bug as the one being fixed, one release later. The union is
+  deliberate: a declaration that never reaches the log can only add to what the gate
+  demands, never shrink it.
+- `-JudgeLog <path>` added, which judges an existing log instead of launching the
+  Editor. This is what let the gate's own verdict be tested rather than trusted. Six
+  fixtures were run through it: the clean baseline (exit 0), a log carrying only the
+  clock marker — the exact failure the old gate called PASS (exit 1), a `_FAIL` marker
+  among eight otherwise-green suites (exit 1), a declared ninth suite with no marker
+  (exit 1), `return code 1` (exit 1), and an `error CS` line (exit 1). All six verdicts
+  correct. Fixtures were kept under `Logs/` (gitignored) and deleted afterwards.
+- Worth recording, because it nearly produced a wrong conclusion: the first fixture
+  harness piped the gate through `Select-Object -First 4`, which terminates the pipeline
+  early and made three FAIL cases report `$LASTEXITCODE` as -1. That was the harness,
+  not the gate. Re-run without a pipeline between the call and `$LASTEXITCODE`: 0 and
+  five 1s, as intended.
+- `SKIP_EDITOR_OPEN` and its exit code 2 kept unchanged. The verdict logic still lives
+  in a file because variables are stripped out of commands sent through the bridge.
+- Gate after the change: PASS, first attempt, no fixes. 8 suites, return code 0.
+  `DRIP_KINGS_CLOCK_PASS` 13, `DRIP_KINGS_CUSTOMERS_PASS` 44, `DRIP_KINGS_DEMAND_PASS`
+  68, `DRIP_KINGS_METRICS_PASS` 57, `DRIP_KINGS_TUNING_PASS` 117,
+  `DRIP_KINGS_CLASSIFIEDS_PASS` 39, `DRIP_KINGS_MVP_SMOKE_PASS` 25,
+  `DRIP_KINGS_TABLET_PASS` 14. Identical assertion counts to the baseline, which is the
+  check that the C# refactor changed no behaviour. No `error CS`, no `warning CS`, no
+  `_FAIL`.
+- No gameplay or economy code touched. In-game credits only. No token, no
+  convertibility, no real-world value.
+
+Verdict: PASS. Commit `COMMIT_HASH`.
+
+For the owner, the thing worth knowing: the gate is stricter now, so the next run that
+reports a FAIL may be reporting breakage that has been there for days rather than
+breakage that run caused. Two consequences. First, queue rule 3 says a run that cannot
+clear a failure in two attempts runs `git checkout -- .` and discards its work — which
+is the right rule for a run that broke something and the wrong one for a run that merely
+revealed something, since discarding would throw away a correct change and leave the
+breakage. A run in that position should keep its work, log the finding and stop, and say
+plainly which of the two it is. Second, the gate can now be pointed at any old log with
+`-JudgeLog`, so an earlier run's verdict can be re-judged after the fact without Unity.
+
 ## 2026-12-11 — owner session, not a queue item
 
 Hand-run from chat at the owner's request. No queue item ticked.

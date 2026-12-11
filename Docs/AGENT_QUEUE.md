@@ -48,7 +48,7 @@ Scope rule: in-game credits only. No token, no convertibility, no real-world val
 Scope and reasoning for everything below live in the DripKings beta one scope and checklist doc. Same rules as above: topmost unchecked item only, one item per run.
 ## Fix the instrument first
 
-- [ ] **Make `agent-verify.ps1` actually judge the run.** Three separate runs have
+- [x] **Make `agent-verify.ps1` actually judge the run.** Three separate runs have
       reported that it does not. It returns PASS on the first marker it finds, which is
       the clock suite's, logged before the seven suites behind it have run. It never
       greps for `DRIP_KINGS_\w+_FAIL`, never checks the Unity exit code, and discards
