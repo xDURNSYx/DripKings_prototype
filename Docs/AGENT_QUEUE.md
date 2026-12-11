@@ -19,7 +19,7 @@ Scope rule: in-game credits only. No token, no convertibility, no real-world val
 - [x] **Add customers with identity.** Arrivals per day from a site traffic figure,
       each carrying a need drawn from the catalog and a persistent `customer_id`.
       Identity is what makes a repeat visit distinguishable from a new one.
-- [ ] **Add scoring and lost-sale logging.** Price, stock, traffic, turnaround,
+- [x] **Add scoring and lost-sale logging.** Price, stock, traffic, turnaround,
       reputation. Weights in one serializable settings object. Write a row whether
       or not the sale happens.
 - [ ] **Add the CSV writer and the four metrics.** Payback days, repeat-visit rate,

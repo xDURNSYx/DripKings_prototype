@@ -32,10 +32,12 @@ namespace DripKings.EditorTools
                 // Existing save-state tests snapshot and restore game credits, colors and ownership.
                 SimulationClockSmokeTests.Run();
                 CustomerFlowSmokeTests.Run();
+                ShopDemandSmokeTests.Run();
                 ClassifiedsSmokeTests.Run();
                 MvpSmokeTests.Run();
                 Debug.Log("DRIP_KINGS_TABLET_PASS: " + count +
-                    " navigation assertions; clock, customers, classifieds and racing regression suites invoked.");
+                    " navigation assertions; clock, customers, demand, classifieds and racing" +
+                    " regression suites invoked.");
             }
             catch (Exception exception)
             {

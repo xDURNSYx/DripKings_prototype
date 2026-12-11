@@ -244,6 +244,9 @@ namespace DripKings.EditorTools
                 if (id < CustomerFlow.FirstCustomerId) continue;
                 Capture(Prefix + "Customer." + id + ".Visits", saved, absent);
                 Capture(Prefix + "Customer." + id + ".FirstSeen", saved, absent);
+                // Reset forgets a customer's reputation along with its visits, so that key has
+                // to be snapshotted here too or a test pass would take it off the real save.
+                Capture(Prefix + "Customer." + id + ".Reputation", saved, absent);
             }
         }
 
