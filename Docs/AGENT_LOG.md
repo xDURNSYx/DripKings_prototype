@@ -3,6 +3,77 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-11 — queue item 6: add the CSV writer and the four metrics
+
+Scheduled run. Branch `feature/npc-demand`.
+
+- Baseline gate before any edit: PASS, 111 seconds on a warm import. All six markers checked
+  by hand, not just the one the script prints.
+- Read the design spec for the CSV schema, the four metric definitions and the sample rows.
+- Added `DemandMetrics`: payback days, repeat-visit rate, capture rate and revenue per day, as
+  pure functions over `ShopDemand.Row[]` with no PlayerPrefs and no state. That is the point of
+  the shape: the metrics have to be computable from the CSV outside Unity as well as from the
+  live log inside it, so anything they needed from the simulation's keys would be a number the
+  chart could not reproduce.
+- Every rate returns -1 where the question has no answer — no visits in the window, nothing
+  decided, payback never reached — rather than zero. A sweep that cannot tell an empty run from
+  a failed one will read the first as the second, and item 7 is a sweep.
+- Payback is measured against `ClassifiedsMarket.MechanicShopPrice`, not a literal 500, and is
+  counted from the log's own first day rather than from day one, so a run on a clock someone
+  already advanced reports the length of the run instead of the reading on the clock.
+- Repeat visits are counted as distinct days, not as rows. A day that drew the same customer
+  twice would otherwise read as a repeat visit off one arrival, and that is the one metric the
+  whole test turns on.
+- Added `DemandCsv`: the spec's schema column for column, the money columns left blank on a
+  lost sale as the sample shows, `\n` newlines and invariant numbers so two tuning passes diff
+  cleanly, and quoting only where a field needs it — a catalog name is content that can gain a
+  comma without anyone thinking about this file.
+- The writer does not clear the log. Nothing reads the CSV back in, so a writer that flushed
+  and emptied would make the metrics uncomputable after the first flush. The caller clears,
+  once it has the numbers.
+- 57 assertions in a new `DemandMetricsSmokeTests`, registered in `TabletSmokeTests.Run` after
+  the demand suite. Most run on rows built by hand, so what they pin is the arithmetic — a
+  payback day, a window boundary, a rounding direction — and not today's tuning numbers, which
+  item 7 is about to move. One block runs the live simulation to check the log, the metrics and
+  the file agree on the row count, and that writing the file leaves the log intact. Files go to
+  a temp directory, never the real save folder, and it is removed afterwards.
+- Gate after the change: PASS, first attempt, no fixes. `DRIP_KINGS_METRICS_PASS` 57 (new),
+  `DRIP_KINGS_DEMAND_PASS` 68, `DRIP_KINGS_CUSTOMERS_PASS` 44, `DRIP_KINGS_CLOCK_PASS` 13,
+  `DRIP_KINGS_CLASSIFIEDS_PASS` 39, `DRIP_KINGS_MVP_SMOKE_PASS` 25, `DRIP_KINGS_TABLET_PASS` 14.
+  No `error CS` lines, no `warning CS` lines, no `_FAIL` markers, no writer warnings.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `f22e997`.
+
+For the owner, three things. The second one is the one that will decide item 7.
+
+1. **The gate still passes runs it should fail, and the blind spot has grown.** Unchanged since
+   the item 5 entry: `agent-verify.ps1` reports PASS on `$pass[0]`, which is the clock suite's
+   marker, logged before the later suites run. It never looks at the rest, never greps for
+   `DRIP_KINGS_\w+_FAIL`, and sends Unity's output to `Out-Null` without checking
+   `$LASTEXITCODE`. There are now seven suites behind that one marker instead of six, so a
+   failure in any of the six later ones exits the Editor with code 1 and still reports PASS.
+   Both runs since have checked the markers by hand, which is not something a future run should
+   have to remember. Two lines fix it. I left the script alone again: rewriting the instrument
+   that judges the run is not the item I was handed.
+2. **Bay count, not demand, is what caps revenue per day — and the capture rate will show it.**
+   This falls out of the numbers now that they are computable. `WaitDays` is `JobsWaiting /
+   BayCount` and the wait gate refuses above `MaxWaitDays`, so with the defaults (2 bays,
+   2 days' patience) the queue stops growing at six jobs and sustained sales settle at about two
+   a day, whatever the traffic figure is. At the default price and cost shares the margin is a
+   quarter of retail — 15, 21 and 27 credits on the three parts, about 21 on average — so
+   revenue per day tops out near 42 and payback lands around twelve days. Reachable, so the
+   payback metric should pass. But at the default traffic of eight arrivals a day, six of them
+   are refused for a wait they did not cause, which is a capture rate near 25% and precisely the
+   failure the spec's honesty check exists to catch. Raising traffic will move the capture rate
+   down and revenue per day not at all. The lever worth sweeping first is `BayCount`, then
+   `MaxWaitDays`; the five weights barely matter while a structural gate is doing the deciding.
+3. **Nothing writes an `install` row.** The spec's sample CSV has three events and `ShopDemand`
+   produces two: labor is a second revenue line the spec defers until after the test. The
+   metrics handle the event already — an install counts toward margin and toward neither side of
+   the capture rate — so nothing has to change when it arrives, but until it does, payback rests
+   on part margin alone. Worth knowing before reading a payback curve as the whole answer.
+
 ## 2026-12-10 — queue item 5: add scoring and lost-sale logging
 
 Scheduled run. Branch `feature/npc-demand`.
