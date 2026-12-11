@@ -3,6 +3,157 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-11 — queue item 7: tune, and accept a negative answer
+
+Scheduled run. Branch `feature/npc-demand`. **The answer is negative.** The queue item said
+that would be a finding rather than a bug, and it is one.
+
+- Baseline gate before any edit: PASS, 115 seconds on a warm import. All seven markers checked
+  by hand, not just the one the script prints.
+- Read the design spec for the four metrics' pass conditions, which are what this item has to
+  decide against: payback "within a span a player would sit through", a repeat-visit rate that
+  "flattens at a steady level rather than decaying", a capture rate "high enough that the shop
+  is not quietly turning away most of its traffic", and revenue per day "flat or rising".
+- Added `DemandTuning`: a `RunPlan` (days, traffic, return share, shelf target, settings), a
+  `RunResult` carrying the four metrics plus the trailing repeat-visit line behind the second
+  of them, `Run`, `Sweep`, a 14-plan `DefaultSweep` and a CSV report. Every criterion is
+  reported, none is clamped, and a failing run is a result the class returns.
+- The sweep varies the structural gates as well as the five weights. A customer refused by a
+  gate never reaches the weighted score, so a weights-only sweep would have reported that
+  nothing helps without once touching what was doing the deciding. That turned out to be the
+  whole story.
+- Both halves of each trend are kept rather than a slope. A rate that settles at 30% and one
+  that collapses from 30% to 2% both fail a decay test, and only one of them is a finding.
+- Save safety, which is not incidental: `ShopDemand` pays the shop through the live credit key,
+  so an unguarded sweep would have handed the player every credit of fourteen simulated runs.
+  Each entry point captures what it disturbs and puts it back. The balance needs the care — an
+  absent credit key reads as the 1000 starter credits rather than zero, so writing back what
+  was read would invent a balance on a save that had none; whether the key was there is
+  captured alongside its value, and there is an assertion on exactly that.
+- `ShopDemand` gains `HasStoredSettings`. `Settings` answers with the defaults whether or not a
+  set is stored, so it cannot tell a caller whether to write a set back or delete the key.
+- 117 assertions in a new `DemandTuningSmokeTests`, registered in `TabletSmokeTests.Run` after
+  the metrics suite. The criteria are checked at their exact boundaries against results built
+  by hand; the live runs are kept to tens of days and check shape, determinism and the save
+  restore rather than particular numbers. Deliberately **no assertion pins the finding** — one
+  would fail the gate on the day somebody fixes the model, which is backwards.
+- Gate after the change: PASS, first attempt, no fixes, 91 seconds. `DRIP_KINGS_TUNING_PASS`
+  117 (new), `DRIP_KINGS_METRICS_PASS` 57, `DRIP_KINGS_DEMAND_PASS` 68,
+  `DRIP_KINGS_CUSTOMERS_PASS` 44, `DRIP_KINGS_CLOCK_PASS` 13, `DRIP_KINGS_CLASSIFIEDS_PASS` 39,
+  `DRIP_KINGS_MVP_SMOKE_PASS` 25, `DRIP_KINGS_TABLET_PASS` 14. No `error CS` lines, no
+  `warning CS` lines, no `_FAIL` markers, no writer warnings.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `bf3dea8`.
+
+### The sweep
+
+Fourteen runs of 180 in-game days, 284 seconds, report at
+`Logs/demand-tuning-180d-20261211-065353.csv`. Sales, capture and the repeat-visit halves:
+
+| run | sales | lost | capture | payback | repeat early→late | rev/day early→late | verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| baseline | 364 | 1076 | 25% | 11 | 4→2 | 42→42 | fail: capture |
+| weights: price 70 | 364 | 1076 | 25% | 11 | 4→2 | 42→42 | fail: capture |
+| weights: reputation 70 | 364 | 1076 | 25% | 11 | 4→2 | 42→42 | fail: capture |
+| weights: reputation only | 364 | 1076 | 25% | 11 | 3→2 | 42→42 | fail: capture |
+| weights: turnaround 70 | 364 | 1076 | 25% | 11 | 4→2 | 42→42 | fail: capture |
+| price: 80% of retail | 364 | 1076 | 25% | 62 | 4→2 | 8→8 | fail: capture |
+| price: 130% of retail | 364 | 1076 | 25% | 4 | 4→2 | 94→93 | fail: capture |
+| traffic: 4 a day | 364 | 356 | 51% | 11 | 3→2 | 42→42 | pass |
+| traffic: 16 a day | 364 | 2516 | 13% | 11 | 3→3 | 42→42 | fail: capture |
+| bays: 6 | 1092 | 348 | 76% | 4 | 3→2 | 129→125 | pass |
+| bays: 12 | 1439 | 1 | 100% | 4 | 4→3 | 168→167 | pass |
+| patience: 7 days | 374 | 1066 | 26% | 6 | 2→2 | 44→42 | fail: capture |
+| reputation: no loss on refusal | 364 | 1076 | 25% | 11 | 4→2 | 42→42 | fail: capture |
+| site: 80% returning | 364 | 1076 | 25% | 11 | 7→4 | 42→42 | fail: capture |
+
+Four things fall out of that table.
+
+**The five weights are inert.** The four weight variants produce byte-identical metrics to the
+baseline — same sales, same capture rate, same margin to the credit. Weighting reputation at
+70, or at 100 with the other four at zero, changes one sale in 1440 rows. The gates decide
+everything and the score decides nothing, because a customer refused for stock, wait or price
+never reaches the weighted average. Tuning the weights is not a lever; it is a no-op.
+
+**Bay count is the only thing that sets revenue.** Sales are 364 in twelve of the fourteen
+runs — at four arrivals a day and at sixteen alike. Two bays sell about two a day whatever
+turns up; six bays sell 1092 and twelve bays sell 1439. Traffic, price and patience move the
+lost-sale column and nothing else.
+
+**The capture rate fails, as the spec's honesty check was written to catch.** 25% at the
+defaults: six of every eight arrivals are refused for a wait they did not cause. The only
+configurations that clear the 50% floor are more bays (76% at six, 100% at twelve) or starving
+the site down to four arrivals a day (51%), which passes by serving fewer people rather than by
+serving them better. Payback, by contrast, is never the problem — it lands inside the 90-day
+limit in all fourteen runs, including the loss-leader 80%-of-retail run at 62 days.
+
+**Repeat visits decay in every single run.** 4%→2% at the defaults. 7%→4% on a site where 80%
+of arrivals are drawn from past customers. 4%→3% at twelve bays, where every customer who turns
+up is served and reputation only ever rises. And 4%→2% with reputation loss on refusal switched
+off altogether — byte-identical to the baseline. The three runs marked pass do so only because
+the 5-point decay tolerance is wider than a rate that is already down at 2 to 4%; none of them
+is a flat line.
+
+### Why it decays, and what it means
+
+Not reputation, and not capacity. Those are the two explanations the numbers rule out: the run
+with no reputation loss matches the baseline exactly, and the run that serves 100% of its
+traffic still decays.
+
+The cause is in `CustomerFlow.Arrive`. A returning arrival draws **one candidate uniformly from
+the whole roster of everyone ever served**, and the roster grows with every new mint until it
+hits its 512 cap. So the chance of drawing the same customer twice inside the metric's 14-day
+window falls as the roster grows. At eight arrivals a day and a 35% return share there are about
+39 returning draws in a window, against a roster that reaches 512 somewhere near day 100: the
+expected number of customers drawn twice is about 1.5, against roughly 112 customers seen. That
+is 1 to 2%, which is what the sweep reports. No weight, gate or reputation delta appears
+anywhere in that ratio, which is exactly why none of them moves it.
+
+So the repeat-visit rate is not decaying because the shop is bad. It is decaying because
+loyalty is modelled as a per-arrival lottery over an unbounded pool, and a lottery dilutes. The
+spec's own warning — that a model built from arrival rates alone "produces endless fresh
+traffic, which looks identical to success on a revenue chart" — is the failure that happened,
+one level down: the customers have identities, but the draw treats them as interchangeable
+tickets, so the identities buy nothing.
+
+What that implies is a design change, not a tuning pass. A customer needs its **own** return
+interval — it comes back every N days while its reputation holds, and drops out of the pool
+when it does not — instead of being one ticket among five hundred. That bounds the active
+clientele, which is the thing a steady repeat-visit rate requires, and it gives reputation
+something to act on: at the moment reputation decides which ticket wins a lottery nobody is
+likely to win twice. Bay count would then also stop being the only revenue lever, because a
+bounded clientele arriving on its own schedule is demand the shop can be too small for in a way
+the player can feel.
+
+The honest summary for the design: payback works, revenue is flat, and both of those are
+produced by a shop serving a quarter of an interchangeable crowd two jobs a day. The claim the
+system was built to test — that NPC customers return often enough that the business pays for
+itself — is **not supported**. It pays for itself; they do not return.
+
+### Three things for the owner
+
+1. **The sweep is minutes, not seconds, and that will bite the next tuning pass.** The spec
+   expects a harness that "simulates 180 in-game days and dumps the CSV" to tune the economy in
+   seconds. Fourteen runs of 180 days is 284 seconds; the same sweep over 30 days is 11.6. The
+   gap is not the metrics — it is that every simulation verb calls `PlayerPrefs.Save()`, whose
+   cost grows with the number of keys in the save, and the customer roster puts about 1,500
+   keys there. Cost is therefore roughly quadratic in run length. The fix is a deferred-save
+   scope, or dropping `Save()` from the hot verbs and saving once per simulated day. I left it
+   alone: it is a performance change across four classes and it is not the item I was handed.
+2. **The gate still passes runs it should fail, and this is the third run to say so.**
+   `agent-verify.ps1` reports PASS on `$pass[0]`, which is the clock suite's marker, logged
+   before the later suites run. It never greps for `DRIP_KINGS_\w+_FAIL`, never checks
+   `$LASTEXITCODE`, and sends Unity's output to `Out-Null`. There are now eight suites behind
+   that one marker. Three runs have checked the markers by hand instead, which is not something
+   a future run should have to remember. Two lines fix it. Rewriting the instrument that judges
+   the run is still not an item on the queue, and it should be.
+3. **The credit key is now spelled in five places.** `"DripKings.MVP.Credits"` appears as a
+   private constant in `ClassifiedsMarket` and `LocalGarage` and again in three editor suites
+   and `DemandTuning`, because the market exposes a read and an inflow but no way to put a
+   balance back. A public constant, or a `SetCredits` behind an editor-only guard, would
+   collapse it. Worth doing before a sixth copy.
+
 ## 2026-12-11 — queue item 6: add the CSV writer and the four metrics
 
 Scheduled run. Branch `feature/npc-demand`.

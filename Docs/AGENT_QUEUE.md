@@ -24,8 +24,12 @@ Scope rule: in-game credits only. No token, no convertibility, no real-world val
       or not the sale happens.
 - [x] **Add the CSV writer and the four metrics.** Payback days, repeat-visit rate,
       capture rate, revenue per day. At this point the question is answerable.
-- [ ] **Tune, and accept a negative answer.** If repeat visits decay however the
+- [x] **Tune, and accept a negative answer.** If repeat visits decay however the
       weights move, that is a finding about the design, not a bug to code around.
+      Answered negative on 2026-12-11: repeat visits decay in every configuration
+      swept, the five weights are inert, and the capture rate fails at 25%. See the
+      log entry for the numbers and the cause. The NPC demand model needs a design
+      change before any further item leans on it.
 
 ## Rules for a run
 
