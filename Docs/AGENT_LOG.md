@@ -63,7 +63,7 @@ Scheduled run. Branch `feature/npc-demand`. First item of the beta one list.
 - No gameplay or economy code touched. In-game credits only. No token, no
   convertibility, no real-world value.
 
-Verdict: PASS. Commit `COMMIT_HASH`.
+Verdict: PASS. Commit `09992c0`.
 
 For the owner, the thing worth knowing: the gate is stricter now, so the next run that
 reports a FAIL may be reporting breakage that has been there for days rather than
