@@ -142,6 +142,14 @@ namespace DripKings.MVP
         public static DemandSettings Settings => LoadSettings();
 
         /// <summary>
+        /// Whether a tuning set has been stored, as opposed to the defaults being in force.
+        /// <see cref="Settings"/> cannot answer this, because it answers with the defaults in
+        /// both cases, and a caller putting the save back as it found it needs to know whether
+        /// to write a set back or to delete the key.
+        /// </summary>
+        public static bool HasStoredSettings => PlayerPrefs.HasKey(SettingsKey);
+
+        /// <summary>
         /// Stores a tuning set. Refuses a null or invalid set outright rather than clamping it
         /// into range, so a bad sweep value surfaces instead of silently becoming a different
         /// run, and writes nothing when refused.
