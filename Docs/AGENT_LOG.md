@@ -3,6 +3,86 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-10 — queue item 5: add scoring and lost-sale logging
+
+Scheduled run. Branch `feature/npc-demand`.
+
+- Baseline gate before any edit: PASS, 112 seconds on a warm import.
+- Read the design spec again for the five factors, the CSV schema and the two rules it says
+  to fix early: log the lost sale, and keep the weights in one place.
+- Added `DemandSettings`, a `[Serializable]` class holding every tuning number — the five
+  weights, the shop's price and cost as shares of the retail baseline, the gates, the bay
+  count and the reputation deltas. Validated on the way into the save and on the way out, so
+  a hand-edited or truncated blob reads as the defaults instead of quietly skewing a run.
+  Weights are relative and divided by their own total, so one can be raised without
+  rescaling the other four; the defaults happen to sum to 100 and read as shares.
+- Added `ShopDemand`: the scoring, the gates, the work queue and the row log. Each factor
+  turns shop state into 0 to 100 first, so a weight is a share of appeal rather than a unit
+  conversion. Price scores 100 at half the baseline, 50 at retail and 0 at half again over.
+- Gates run before the score, in the spec's own order — stock, then wait, then price, then
+  whether the shop appealed at all — and each refusal names itself in the row's reason,
+  which is what makes the capture rate readable afterwards. `TryServe` returns false only
+  when there was nothing to evaluate (no customer, a day before day one, a need outside the
+  catalog); a refusal is still an interaction and still writes a row.
+- The spec's sample row is reproduced exactly: at a 90% price share, part 0 is 54 against a
+  cost share of 75% at 45, margin 9. Both are pinned in assertions, so a change to the price
+  model shows up against the spec rather than drifting from it.
+- Reputation lives in `CustomerFlow` rather than here, because it is per-customer identity:
+  the roster evicts its oldest customer when full, and a reputation key held anywhere else
+  would be orphaned on every eviction and grow the save without bound over a long run.
+  `ForgetCustomer` now deletes it with the visits, and there is an assertion on exactly that.
+- Return probability is now a function of per-customer reputation, which retires the flat
+  `ReturnChancePercent` placeholder item 4 flagged. The share decides how much of a day's
+  traffic is loyalty-driven; the drawn customer's own reputation decides whether it actually
+  reappears. A customer never served reads as full marks, so the 44 existing assertions
+  behave exactly as they did. A badly served customer stops reappearing, which is the decay
+  the repeat-visit metric exists to catch.
+- Reputation saturates at 0 and 100 rather than refusing, unlike the settings: a reputation
+  walking past the ends is the model working, not a caller's bad argument. A sale after a
+  wait earns less goodwill than one straight off the shelf.
+- Sixty-eight assertions in a new `ShopDemandSmokeTests`, snapshotting and restoring the
+  credit balance, the stock keys, the simulation keys and the per-customer reputation keys,
+  so a repeat run stays hermetic. Registered in `TabletSmokeTests.Run` after the customer
+  suite, which is how the gate reaches it. `CustomerFlowSmokeTests` now snapshots the
+  reputation key too — without that, its own `Reset` in `finally` would have taken a real
+  save's reputations with it.
+- Gate after the change: PASS. `DRIP_KINGS_DEMAND_PASS` 68 assertions (new),
+  `DRIP_KINGS_CUSTOMERS_PASS` 44, `DRIP_KINGS_CLOCK_PASS` 13, `DRIP_KINGS_CLASSIFIEDS_PASS`
+  39, `DRIP_KINGS_MVP_SMOKE_PASS` 25, `DRIP_KINGS_TABLET_PASS` 14. No `error CS` lines, no
+  `warning CS` lines, no `_FAIL` markers.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `62a733d`.
+
+For the owner, three things, the first of which matters more than this queue item.
+
+1. **The gate passes runs it should fail.** `agent-verify.ps1` reports PASS when it finds
+   *any* `DRIP_KINGS_*_PASS` line and no `error CS` line. `TabletSmokeTests.Run` logs the
+   clock suite's marker before the later suites run, so an assertion failure in any suite
+   after the first one prints `..._FAIL`, exits the Editor with code 1 — and the gate still
+   reports PASS on the clock's marker, because it takes `$pass[0]` and never looks at the
+   rest. The script also sends Unity's output to `Out-Null` and never checks `$LASTEXITCODE`.
+   This run checked all six markers by grepping the log by hand, which is not something a
+   future run should have to remember to do. Two lines fix it: fail on any `DRIP_KINGS_\w+_FAIL`
+   line, and fail on a non-zero Unity exit code. I left the script alone because rewriting
+   the verification instrument is not the queue item I was handed, and a run that quietly
+   changes the thing judging it is a bad habit to start.
+2. **A sale credits the margin, not the asking price.** `Restock` charges nothing, so
+   crediting the full price would book revenue the shop never paid for, and the credit
+   balance would drift away from the cumulative margin the payback metric is computed from.
+   Crediting the margin keeps the two telling the same story. The consequence to know about:
+   a sale below cost credits nothing at all, because the market has no outflow verb outside
+   its own spending, so that loss shows on the row and not in the balance. When restocking
+   starts charging credits, this becomes `Receive(price)` and the cost leaves at restock.
+3. `Docs/BETA_ONE_QUEUE.md` appeared in the working tree part-way through this run — it was
+   not there at the baseline. Its own header says it is staged for merging onto the end of
+   `AGENT_QUEUE.md` once the economy items are done. I left it untracked and committed
+   nothing from it.
+
+Still guesses, for item 7 to tune rather than inherit: the five weights (30/20/10/10/30), the
+buy threshold at 40, two bays, two days of patience, and the reputation deltas. The spec
+names none of them. All are in `DemandSettings`, which is the point of the item.
+
 ## 2026-12-10 — queue item 4: add customers with identity
 
 Scheduled run. Branch `feature/npc-demand`.
