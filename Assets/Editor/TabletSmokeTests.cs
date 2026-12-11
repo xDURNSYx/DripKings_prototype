@@ -33,11 +33,12 @@ namespace DripKings.EditorTools
                 SimulationClockSmokeTests.Run();
                 CustomerFlowSmokeTests.Run();
                 ShopDemandSmokeTests.Run();
+                DemandMetricsSmokeTests.Run();
                 ClassifiedsSmokeTests.Run();
                 MvpSmokeTests.Run();
                 Debug.Log("DRIP_KINGS_TABLET_PASS: " + count +
-                    " navigation assertions; clock, customers, demand, classifieds and racing" +
-                    " regression suites invoked.");
+                    " navigation assertions; clock, customers, demand, metrics, classifieds and" +
+                    " racing regression suites invoked.");
             }
             catch (Exception exception)
             {

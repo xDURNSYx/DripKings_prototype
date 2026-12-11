@@ -22,7 +22,7 @@ Scope rule: in-game credits only. No token, no convertibility, no real-world val
 - [x] **Add scoring and lost-sale logging.** Price, stock, traffic, turnaround,
       reputation. Weights in one serializable settings object. Write a row whether
       or not the sale happens.
-- [ ] **Add the CSV writer and the four metrics.** Payback days, repeat-visit rate,
+- [x] **Add the CSV writer and the four metrics.** Payback days, repeat-visit rate,
       capture rate, revenue per day. At this point the question is answerable.
 - [ ] **Tune, and accept a negative answer.** If repeat visits decay however the
       weights move, that is a finding about the design, not a bug to code around.

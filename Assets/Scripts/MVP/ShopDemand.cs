@@ -17,8 +17,10 @@ namespace DripKings.MVP
     /// empty, the queue was long or the price was high is the most useful event in the system:
     /// demand you failed to capture is invisible unless you record it, and a shop that looks
     /// profitable while turning away half its traffic is a misleading result. The rows are the
-    /// record the capture rate and the payback curve are computed from; the CSV writer and
-    /// those four metrics are the next queue item, which is why nothing here opens a file.
+    /// record the capture rate and the payback curve are computed from: <see cref="DemandMetrics"/>
+    /// reads them for the four metrics and <see cref="DemandCsv"/> writes them out. Nothing here
+    /// opens a file, and nothing here clears the log on its own — the caller decides when, after
+    /// it has the numbers it came for.
     ///
     /// Reputation is the factor that matters. The other four decide whether this customer buys
     /// today; reputation decides whether this customer exists again next week, and it is read
@@ -192,7 +194,11 @@ namespace DripKings.MVP
         /// <summary>The whole log, oldest first, as a copy the caller can keep.</summary>
         public static Row[] CopyRows() => Written.Count > 0 ? Written.ToArray() : NoRows;
 
-        /// <summary>Empties the log. The CSV writer owns flushing it; this only forgets.</summary>
+        /// <summary>
+        /// Empties the log. Writing the CSV does not call this: a long run that needs to bound
+        /// memory clears the log itself, after <see cref="DemandMetrics"/> has had it, because
+        /// nothing reads the file back in and a cleared log is a metric that cannot be recomputed.
+        /// </summary>
         public static void ClearRows() => Written.Clear();
 
         /// <summary>This customer's reputation, 0 to 100, or the starting figure if never served.</summary>
