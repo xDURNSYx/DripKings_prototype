@@ -3,6 +3,23 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-11 — owner session, not a queue item
+
+Hand-run from chat at the owner's request. No queue item ticked.
+
+- Removed Terminal, Oasis, Garden and Cockpit from `EditorBuildSettings`. Correction to an
+  earlier claim of mine: they were **not** shipping in the preview builds. `MvpWindowsBuild`
+  passes an explicit scene list to `BuildPlayer`, so the editor build set never fed into it.
+  The 173 MB preview is `UnityPlayer.dll` (83 MB) plus Mono, the D3D12 layer and the managed
+  assemblies. This was hygiene, not a size win.
+- Queued three items from item 7's findings: fix `agent-verify.ps1`, give each customer its own
+  return interval, add a release build path. The first two are the run's own recommendations.
+- Added an **Owner decisions** section at the end of the queue that runs must skip: real car
+  art and real building art. A run that reaches it logs a clear queue and stops.
+- Gate: PASS. All eight markers checked by hand, no `error CS`, no `_FAIL`.
+
+Verdict: PASS. Commit `aac6fb6`.
+
 ## 2026-12-11 — queue item 7: tune, and accept a negative answer
 
 Scheduled run. Branch `feature/npc-demand`. **The answer is negative.** The queue item said
