@@ -3,6 +3,62 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-10 — queue item 4: add customers with identity
+
+Scheduled run. Branch `feature/npc-demand`.
+
+- Baseline gate before any edit: PASS, 111 seconds on a warm import.
+- Read the design spec for the first time: the Claude doc "DripKings — NPC customer demand
+  model". It supplied the traffic figure as a per-site arrivals-per-day number, needs drawn
+  from the catalog, the `c_0831` id format used in the CSV sample, and the instruction that
+  identity be a counter in the save rather than objects that vanish between days.
+- Added `CustomerFlow` in `DripKings.MVP`, alongside the market rather than inside it, which
+  keeps the spec's "only change to existing code is `Receive(int)`" promise intact. Holds a
+  nested `Customer` struct (`Id`, `NeedIndex`, `FirstSeenDay`, `VisitCount`, `IsReturning`,
+  `Label`), `TryGenerateArrivals(int day, out Customer[])`, `TryGenerateArrivalsForToday`,
+  the site settings `TrafficPerDay` and `ReturnChancePercent`, the read-backs `VisitsFor`,
+  `FirstSeenDayFor`, `KnownCustomerCount` and `CustomersEverSeen`, and `Reset()`.
+- Identity is a persistent id counter under `DripKings.Simulation.CustomerCounter`, with
+  per-customer visit and first-seen keys, so a repeat visit is distinguishable from a new
+  one. Without that the repeat-visit metric is uncomputable, which is the spec's own reason
+  for putting `customer_id` in the schema instead of an aggregate counter.
+- Returning customers are drawn from a roster held as a 512-entry ring that evicts and
+  forgets the oldest when full, so a 180-day run cannot grow the save without bound. Safe
+  for the metrics: the repeat-visit rate is a rolling 14-day window, far shorter than the
+  ring at any sane traffic figure, and the per-visit CSV rows stay the record of history.
+- The returning pool is snapshotted once at the start of the day. A customer first seen this
+  morning counts as new for the rest of that day, so a day cannot manufacture repeat visits
+  out of its own arrivals. Found while writing the tests, not after.
+- Needs and the new-or-returning decision come from a small deterministic mixer over the day
+  and the arrival's index, not `System.Random`, so a tuning run replays identically on any
+  machine and whatever order callers interleave in. Matches the clock's reproducibility aim.
+- Follows the house refusal style rather than clamping: a day before day one is refused, a
+  day already generated is refused outright so a re-step cannot mint a second set of
+  customers and double a metric, and a traffic figure or return share out of range writes
+  nothing. A traffic figure of zero is not a refusal — the day is generated and brings nobody.
+- `ReturnChancePercent` is a deliberate placeholder, flagged as such in its own doc comment.
+  The spec makes return probability a function of per-customer reputation; that arrives with
+  queue item 5, which owns the five factors and the settings object. A flat share is the
+  least that makes a repeat visit distinguishable, which is all this item owes the metrics.
+- Forty-four assertions in a new `CustomerFlowSmokeTests`, snapshotting and restoring every
+  simulation key it touches, the 512 roster slots and their per-customer keys included, so a
+  repeat run stays hermetic. Registered in `TabletSmokeTests.Run` after the clock suite,
+  which is how the gate reaches it.
+- One assertion checks that a customer arriving moves no credits and takes no stock. Nothing
+  is sold yet: scoring and the lost-sale row are the next queue item.
+- Gate after the change: PASS. `DRIP_KINGS_CUSTOMERS_PASS` 44 assertions (new),
+  `DRIP_KINGS_CLOCK_PASS` 13, `DRIP_KINGS_CLASSIFIEDS_PASS` 39, `DRIP_KINGS_MVP_SMOKE_PASS`
+  25, `DRIP_KINGS_TABLET_PASS` 14. No `error CS` lines.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `521462e`.
+
+For the owner: two numbers in here are guesses that want your eye, because the spec names
+neither. The traffic figure defaults to 8 arrivals a day and the return share to 35%. Both
+are settable and neither is load-bearing yet; item 7 is where they get tuned against the
+four metrics. The spec is still not in the repository — a copy under `Docs/` would let a run
+that has only the filesystem read it.
+
 ## 2026-12-10 — queue item 3: add a day tick
 
 Scheduled run. Branch `feature/npc-demand`.
