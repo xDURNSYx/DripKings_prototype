@@ -16,7 +16,7 @@ Scope rule: in-game credits only. No token, no convertibility, no real-world val
       `TrySpend`. Until money can flow in, nothing downstream is measurable.
 - [x] **Add a day tick.** Something to advance the in-game day. A method call is
       enough; no real-time clock, no scene work.
-- [ ] **Add customers with identity.** Arrivals per day from a site traffic figure,
+- [x] **Add customers with identity.** Arrivals per day from a site traffic figure,
       each carrying a need drawn from the catalog and a persistent `customer_id`.
       Identity is what makes a repeat visit distinguishable from a new one.
 - [ ] **Add scoring and lost-sale logging.** Price, stock, traffic, turnaround,
