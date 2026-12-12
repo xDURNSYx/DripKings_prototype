@@ -86,7 +86,7 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       72.6 MB. **A release player here is still a Mono player** — `scriptingBackend` is
       unset, so the flags are the only thing that changed. If the beta needs IL2CPP that is
       an owner decision and a separate item. See the log entry.
-- [ ] **Give the simulation a store it is not sharing with the player.** The 180-day sweep
+- [x] **Give the simulation a store it is not sharing with the player.** The 180-day sweep
       now takes 866 seconds for 18 plans, about 48 seconds a plan against roughly 21
       before the return schedule landed. Almost none of that is arithmetic: every
       simulation verb writes through `PlayerPrefs`, which on Windows is the registry, and
@@ -100,6 +100,16 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       to pick who is due, and the prune already computes exactly the list the pick needs.
       Do not start the cheap one on its own; it saves a few minutes and leaves the cause
       in place.
+      Done on 2026-12-12, both parts. `ISimulationStore` with a `PlayerPrefs` implementation
+      and an in-memory one; the four simulation classes write through whichever is in force;
+      `DemandTuning` isolates a run onto its own store and the capture-and-restore of the
+      player's save is gone. The sweep went from 866 seconds to **3.1 seconds** for the same
+      18 plans, and the table it produces is identical line for line, which is the regression
+      test for a refactor meant to change nothing but where the keys live. The binding
+      constraint on the model is still the capture rate and still the bay count. Next cost in
+      line is `ShopDemand.LoadSettings`, which parses the settings JSON on nearly every call;
+      it does not matter at 3 seconds and will be the dominant cost if a sweep ever grows.
+      See the log entry.
 
 ## Cheap wins first
 

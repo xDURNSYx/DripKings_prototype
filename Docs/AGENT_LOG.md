@@ -3,6 +3,132 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-12 — beta one item 4: give the simulation a store it is not sharing with the player
+
+Scheduled run. Branch `feature/npc-demand`. **The sweep went from 866 seconds to 3.1 seconds
+and its table did not move a digit.**
+
+- Baseline gate before any edit: PASS in 118 seconds, 9 suites, return code 0, 468 assertions,
+  identical counts to the previous run. Nothing pre-existing to reveal.
+- **The item's claim is confirmed and its two parts are both done.** Every verb in
+  `SimulationClock`, `CustomerFlow`, `ShopDemand` and `ClassifiedsMarket` called `PlayerPrefs`
+  directly — 88 call sites — and on Windows that is the registry. A clientele that churns
+  creates and deletes four keys per customer, and the simulation asks for a flush after almost
+  every write.
+- **The seam.** `ISimulationStore` (`HasKey`, `GetInt`/`SetInt`, `GetString`/`SetString`,
+  `DeleteKey`, `Save`), `PlayerPrefsStore`, which is the player's save byte for byte with no
+  cache in front of it, `MemoryStore`, which lives for one run, and `SimulationStore`, which
+  says which is in force. Each class reads `SimulationStore.Current` through a property rather
+  than holding it in a field, so an isolation takes effect on the next call instead of on the
+  next domain reload — a cached store would have passed every test that does not cross an
+  isolation boundary and written tuning runs into the real save.
+- **The isolation is a scope, not a pair of calls.** `SimulationStore.Isolate()` returns an
+  `IDisposable`, so `DemandTuning.Run` and `Sweep` use `using`. A restore a caller has to
+  remember is a restore that is missed on an exception, which is the one failure the seam
+  exists to prevent. Nesting remembers the store that was in force rather than assuming the
+  save; a null store is refused and returns an isolation that is already spent.
+- **`SaveState` is gone**, which is the real prize. The harness used to write the player's save
+  on purpose and put five values back afterwards — balance, day, traffic, return share, tuning
+  set — and tear down everything it had not thought to capture: the roster slots, the
+  per-customer keys, the id counter, the shelf and the queue. A run now cannot write the save
+  at all. The stronger property is tested as such: a whole run is checked key by key against a
+  snapshot taken before it, which asserts not that the save was put back but that it was never
+  touched.
+- **The trap in this change, found while wiring it and worth stating.**
+  `ClassifiedsMarket.Credits` delegated to `LocalGarage.SavedCredits`, which reads `PlayerPrefs`.
+  Routing the market's writes through the store while leaving that read alone would have meant
+  a simulated sale crediting the run's store and the simulation reading the player's balance
+  back — a payback curve computed against a number no sale had moved, and a run that read the
+  save it was supposed to be isolated from. The market now reads the balance from the store,
+  same key and same fallback, so the game is unchanged. The key is public now and `LocalGarage`
+  points at it, taking four hand-spelled copies of `DripKings.MVP.Credits` down to two.
+- **The garage stays on `PlayerPrefs` deliberately**: it is the player's own save, and nothing a
+  tuning run does should reach it. So while a run is isolated the market and the garage
+  disagree about the balance on purpose. An assertion pins that, so the next reader meets it in
+  a test rather than in a bug.
+- The cheap one, as instructed, on the way past: `PruneClientele` now returns the survivors and
+  `DueToday` takes them, instead of the day snapshotting up to 512 roster keys a second time
+  for a list the prune had just computed. Equivalent by construction — a prune rewrites the
+  ring from slot zero in the order it held, so the survivors are exactly what a fresh snapshot
+  would read back.
+- `SimulationStoreSmokeTests`, marker `STORE`, 53 assertions: both implementations' contract
+  including where `PlayerPrefs` is lenient (a key read as the wrong kind reads as the fallback
+  rather than throwing, which inside a scoring loop is the difference between a reading and a
+  dead run); the scope under nesting, under a double dispose and under a throw; one assertion
+  per simulation class that it follows the store in force; the run checked key by key; and the
+  flush count a run racks up on a store that charges nothing for it. Registered first in
+  `TabletSmokeTests`, since every suite below it writes through the store.
+
+Gate after the change: PASS, first attempt, no fixes. 10 suites, return code 0, no `error CS`,
+no `warning CS`, no `_FAIL`. `DRIP_KINGS_STORE_PASS` 53 assertions (new); TUNING 138 to 139;
+CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57, CLASSIFIEDS 39, MVP_SMOKE 25, BUILD_FLAVOUR 51,
+TABLET 14 all unchanged. 468 assertions to 522, none lost.
+
+**Tests changed, named plainly.** Two assertions in `DemandTuningSmokeTests` asserted the old
+mechanism and had to be inverted: the player's work queue and shelf used to read zero after a
+sweep because the harness cleared them to put the save back, and now read what the player left
+there. Its `SaveIsRestored` section is `SaveIsUntouched` for the same reason. Nothing else in
+any existing suite was edited, which matters here: this run touched the file every simulation
+verb goes through.
+
+### The sweep, re-run: 18 plans, 180 days, 3.1s (was 866s), 3 passing (was 3)
+
+```
+label,capture_pct,payback,repeat_early,repeat_late,clientele,verdict
+baseline,25,11,8,8,11,fail capture_rate
+weights: price 70,25,11,8,8,11,fail capture_rate
+weights: reputation 70,25,11,8,8,11,fail capture_rate
+weights: reputation only,25,11,8,8,11,fail capture_rate
+weights: turnaround 70,25,11,8,8,11,fail capture_rate
+price: 80% of retail,25,62,8,8,11,fail capture_rate
+price: 130% of retail,25,4,8,8,11,fail capture_rate
+traffic: 4 a day,51,11,17,16,12,PASS
+traffic: 16 a day,13,11,3,3,15,fail capture_rate
+bays: 6,76,4,34,40,35,PASS
+bays: 12,100,4,64,77,52,PASS
+patience: 7 days,26,6,0,0,3,fail repeat_visits capture_rate
+reputation: no loss on refusal,25,11,64,77,52,fail capture_rate
+site: 80% returning,25,11,10,11,21,fail capture_rate
+return interval: 3 days,25,11,7,7,8,fail capture_rate
+return interval: 14 days,25,11,0,0,30,fail repeat_visits capture_rate
+loyalty floor: 20,25,11,32,31,31,fail capture_rate
+loyalty floor: 60,25,11,0,0,3,fail repeat_visits capture_rate
+```
+
+Identical to the table the previous run logged, line for line, including the three that pass
+and the sale and margin columns this condensed view leaves out (`baseline` is 364 sales and
+7566 margin in both). That is the regression test for a refactor whose whole claim is that it
+changed where keys live and nothing else. A run also no longer inherits the player's balance,
+so the figures are less dependent on the machine than they were; no metric reads the balance,
+which is why the table is unmoved.
+
+For the owner, four things, in the order they will cost you.
+
+1. **Isolation is process-wide, and `DemandTuning` lives in the runtime assembly.** Today the
+   sweep is only ever started from an editor menu, so this is safe. The moment something puts a
+   "run the tuning sweep" button in a build — a debug menu, a balance screen — the whole
+   simulation goes onto a memory store for the length of that sweep, and any purchase the
+   player makes while it runs is written to a store that is about to be thrown away. The cause
+   is that the store is one static global rather than per-session state. If a sweep is ever
+   wanted in a player, that is the item: make the simulation take its store rather than read
+   it from a static.
+2. **The next cost in line is `ShopDemand.LoadSettings`.** It reads the settings key and parses
+   the JSON on nearly every call — `ShopPrice`, `WholesaleCost`, `ScoreFor`, every `TryServe` —
+   so a visit pays for a parse. At 3.1 seconds for 18 plans it does not matter and is not worth
+   touching now. It is what will bite if a sweep ever grows to a parameter grid or a ten-year
+   run, and it is a cache on one object rather than anything structural.
+3. **The sweep's wall clock is now Unity, not the simulation.** 53 seconds end to end, of which
+   3.1 is the sweep; the rest is the Editor starting and importing. Nothing further is worth
+   optimising in the model for speed's sake — the money is in not paying for a domain reload.
+4. **`Builds/` is still asked about and not touched**, from the previous run: 20 folders,
+   3.05 GB, 19 Burst pdbs at 72.6 MB, on a machine with 8 GB of RAM. Say the word and a run
+   will prune all but the newest two or three.
+
+The model's own answer has not changed: the binding constraint is the capture rate, and what
+sets it is the bay count. Nothing in this item was meant to move that, and nothing did.
+
+Verdict: PASS. Commit `a489fcc`.
+
 ## 2026-12-12 — beta one item 3: add a release build path
 
 Scheduled run. Branch `feature/npc-demand`.
