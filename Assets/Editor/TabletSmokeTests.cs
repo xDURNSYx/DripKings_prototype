@@ -28,6 +28,7 @@ namespace DripKings.EditorTools
             ("TUNING",      DemandTuningSmokeTests.Run),
             ("CLASSIFIEDS", ClassifiedsSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),
+            ("BUILD_FLAVOUR", BuildFlavourSmokeTests.Run),
         };
 
         /// <summary>This runner's own marker, logged after every suite above has passed.</summary>
