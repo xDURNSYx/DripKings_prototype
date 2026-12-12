@@ -56,7 +56,7 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       Require all eight markers, fail on any `_FAIL`, fail on a non-zero exit code.
       Keep the `SKIP_EDITOR_OPEN` behaviour. Remember that shell variables are stripped
       when a command is sent through the bridge, which is why this logic lives in a file.
-- [ ] **Give each customer its own return interval.** The negative answer from item 7:
+- [x] **Give each customer its own return interval.** The negative answer from item 7:
       repeat visits decay in every configuration because `CustomerFlow.Arrive` draws a
       returning customer uniformly from the whole roster of everyone ever served, so a
       growing roster dilutes the chance of seeing anyone twice. Reputation decides which
@@ -65,6 +65,10 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       pool when it does not, which bounds the active clientele. Re-run the item 7 sweep
       afterwards and log the new table. Until this lands, no item should lean on the
       demand model's numbers.
+      Done on 2026-12-11. The decay was the draw, not the design: 15 of 18 swept
+      configurations now hold or rise where every one of 14 decayed before, and 3 pass all
+      four criteria against 0 before. The binding constraint is now the capture rate, and
+      what sets it is the bay count. See the log entry for the table.
 - [ ] **Add a release build path.** `MvpWindowsBuild.cs` hardcodes
       `BuildOptions.Development | BuildOptions.AllowDebugging` on every build, including
       the coast run preview, so there is no way to produce a player that is not a
@@ -74,6 +78,20 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       add a release one beside it with no debug flags. Note while in here: `Builds/`
       holds 3.05 GB across 20 folders on a machine with 8 GB of RAM. It is gitignored,
       so nothing is lost by pruning the old ones, but ask the owner before deleting.
+- [ ] **Give the simulation a store it is not sharing with the player.** The 180-day sweep
+      now takes 866 seconds for 18 plans, about 48 seconds a plan against roughly 21
+      before the return schedule landed. Almost none of that is arithmetic: every
+      simulation verb writes through `PlayerPrefs`, which on Windows is the registry, and
+      a clientele that churns means thousands of per-customer keys created and deleted
+      over a run. Two parts, in order of value. The real one is a store seam — an
+      interface with a `PlayerPrefs` implementation for the game and an in-memory one for
+      a run — which would make the sweep seconds rather than minutes and would also end
+      the business of capturing and restoring the player's save around every run, which
+      is the most dangerous code in the harness. The cheap one, worth doing on the way
+      past: `TryGenerateArrivals` snapshots the roster twice a day, once to prune and once
+      to pick who is due, and the prune already computes exactly the list the pick needs.
+      Do not start the cheap one on its own; it saves a few minutes and leaves the cause
+      in place.
 
 ## Cheap wins first
 

@@ -3,6 +3,149 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-11 — beta one item 2: give each customer its own return interval
+
+Scheduled run. Branch `feature/npc-demand`. **Item 7's negative answer is overturned.** The
+decay was the draw, not the design.
+
+- Baseline gate before any edit: PASS in 121 seconds, 8 suites, return code 0, identical
+  assertion counts to the previous run. Worth stating because the gate was tightened in the
+  run before this one and its author warned that the next FAIL might be revealing old
+  breakage rather than causing new: there was none to reveal.
+- The cause, stated precisely, because the queue item named it and the code confirms it:
+  `CustomerFlow.Arrive` filled a returning slot by drawing one id uniformly from
+  `SnapshotRoster()`, which held every customer ever served, up to 512. The roster grew by
+  roughly five a day at the default traffic and never shrank, so the chance of any one
+  customer being drawn was `share x traffic / roster`, which falls for the whole run. The
+  repeat-visit rate is the share of a 14-day window's customers seen twice, so a draw whose
+  odds decay makes that rate decay, whatever the five weights are set to. Reputation was
+  gating a lottery nobody was likely to win twice.
+- **Replaced with a schedule.** A customer that joins the clientele carries its own return
+  interval, drawn once from a band in the tuning set and derived from its id so it is stable
+  and replays identically, and a `NextVisit` date. Each day: the regulars whose date has come
+  are taken in soonest-due order, longest-overdue first; they fill the day's slots **before**
+  anyone new; only the slots they leave are minted into. One customer takes one slot.
+- **What bounds the clientele** is that ordering, not a cap. Once the regulars' own dates
+  cover the day's traffic on their own, the shortfall is zero and nothing new is minted, so
+  the pool stops at about traffic x interval instead of growing with the save's age. The
+  sweep confirms the arithmetic exactly: `bays: 12` ends with a clientele of 52, and traffic
+  8 against the default 3-to-10 band means 8 x 6.5. The other half is the reputation floor:
+  a customer under it leaves for good and is forgotten, so churn replaces a saturated
+  clientele with fresh traffic and the rate reads the shop's service rather than its age.
+- `ReturnChancePercent` kept its name and changed its meaning, which is worth being explicit
+  about: it was the share of a day's traffic drawn from past customers, and it is now the
+  site's loyalty rate — the share of first-time customers who become regulars at all. The
+  old meaning is the mechanism that was removed. A customer the rate does not admit is a
+  walk-in: remembered, logged, never scheduled.
+- Three numbers added to `DemandSettings` rather than to `CustomerFlow`, so every reputation
+  figure stays in the one serializable object the spec asks for, and so the existing sweep
+  plumbing carries them with no new `RunPlan` or `SaveState` work:
+  `MinReturnIntervalDays` 3, `MaxReturnIntervalDays` 10, `LoyaltyReputationFloor` 40. The
+  floor's default is deliberate: at the defaults one refusal (50 to 35) loses a customer and
+  one sale (50 to 60) keeps it.
+- The cost is that `CustomerFlow` now reads `ShopDemand.Settings`, and `ShopDemand` already
+  read `CustomerFlow`. Two static classes in one assembly referring to each other compiles
+  and neither touches the other in a static initialiser, so it is sound; it is still a
+  tangle, and the proper fix is the store seam now queued, not moving the numbers back out
+  of the settings object.
+- **`RewriteRoster`**, which is where a quiet corruption would have lived. The roster is a
+  ring whose bookkeeping assumes its occupied slots are one contiguous run of exactly
+  `RosterCount` entries, so zeroing a pruned slot in place would have broken both the
+  oldest-first order and the eviction cursor while still looking fine for a few days. A
+  prune clears the window that was occupied and writes the survivors back from slot zero.
+- Four plans added to the sweep for the new numbers (two intervals, two floors), taking it
+  from 14 to 18, and a `clientele` column added to the report, since the size the clientele
+  settles at is the number that says whether the model is sound.
+
+Gate after the change: PASS, first attempt, no fixes. 8 suites, return code 0, no `error CS`,
+no `warning CS`, no `_FAIL`. `DRIP_KINGS_CUSTOMERS_PASS` 44 to 61, `DRIP_KINGS_DEMAND_PASS`
+68 to 70, `DRIP_KINGS_TUNING_PASS` 117 to 138; CLOCK 13, METRICS 57, CLASSIFIEDS 39,
+MVP_SMOKE 25, TABLET 14 all unchanged. 337 assertions to 377, none lost — which is the check
+that matters here, because this run rewrote assertions that encoded the old draw.
+
+**Tests changed, named plainly, since editing a test to match new behaviour is how a gate
+gets quietly neutered.** Two assertions asserted the lottery and could not survive it. In
+`CustomerFlowSmokeTests`, "a full return share brings back customers already known" set the
+share to 100 after a day minted under a share of 0 — under a schedule those customers were
+never admitted, so the block now builds its clientele with the rate in force and pins the
+band to one day. In `ShopDemandSmokeTests`, the loyal-customer pair needed the customer to be
+due, so it pins the band the same way. Both keep their original intent. Replacing them is 17
+new assertions in the customer suite covering what the schedule actually claims: intervals
+drawn inside the band, stable, and differing between customers; the date booked being the day
+plus that customer's interval; a walk-in remembered but never scheduled and never returning;
+a dropped customer forgotten rather than left in the pool; a day's slots going to five
+different regulars rather than one of them twice, which the old draw could not promise; and a
+40-day run of three a day returning every second day settling at exactly six customers, where
+the old draw would have left a pool of 120. That last one is the regression test for this
+whole item.
+
+No assertion pins the sweep's answer, which is the rule the tuning suite set for itself and
+the reason this run could overturn item 7's finding without a test fighting it.
+
+### The sweep, re-run: 18 plans, 180 days, 866s, 3 passing (was 0 of 14)
+
+```
+label,capture_pct,payback,repeat_early,repeat_late,clientele,verdict
+baseline,25,11,8,8,11,fail capture_rate
+weights: price 70,25,11,8,8,11,fail capture_rate
+weights: reputation 70,25,11,8,8,11,fail capture_rate
+weights: reputation only,25,11,8,8,11,fail capture_rate
+weights: turnaround 70,25,11,8,8,11,fail capture_rate
+price: 80% of retail,25,62,8,8,11,fail capture_rate
+price: 130% of retail,25,4,8,8,11,fail capture_rate
+traffic: 4 a day,51,11,17,16,12,PASS
+traffic: 16 a day,13,11,3,3,15,fail capture_rate
+bays: 6,76,4,34,40,35,PASS
+bays: 12,100,4,64,77,52,PASS
+patience: 7 days,26,6,0,0,3,fail repeat_visits capture_rate
+reputation: no loss on refusal,25,11,64,77,52,fail capture_rate
+site: 80% returning,25,11,10,11,21,fail capture_rate
+return interval: 3 days,25,11,7,7,8,fail capture_rate
+return interval: 14 days,25,11,0,0,30,fail repeat_visits capture_rate
+loyalty floor: 20,25,11,32,31,31,fail capture_rate
+loyalty floor: 60,25,11,0,0,3,fail repeat_visits capture_rate
+```
+
+- **The decay is gone.** Every one of item 7's 14 plans had a late half below its early half
+  — baseline 4 to 2, `bays: 12` 4 to 3, `site: 80% returning` 7 to 4. Now 15 of 18 hold or
+  rise and the three that do not read 0 to 0, which is no repeat visits at all rather than a
+  decaying rate. Same plans, same seeds, same weights; only the draw changed.
+- **The binding constraint is now the capture rate, and what sets it is the bay count.** 15
+  of 18 fail on capture alone. Two bays against eight arrivals a day means the queue reaches
+  the `MaxWaitDays` gate and the shop refuses about three customers in four — the 25% that
+  has been in every sweep since item 5. `bays: 6` gives 76% and `bays: 12` gives 100%, with
+  repeat visits at 34 to 40 and 64 to 77 and payback in four days. The demand model is not
+  what is holding the shop back; the shop's capacity is.
+- **Patience without capacity is a trap, and this is the finding I did not expect.**
+  `patience: 7 days` is the one plan whose repeat visits got *worse* than baseline — 0 to 0,
+  clientele 3. Raising `MaxWaitDays` lets the shop accept work it cannot do quickly, and
+  `ReputationLossPerWaitDay` 5 over a seven-day wait costs 35 points against the 10 a sale
+  earns, so serving a customer late is worse for loyalty than turning it away. `loyalty
+  floor: 60` collapses the same way for the plainer reason that it sits above
+  `StartingReputation`. Both are tuning facts the old draw could not have shown, because
+  under it every configuration decayed and none of them could be told apart.
+- `return interval: 14 days` reads 0 to 0 correctly rather than wrongly: the repeat-visit
+  window is 14 days, so two visits exactly 14 days apart never both fall inside it. The
+  metric and the model agree, which is a useful sanity signal on both.
+- `reputation: no loss on refusal` is now the clearest statement of what reputation does. It
+  matches `bays: 12` on repeat visits (64 to 77) and clientele (52) while capturing only 25%
+  of its traffic: nobody is ever dropped, so the clientele saturates regardless of service.
+  That is the control case for the floor, and it is why the floor has to exist.
+
+What this does **not** say: the shop still does not pay for itself at the default settings,
+because it turns away three quarters of its traffic. In-game credits only throughout. No
+token, no convertibility, no real-world value; the sweep restored the save's credit balance,
+clock, traffic, loyalty rate and tuning set, and the only simulation key left behind
+afterwards was the player's own balance.
+
+Verdict: PASS. Commit `bbca254`.
+
+For the owner, the thing worth knowing: the next item that leans on the demand model should
+set `BayCount` well above 2 or it will be measuring the queue rather than the demand. And the
+sweep now takes a quarter of an hour, which is a prototype store problem rather than a
+simulation one — queued as its own item, with the reasoning, directly after the release build
+path.
+
 ## 2026-12-11 — beta one item 1: make `agent-verify.ps1` actually judge the run
 
 Scheduled run. Branch `feature/npc-demand`. First item of the beta one list.
