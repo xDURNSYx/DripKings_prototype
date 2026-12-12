@@ -3,6 +3,33 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-12 — owner session: prune the builds, cut the first release player
+
+Hand-run from chat at the owner's request. No queue item ticked.
+
+- **Pruned `Builds/` to the two newest**, with the owner's explicit yes. 20 folders and
+  3.05 GB down to 2 folders and 0.32 GB on a machine with 8 GB of RAM. Both survivors still
+  hold a working `DripKings.exe`. `Builds/` is gitignored, so nothing left history; a pruned
+  build is remade by rebuilding. `Tools/prune-builds.ps1` now does this: keeps the newest N
+  (default 2), reports sizes, takes `-DryRun`, exits non-zero if a folder resists deletion.
+  Logic is in a file because `$` variables are stripped from commands sent over the bridge.
+- Queued the root cause as **Housekeeping**: every build mints a new timestamped folder and
+  nothing prunes, so this grows back on its own.
+- **Ran `Build Coast Run Release`** — the first non-development player this project has ever
+  produced, and the answer to a question three runs have circled. `DRIP_KINGS_MVP_BUILD_PASS`,
+  flavour release, options `None`, **107,542,312 bytes against the development build's
+  173,155,548**. 65.6 MB smaller, 38% off. `UnityPlayer.dll` is 35.8 MB in release against
+  83.4 MB in development.
+- **That settles where the size was going.** It was the hardcoded
+  `BuildOptions.Development | AllowDebugging`, not content and not the sample scenes I removed
+  from `EditorBuildSettings` yesterday. The correction in yesterday's entry stands, and this is
+  the number that proves it: the project was shipping a debug player with a debug runtime, a
+  graphics debug layer and Burst symbols, and the fix was the release path from item 3.
+- Scene order `PanamaCityBeach, DripKings_StartMenu, DripKings_MVP_Test`, so it boots straight
+  onto the coast run. `Builds\CoastRun-release-20261212-183514\DripKings.exe`.
+
+Verdict: PASS. Commits `9648f8f` (pruner and queue item) and this entry.
+
 ## 2026-12-12 12:37 — SKIP: Editor open, no item taken
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
