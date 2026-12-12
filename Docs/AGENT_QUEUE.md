@@ -111,6 +111,15 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       it does not matter at 3 seconds and will be the dominant cost if a sweep ever grows.
       See the log entry.
 
+## Housekeeping
+
+- [ ] **Prune builds on the way out of a build.** Every build mints a new timestamped
+      folder under `Builds/` and nothing removes the old ones, so the folder reached
+      3.05 GB across 20 builds on an 8 GB machine before it was pruned by hand. Call
+      `Tools/prune-builds.ps1` from the end of a successful build, or do the same
+      keep-the-newest-N walk in C# in `MvpWindowsBuild`. Builds are gitignored and
+      remade from source, so this is safe; keep at least two.
+
 ## Cheap wins first
 
 - [ ] **Track selection in the menu.** RACE currently hardcodes
