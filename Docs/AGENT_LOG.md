@@ -3,6 +3,43 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-12 12:37 — SKIP: Editor open, no item taken
+
+Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+
+- Queue read. Topmost unchecked item would have been housekeeping item 1, "prune builds on
+  the way out of a build". Not started: the gate is the precondition for taking an item, and
+  it did not clear.
+- `Tools/agent-verify.ps1` printed `SKIP_EDITOR_OPEN: Unity is running; project lock
+  unavailable.` Stopped there per queue rule 4. No file in `Assets/` or `Tools/` was read for
+  edit, nothing was changed, nothing was fixed. The only commit from this run is this entry.
+- Checked rather than assumed: `Unity` is PID 6376, started 12:33:48, three minutes before
+  the fire. The skip is a real lock held by the owner's own Editor session, not a stale
+  `Temp/UnityLockfile` left by a crash.
+
+Verdict: SKIP_EDITOR_OPEN. No queue item taken, no code commit.
+
+For the owner, the thing this skip is actually telling you. **The 12:36 schedule is aimed at
+a time you are at the machine.** Unity came up at 12:33 today, and a run that fires while the
+Editor holds the lock can only ever log a skip — it cannot take an item, so a day lost this
+way is a whole day of queue progress lost, silently, with a tidy log entry that looks like
+the gate working correctly. It is working correctly; the schedule is wrong. Two fixes, and
+the first is the real one:
+
+1. **Move the fire to a time the Editor is reliably shut** — overnight, early morning, any
+   hour you are not in Unity. This is the root cause and a one-field change in the task's
+   schedule. Nothing in the harness needs touching.
+2. If midday is wanted on purpose, the gate would need to stop being all-or-nothing: compile
+   and test against a second library folder so a run does not need the lock the Editor holds.
+   That is a real piece of work (a `-cloneProject`-style second checkout, or
+   `-logFile`/`-buildTarget` against a copied `Library/`, plus the disk for it on an 8 GB
+   machine) and it buys only the ability to work while you work. Not worth it unless the
+   midday slot is load-bearing.
+
+Also worth knowing before the next run takes it: the pruning item's prerequisite already
+exists. `Tools/prune-builds.ps1` landed in commit `9648f8f`, so the next run is wiring a call
+to it into the end of a successful build, not writing the pruner.
+
 ## 2026-12-12 — beta one item 4: give the simulation a store it is not sharing with the player
 
 Scheduled run. Branch `feature/npc-demand`. **The sweep went from 866 seconds to 3.1 seconds
