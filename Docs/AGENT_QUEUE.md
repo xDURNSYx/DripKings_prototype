@@ -69,7 +69,7 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       configurations now hold or rise where every one of 14 decayed before, and 3 pass all
       four criteria against 0 before. The binding constraint is now the capture rate, and
       what sets it is the bay count. See the log entry for the table.
-- [ ] **Add a release build path.** `MvpWindowsBuild.cs` hardcodes
+- [x] **Add a release build path.** `MvpWindowsBuild.cs` hardcodes
       `BuildOptions.Development | BuildOptions.AllowDebugging` on every build, including
       the coast run preview, so there is no way to produce a player that is not a
       development build. A development player runs slower, ships Burst debug symbols
@@ -78,6 +78,14 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       add a release one beside it with no debug flags. Note while in here: `Builds/`
       holds 3.05 GB across 20 folders on a machine with 8 GB of RAM. It is gitignored,
       so nothing is lost by pruning the old ones, but ask the owner before deleting.
+      Done on 2026-12-12. Flavour is now declared per build plan, not hardcoded in the one
+      build routine: a release Windows player and a release coast run beside the four
+      development builds, which are unchanged. Release output is timestamped because
+      `BuildTo` refuses an existing folder, so a fixed release path would build once and
+      throw for good. Not deleted, as instructed: 20 folders, 3.05 GB, 19 Burst pdbs at
+      72.6 MB. **A release player here is still a Mono player** — `scriptingBackend` is
+      unset, so the flags are the only thing that changed. If the beta needs IL2CPP that is
+      an owner decision and a separate item. See the log entry.
 - [ ] **Give the simulation a store it is not sharing with the player.** The 180-day sweep
       now takes 866 seconds for 18 plans, about 48 seconds a plan against roughly 21
       before the return schedule landed. Almost none of that is arithmetic: every

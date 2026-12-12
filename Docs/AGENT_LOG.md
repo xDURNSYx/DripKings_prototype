@@ -3,6 +3,85 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-12 — beta one item 3: add a release build path
+
+Scheduled run. Branch `feature/npc-demand`.
+
+- Baseline gate before any edit: PASS in 145 seconds, 8 suites, return code 0, 417
+  assertions, identical counts to the previous run. Nothing pre-existing to reveal.
+- **The item's claim is confirmed exactly.** `MvpWindowsBuild.BuildTo` was the single
+  routine behind all four menu items and it set
+  `options = BuildOptions.Development | BuildOptions.AllowDebugging` as a literal, so
+  there was no argument, no overload and no menu item that could produce a non-development
+  player. The four builds differed only in output folder and scene order.
+- **Flavour is now data, not a literal.** A `BuildFlavour` enum (`Development`,
+  `Release`), a `FlagsFor` that maps it (`Development | AllowDebugging` against
+  `BuildOptions.None`), and a `BuildPlan` per menu item carrying its folder prefix,
+  whether that folder is timestamped, its flavour and whether the coast run boots first.
+  `BuildTo` takes a plan. Two new menu items: **Build Windows Release Player** and
+  **Build Coast Run Release**. The four existing builds keep their method names, their
+  menu paths, their folders and their flags, so anything calling
+  `MvpWindowsBuild.Build` by name through `-executeMethod` is unaffected.
+- **Why the coast run got one too, when the item asked for one release item.** The item
+  names the coast run preview as the evidence that no release path exists, and the coast
+  run is the thing a tester is actually asked to drive. A release player that boots to the
+  menu would have left the one build a tester uses development-only.
+- **The trap, which is the reason release output is timestamped.** `BuildTo` throws
+  `IOException` when its output folder already exists, deliberately, to protect a verified
+  executable. A release item at a fixed `Builds/MVP-release` would therefore have built
+  successfully exactly once per machine and thrown on every attempt after that — the kind
+  of failure that looks like a broken build script three weeks later. Release plans are
+  stamped the way the two preview builds already are. The suite asserts it rather than
+  trusting the comment.
+- **A build cannot be run inside the gate** — it takes minutes and writes gigabytes — so
+  the plans exist as readable data and a new suite reads them. That is the whole reason for
+  the indirection; without it this item would have been verifiable only by compiling.
+  `BuildFlavourSmokeTests`, marker `BUILD_FLAVOUR`, 51 assertions: release carries neither
+  `Development` nor `AllowDebugging` and is exactly `None`; development keeps both; each
+  plan's flavour agrees with its own menu item name; every release plan is timestamped;
+  no two plans share a folder; every build stays under `Builds`; the four existing plans
+  still resolve to the folders they always did. The one with teeth is the last: it counts
+  the class's `[MenuItem]` methods by reflection against the plan roster, so a menu item
+  added later without a declared flavour fails the gate instead of silently inheriting one.
+- Registered in `TabletSmokeTests.Suites`, which is what makes the gate demand it. Worth
+  stating that this worked as the gate's author intended: `agent-verify.ps1` was not
+  edited, the runner declared the new roster, and the gate went from requiring 8 suites to
+  requiring 9 on its own.
+
+Gate after the change: PASS, first attempt, no fixes. 9 suites, return code 0, no
+`error CS`, no `warning CS`, no `_FAIL`. `DRIP_KINGS_BUILD_FLAVOUR_PASS` 51 assertions
+(new); CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 138, CLASSIFIEDS 39,
+MVP_SMOKE 25, TABLET 14 all unchanged. 417 assertions to 468, none lost, none rewritten —
+no existing test was touched, which is the check that matters when a run edits the file
+every build goes through.
+
+Verdict: PASS. Commit `237fe35`.
+
+For the owner, three things, in the order they will cost you.
+
+1. **A release player here is still a Mono player, and dropping the debug flags is not the
+   whole of "release".** `ProjectSettings.asset` has an empty `scriptingBackend` map, so
+   Standalone is on the Unity 6 default, which is Mono; `managedStrippingLevel` is empty
+   too. What this item removed is real — the profiler autoconnect, the script debugger, the
+   D3D12 debug layer and the Burst debug symbols — and it is the difference between a
+   player that is wrong to hand a tester and one that is not. What it did not do is make
+   the player fast in the way an IL2CPP build with stripping is fast, because that lives in
+   project settings and in a per-platform decision, not in `BuildOptions`. If the beta is
+   meant to measure performance, IL2CPP is a separate item and your call, not a run's.
+2. **Verify the flavour on the first release build by eye, once.** Unity also keeps a
+   "Development Build" checkbox in `EditorUserBuildSettings`, and a scripted build and that
+   checkbox have been known to write to each other. This run deliberately did not touch
+   `EditorUserBuildSettings`, because guessing at it unattended is worse than leaving it
+   alone. The check takes a second: a release build's folder should contain no
+   `lib_burst_generated.pdb` and no `*_BurstDebugInformation_DoNotShip` folder. The build
+   log line now states the flavour and the flags it used, so a build that has been copied
+   somewhere can still be identified.
+3. **`Builds/` asked about, not touched.** 20 folders, 3.05 GB, and 19 copies of
+   `lib_burst_generated.pdb` totalling 72.6 MB — every one of them debug symbols from a
+   build nobody is diagnosing. It is gitignored, so nothing in it is recoverable from the
+   remote either; that cuts both ways. Say the word and a run will prune all but the newest
+   two or three.
+
 ## 2026-12-11 — beta one item 2: give each customer its own return interval
 
 Scheduled run. Branch `feature/npc-demand`. **Item 7's negative answer is overturned.** The
