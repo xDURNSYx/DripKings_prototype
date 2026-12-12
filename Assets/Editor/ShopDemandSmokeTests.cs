@@ -312,21 +312,41 @@ namespace DripKings.EditorTools
                 Assert(!CustomerFlow.HasReputation(mintedId),
                     "a forgotten customer loses its reputation with its visits", ref assertions);
 
-                // A customer served badly stops coming back. That decay is the whole question.
+                // A customer served badly stops coming back. That is the edge the whole
+                // question rests on, and the reputation floor is what enforces it: a customer
+                // under the floor leaves the clientele rather than staying in it as someone
+                // who might turn up.
+                //
+                // The return band is pinned to a single day so the schedule is exact here. The
+                // point under test is who is eligible to come back, not how the interval is
+                // drawn, and a customer whose own interval happened to be six days would make
+                // this read as a pass for the wrong reason.
                 FreshRun();
+                tuned = ShopDemand.Settings;
+                tuned.MinReturnIntervalDays = 1;
+                tuned.MaxReturnIntervalDays = 1;
+                ShopDemand.SaveSettings(tuned);
                 CustomerFlow.SetTrafficPerDay(1);
                 CustomerFlow.SetReturnChancePercent(100);
                 Assert(CustomerFlow.TryGenerateArrivals(1, out arrivals) && arrivals.Length == 1,
                     "one arrival opens the roster", ref assertions);
                 int loyal = arrivals[0].Id;
+                Assert(CustomerFlow.WillReturn(loyal) &&
+                       CustomerFlow.NextVisitDayFor(loyal) == 2,
+                    "a customer that joins the clientele leaves with a date to come back on",
+                    ref assertions);
                 CustomerFlow.SetReputation(loyal, 100);
                 Assert(CustomerFlow.TryGenerateArrivals(2, out arrivals) &&
                        arrivals[0].Id == loyal && arrivals[0].IsReturning,
-                    "a customer that thinks well of the shop comes back", ref assertions);
+                    "a customer that thinks well of the shop comes back on its date",
+                    ref assertions);
                 CustomerFlow.SetReputation(loyal, 0);
                 Assert(CustomerFlow.TryGenerateArrivals(3, out arrivals) &&
                        arrivals[0].Id != loyal && !arrivals[0].IsReturning,
                     "a customer that thinks nothing of the shop stays away and a stranger comes instead",
+                    ref assertions);
+                Assert(!CustomerFlow.HasReputation(loyal) && CustomerFlow.VisitsFor(loyal) == 0,
+                    "a customer dropped under the floor is forgotten rather than left in the pool",
                     ref assertions);
 
                 // A day of trade, which is what the metrics will be computed over.
@@ -441,6 +461,7 @@ namespace DripKings.EditorTools
             Capture(Prefix + "Customer." + id + ".Visits", saved, absent);
             Capture(Prefix + "Customer." + id + ".FirstSeen", saved, absent);
             Capture(Prefix + "Customer." + id + ".Reputation", saved, absent);
+            Capture(Prefix + "Customer." + id + ".NextVisit", saved, absent);
         }
 
         private static void Capture(string key, Dictionary<string, int> saved, List<string> absent)

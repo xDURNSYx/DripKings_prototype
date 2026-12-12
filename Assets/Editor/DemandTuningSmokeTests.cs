@@ -11,12 +11,14 @@ namespace DripKings.EditorTools
     /// Exercises the tuning harness: plan validation, the four criteria, the report shape,
     /// determinism, and that a run leaves the save as it found it.
     ///
-    /// What this suite does not do is pin the answer the sweep gives. The finding from this
-    /// run — that repeat visits decay under every configuration tried — belongs in the log and
-    /// the spec's run log, not in an assertion: an assertion on it would fail the gate on the
-    /// day somebody fixes the model, which is exactly backwards. So the criteria are checked
-    /// against results built by hand, at their boundaries, and the live runs are kept short
-    /// and checked for shape and repeatability rather than for particular numbers.
+    /// What this suite does not do is pin the answer the sweep gives. Whatever the sweep finds
+    /// about the four criteria belongs in the log and the spec's run log, not in an assertion:
+    /// an assertion on it would fail the gate on the day somebody changes the model, which is
+    /// exactly backwards, and the rule has already earned its keep — the first sweep's finding
+    /// was that repeat visits decayed under every configuration tried, and a run since has
+    /// replaced the draw that was causing it. So the criteria are checked against results
+    /// built by hand, at their boundaries, and the live runs are kept short and checked for
+    /// shape and repeatability rather than for particular numbers.
     ///
     /// The runs here are deliberately tiny. A full 180-day sweep is five minutes, because
     /// every simulation verb calls <c>PlayerPrefs.Save</c> and that cost grows with the number
@@ -129,6 +131,21 @@ namespace DripKings.EditorTools
             Assert(!plan.IsValid, "a plan carrying invalid settings is refused", ref assertions);
 
             plan = Plan(5, 4);
+            plan.Settings.MinReturnIntervalDays = 0;
+            Assert(!plan.IsValid,
+                "a return interval of no days is refused, since it would make a regular arrive forever",
+                ref assertions);
+
+            plan = Plan(5, 4);
+            plan.Settings.MaxReturnIntervalDays = plan.Settings.MinReturnIntervalDays - 1;
+            Assert(!plan.IsValid,
+                "a return band whose longest is shorter than its shortest is refused", ref assertions);
+
+            plan = Plan(5, 4);
+            plan.Settings.LoyaltyReputationFloor = 101;
+            Assert(!plan.IsValid, "a loyalty floor outside 0 to 100 is refused", ref assertions);
+
+            plan = Plan(5, 4);
             plan.Settings.PriceWeight = 11;
             DemandTuning.RunPlan copy = plan.Copy();
             copy.Settings.PriceWeight = 99;
@@ -210,8 +227,10 @@ namespace DripKings.EditorTools
         private static void ReportShape(ref int assertions)
         {
             int headerCommas = CountCommas(DemandTuning.ReportHeader);
-            Assert(headerCommas == 13,
-                "the report header carries fourteen columns", ref assertions);
+            Assert(headerCommas == 14,
+                "the report header carries fifteen columns", ref assertions);
+            Assert(DemandTuning.ReportHeader.Contains("clientele"),
+                "the report names the clientele a run ended with", ref assertions);
 
             DemandTuning.RunResult passing = Result(10, 100, 30, 30, 100, 100);
             Assert(CountCommas(DemandTuning.FormatRunLine(passing)) == headerCommas,
@@ -263,6 +282,8 @@ namespace DripKings.EditorTools
             bool movesPrice = false;
             bool movesWeights = false;
             bool movesPatience = false;
+            bool movesReturnInterval = false;
+            bool movesLoyaltyFloor = false;
             var defaults = new DemandSettings();
             foreach (DemandTuning.RunPlan plan in plans)
             {
@@ -279,6 +300,11 @@ namespace DripKings.EditorTools
                 if (plan.Settings.MaxWaitDays != defaults.MaxWaitDays) movesPatience = true;
                 if (plan.Settings.PriceWeight != defaults.PriceWeight ||
                     plan.Settings.ReputationWeight != defaults.ReputationWeight) movesWeights = true;
+                if (plan.Settings.MinReturnIntervalDays != defaults.MinReturnIntervalDays ||
+                    plan.Settings.MaxReturnIntervalDays != defaults.MaxReturnIntervalDays)
+                    movesReturnInterval = true;
+                if (plan.Settings.LoyaltyReputationFloor != defaults.LoyaltyReputationFloor)
+                    movesLoyaltyFloor = true;
             }
 
             Assert(movesWeights, "the sweep varies the weights", ref assertions);
@@ -287,6 +313,12 @@ namespace DripKings.EditorTools
             Assert(movesPatience, "the sweep varies how long a customer will wait", ref assertions);
             Assert(movesTraffic, "the sweep varies the site's traffic", ref assertions);
             Assert(movesPrice, "the sweep varies the shop's price share", ref assertions);
+            Assert(movesReturnInterval,
+                "the sweep varies how often a regular comes back, which is what bounds the clientele",
+                ref assertions);
+            Assert(movesLoyaltyFloor,
+                "the sweep varies how far a customer's reputation may fall before it leaves",
+                ref assertions);
 
             DemandTuning.RunPlan[] quick = DemandTuning.DefaultSweep(20);
             Assert(quick.Length == plans.Length && quick[0].Days == 20,
@@ -334,6 +366,8 @@ namespace DripKings.EditorTools
             Assert(SameSamples(result.RepeatVisitSamples, again.RepeatVisitSamples),
                 "the same plan run twice produces the same trailing rate, day for day",
                 ref assertions);
+            Assert(again.ActiveClienteleCount == result.ActiveClienteleCount,
+                "the same plan run twice ends with the same clientele", ref assertions);
 
             DemandTuning.RunPlan empty = Plan(5, 0);
             DemandTuning.RunResult nobody = DemandTuning.Run(empty);
@@ -345,6 +379,8 @@ namespace DripKings.EditorTools
             Assert(nobody.EarlyRevenuePerDay == 0 && nobody.LateRevenuePerDay == 0 &&
                    !nobody.Passed,
                 "an empty run earns nothing and passes nothing", ref assertions);
+            Assert(nobody.ActiveClienteleCount == 0,
+                "a site nobody visits ends with no clientele", ref assertions);
 
             DemandTuning.RunPlan bare = Plan(4, 2);
             bare.StockTargetPerPart = 0;
@@ -353,6 +389,13 @@ namespace DripKings.EditorTools
                 "an empty shelf turns every arrival away and logs each one", ref assertions);
             Assert(unstocked.Summary.CaptureRatePercent == 0 && !unstocked.PaybackHolds,
                 "a shop with nothing to sell captures nothing and never pays back",
+                ref assertions);
+            // A shop that refuses everybody keeps nobody: every customer's reputation falls
+            // under the floor on its one visit and it has left before the next day opens, so
+            // the only regulars left at the end are the last day's, who have not been pruned
+            // yet. One day's traffic is the whole bound, whatever the run's length.
+            Assert(unstocked.ActiveClienteleCount <= 2,
+                "a shop that turns everyone away keeps no clientele beyond the day's arrivals",
                 ref assertions);
 
             DemandTuning.RunPlan roomy = Plan(10, 2);
@@ -437,7 +480,7 @@ namespace DripKings.EditorTools
                 ClassifiedsMarket.MechanicShopPrice, paybackDays, lateRepeat, capturePercent,
                 lateRevenue);
             return new DemandTuning.RunResult(label, true, 60, summary, new int[0],
-                earlyRepeat, lateRepeat, earlyRevenue, lateRevenue);
+                earlyRepeat, lateRepeat, earlyRevenue, lateRevenue, 12);
         }
 
         private static bool SameSamples(int[] first, int[] second)
@@ -491,6 +534,7 @@ namespace DripKings.EditorTools
             Capture(Prefix + "Customer." + id + ".Visits", saved, absent);
             Capture(Prefix + "Customer." + id + ".FirstSeen", saved, absent);
             Capture(Prefix + "Customer." + id + ".Reputation", saved, absent);
+            Capture(Prefix + "Customer." + id + ".NextVisit", saved, absent);
         }
 
         private static void Capture(string key, Dictionary<string, int> saved, List<string> absent)

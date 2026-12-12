@@ -34,6 +34,9 @@ namespace DripKings.MVP
         /// <summary>Upper bound on bays; one is the minimum, since no bays means no work done.</summary>
         public const int MaxBayCount = 99;
 
+        /// <summary>Upper bound on how long a customer's own return interval may be.</summary>
+        public const int MaxReturnIntervalLimit = 365;
+
         // The five factors from the spec's table. Reputation is weighted as heavily as price
         // because it is the only one that produces repeat business, which is the whole question.
         public int PriceWeight = 30;
@@ -63,6 +66,22 @@ namespace DripKings.MVP
         public int ReputationGainOnSale = 10;
         public int ReputationLossOnLostSale = 15;
         public int ReputationLossPerWaitDay = 5;
+
+        // How a regular's return is timed, and when it stops being a regular at all. A
+        // customer that has joined the clientele comes back every N days, N drawn once for
+        // that customer inside this band, and leaves the clientele for good when its
+        // reputation falls below the floor. These two numbers are what bound the active
+        // clientele: without them a returning customer is a lottery ticket in a pool that
+        // grows forever, and a growing pool dilutes the chance of seeing anyone twice until
+        // the repeat-visit rate decays to nothing whatever the weights say.
+        //
+        // The floor sits above StartingReputation less ReputationLossOnLostSale on purpose:
+        // at the defaults one refusal (50 to 35) is enough to lose a customer, while one sale
+        // (50 to 60) keeps it. That churn is what replaces a saturated clientele with fresh
+        // traffic, so the repeat-visit rate reads the shop's service rather than its age.
+        public int MinReturnIntervalDays = 3;
+        public int MaxReturnIntervalDays = 10;
+        public int LoyaltyReputationFloor = 40;
 
         // How the three state factors turn shop state into a 0 to 100 sub-score. Stock four deep
         // scores full marks, ten arrivals a day reads as a prime site, and each day of waiting
@@ -97,6 +116,10 @@ namespace DripKings.MVP
             InRange(ReputationGainOnSale, 0, 100) &&
             InRange(ReputationLossOnLostSale, 0, 100) &&
             InRange(ReputationLossPerWaitDay, 0, 100) &&
+            InRange(MinReturnIntervalDays, 1, MaxReturnIntervalLimit) &&
+            InRange(MaxReturnIntervalDays, 1, MaxReturnIntervalLimit) &&
+            MaxReturnIntervalDays >= MinReturnIntervalDays &&
+            InRange(LoyaltyReputationFloor, 0, 100) &&
             InRange(StockScorePerUnit, 0, 100) &&
             InRange(TrafficScorePerArrival, 0, 100) &&
             InRange(TurnaroundScorePerWaitDay, 0, 100);

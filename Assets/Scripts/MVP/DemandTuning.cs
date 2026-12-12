@@ -77,7 +77,7 @@ namespace DripKings.MVP
         /// <summary>Header for the sweep report, one line per run.</summary>
         public const string ReportHeader =
             "label,days,rows,sales,lost_sales,capture_pct,payback_days,repeat_early_pct," +
-            "repeat_late_pct,revenue_early,revenue_late,total_margin,verdict,failed";
+            "repeat_late_pct,revenue_early,revenue_late,total_margin,clientele,verdict,failed";
 
         /// <summary>The line separator, fixed rather than platform-dependent, as the CSV writer's is.</summary>
         public const string NewLine = "\n";
@@ -177,10 +177,20 @@ namespace DripKings.MVP
             /// <summary>Mean margin per day over the last half of the days that logged a row.</summary>
             public readonly int LateRevenuePerDay;
 
+            /// <summary>
+            /// Regulars still on the books when the run ended, each with a return date ahead
+            /// of it. Reported because it is the number that says whether the demand model is
+            /// sound rather than merely producing a number: a clientele that settles is what
+            /// makes a steady repeat-visit rate mean something, and one that climbs for the
+            /// whole run is the symptom the return schedule was written to cure.
+            /// </summary>
+            public readonly int ActiveClienteleCount;
+
             public RunResult(string label, bool ran, int days, DemandMetrics.Summary summary,
                 int[] repeatVisitSamples, int earlyRepeatVisitPercent, int lateRepeatVisitPercent,
-                int earlyRevenuePerDay, int lateRevenuePerDay)
+                int earlyRevenuePerDay, int lateRevenuePerDay, int activeClienteleCount)
             {
+                ActiveClienteleCount = activeClienteleCount;
                 Label = string.IsNullOrEmpty(label) ? "unlabelled" : label;
                 Ran = ran;
                 Days = days;
@@ -195,7 +205,7 @@ namespace DripKings.MVP
             /// <summary>A result for a plan that could not be run.</summary>
             public static RunResult Invalid(string label) =>
                 new RunResult(label, false, 0, DemandMetrics.Compute(null), NoSamples,
-                    DemandMetrics.Undefined, DemandMetrics.Undefined, 0, 0);
+                    DemandMetrics.Undefined, DemandMetrics.Undefined, 0, 0, 0);
 
             /// <summary>Metric one: the shop earned its price back inside a span worth playing.</summary>
             public bool PaybackHolds => Summary.PaidBack && Summary.PaybackDays <= PaybackDayLimit;
@@ -364,6 +374,27 @@ namespace DripKings.MVP
             loyal.ReturnChancePercent = 80;
             plans.Add(loyal);
 
+            // The return schedule itself. These two numbers decide how large the clientele
+            // settles at and how fast a badly served customer leaves it, which between them
+            // set the repeat-visit rate's ceiling and its floor. A sweep that left them out
+            // would be back to reporting that nothing helps while never touching what was
+            // deciding — the same mistake as sweeping weights alone.
+            RunPlan weekly = Plan("return interval: 3 days", days);
+            Interval(weekly, 3, 3);
+            plans.Add(weekly);
+
+            RunPlan fortnightly = Plan("return interval: 14 days", days);
+            Interval(fortnightly, 14, 14);
+            plans.Add(fortnightly);
+
+            RunPlan forgivingFloor = Plan("loyalty floor: 20", days);
+            forgivingFloor.Settings.LoyaltyReputationFloor = 20;
+            plans.Add(forgivingFloor);
+
+            RunPlan strictFloor = Plan("loyalty floor: 60", days);
+            strictFloor.Settings.LoyaltyReputationFloor = 60;
+            plans.Add(strictFloor);
+
             return plans.ToArray();
         }
 
@@ -383,6 +414,7 @@ namespace DripKings.MVP
             line.Append(Number(result.EarlyRevenuePerDay)).Append(',');
             line.Append(Number(result.LateRevenuePerDay)).Append(',');
             line.Append(Number(result.Summary.TotalMargin)).Append(',');
+            line.Append(Number(result.ActiveClienteleCount)).Append(',');
             line.Append(result.Passed ? "pass" : "fail").Append(',');
             line.Append(Field(result.Failures));
             return line.ToString();
@@ -415,6 +447,12 @@ namespace DripKings.MVP
             plan.Label = label;
             plan.Days = Mathf.Clamp(days, 1, MaxDays);
             return plan;
+        }
+
+        private static void Interval(RunPlan plan, int shortest, int longest)
+        {
+            plan.Settings.MinReturnIntervalDays = shortest;
+            plan.Settings.MaxReturnIntervalDays = longest;
         }
 
         private static void Weights(RunPlan plan, int price, int stock, int traffic,
@@ -452,6 +490,10 @@ namespace DripKings.MVP
             ShopDemand.Row[] log = ShopDemand.CopyRows();
             DemandMetrics.Summary summary = DemandMetrics.Compute(log);
 
+            // Read before the caller's finally block tears the run state down, which is the
+            // only moment this figure exists.
+            int clientele = CustomerFlow.ActiveClienteleCount;
+
             int earlyRepeat, lateRepeat;
             RepeatVisitHalves(samples, out earlyRepeat, out lateRepeat);
 
@@ -459,7 +501,7 @@ namespace DripKings.MVP
             RevenueHalves(DemandMetrics.RevenueByDay(log), out earlyRevenue, out lateRevenue);
 
             return new RunResult(plan.Label, true, samples.Count, summary, samples.ToArray(),
-                earlyRepeat, lateRepeat, earlyRevenue, lateRevenue);
+                earlyRepeat, lateRepeat, earlyRevenue, lateRevenue, clientele);
         }
 
         /// <summary>

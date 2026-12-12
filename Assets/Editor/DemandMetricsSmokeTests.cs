@@ -451,6 +451,7 @@ namespace DripKings.EditorTools
             Capture(Prefix + "Customer." + id + ".Visits", saved, absent);
             Capture(Prefix + "Customer." + id + ".FirstSeen", saved, absent);
             Capture(Prefix + "Customer." + id + ".Reputation", saved, absent);
+            Capture(Prefix + "Customer." + id + ".NextVisit", saved, absent);
         }
 
         private static void Capture(string key, Dictionary<string, int> saved, List<string> absent)

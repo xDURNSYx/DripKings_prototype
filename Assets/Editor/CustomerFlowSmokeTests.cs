@@ -17,6 +17,15 @@ namespace DripKings.EditorTools
         private const string TrafficKey = Prefix + "TrafficPerDay";
         private const string ReturnChanceKey = Prefix + "ReturnChancePercent";
 
+        /// <summary>
+        /// The tuning set, which arrivals now read: the return band and the reputation floor
+        /// live in it. Snapshotted as a string rather than through <c>ScalarKeys</c> because it
+        /// is JSON, and snapshotted at all because this suite stores its own set to pin the
+        /// return band — without that, a player's stored band would decide what these
+        /// assertions see and the suite would pass or fail on whatever was last tuned.
+        /// </summary>
+        private const string SettingsKey = Prefix + "DemandSettings";
+
         private static readonly string[] ScalarKeys =
         {
             Prefix + "CustomerCounter",
@@ -33,12 +42,15 @@ namespace DripKings.EditorTools
         {
             var saved = new Dictionary<string, int>();
             var absent = new List<string>();
+            bool hadSettings = PlayerPrefs.HasKey(SettingsKey);
+            string savedSettings = PlayerPrefs.GetString(SettingsKey, string.Empty);
             Snapshot(saved, absent);
 
             int assertions = 0;
             try
             {
                 CustomerFlow.Reset();
+                ShopDemand.ResetSettings();
                 PlayerPrefs.DeleteKey(TrafficKey);
                 PlayerPrefs.DeleteKey(ReturnChanceKey);
                 PlayerPrefs.Save();
@@ -125,28 +137,66 @@ namespace DripKings.EditorTools
                        CustomerFlow.CustomersEverSeen == mintedSoFar,
                     "a refused day mints nobody and moves nothing", ref assertions);
 
-                // A repeat visit is distinguishable from a new one, which is the point of the item.
+                // A repeat visit is distinguishable from a new one, which is the point of the
+                // item that introduced identity. Who comes back is a date each customer
+                // carries, not a draw from everyone ever served, so the clientele has to be
+                // built with a loyalty rate in force rather than inherited from the block
+                // above, where nobody was admitted to it.
+                //
+                // The band is pinned to one day so the schedule is exact here. How an interval
+                // is drawn inside a wider band is checked on its own further down; a customer
+                // whose interval happened to be six days would make this read as a pass for
+                // the wrong reason.
+                CustomerFlow.Reset();
+                PinReturnBand(1, 1);
+                CustomerFlow.SetTrafficPerDay(5);
                 CustomerFlow.SetReturnChancePercent(100);
-                Assert(CustomerFlow.TryGenerateArrivals(3, out arrivals) && arrivals.Length == 5,
+                Assert(CustomerFlow.TryGenerateArrivals(1, out arrivals) && arrivals.Length == 5,
+                    "a full loyalty rate still has to mint the first day it ever sees",
+                    ref assertions);
+
+                bool allScheduled = true;
+                foreach (CustomerFlow.Customer customer in arrivals)
+                    if (!CustomerFlow.WillReturn(customer.Id) ||
+                        CustomerFlow.NextVisitDayFor(customer.Id) != 2) allScheduled = false;
+                Assert(allScheduled,
+                    "a customer that joins the clientele leaves with its own return date",
+                    ref assertions);
+                Assert(CustomerFlow.ActiveClienteleCount == 5,
+                    "the active clientele is the customers with a return still ahead of them",
+                    ref assertions);
+
+                int mintedByDayOne = CustomerFlow.CustomersEverSeen;
+                Assert(CustomerFlow.TryGenerateArrivals(2, out arrivals) && arrivals.Length == 5,
                     "a later day generates its own arrivals", ref assertions);
 
                 bool allReturning = true, keptFirstDay = true;
+                var returned = new HashSet<int>();
                 foreach (CustomerFlow.Customer customer in arrivals)
                 {
                     if (!customer.IsReturning || customer.VisitCount < 2) allReturning = false;
-                    if (customer.FirstSeenDay != 2) keptFirstDay = false;
+                    if (customer.FirstSeenDay != 1) keptFirstDay = false;
+                    returned.Add(customer.Id);
                 }
                 Assert(allReturning,
-                    "a full return share brings back customers already known", ref assertions);
+                    "the customers whose date has come fill the day before anyone new does",
+                    ref assertions);
                 Assert(keptFirstDay,
                     "a returning customer keeps the day it was first seen", ref assertions);
-                Assert(CustomerFlow.CustomersEverSeen == mintedSoFar,
+                // The draw this replaced could hand one customer two of a day's slots, and the
+                // repeat-visit metric counts two rows on one day as a single visit, so those
+                // were slots spent on nothing. A schedule takes each due customer once.
+                Assert(returned.Count == 5,
+                    "a day's slots go to five different regulars rather than one of them twice",
+                    ref assertions);
+                Assert(CustomerFlow.CustomersEverSeen == mintedByDayOne,
                     "a returning customer mints no new id", ref assertions);
-                // The recorded total can exceed this visit's count: a small roster can hand the
-                // same customer two slots in one day, which is a second visit, not a new one.
-                Assert(CustomerFlow.VisitsFor(arrivals[0].Id) >= arrivals[0].VisitCount &&
-                       arrivals[0].VisitCount >= 2,
+                Assert(CustomerFlow.VisitsFor(arrivals[0].Id) == arrivals[0].VisitCount &&
+                       arrivals[0].VisitCount == 2,
                     "repeat visits accumulate against one id", ref assertions);
+                Assert(CustomerFlow.NextVisitDayFor(arrivals[0].Id) == 3,
+                    "a visit books the next one rather than leaving the old date behind",
+                    ref assertions);
 
                 // With nobody to come back, a full return share still has to mint customers.
                 CustomerFlow.Reset();
@@ -160,8 +210,89 @@ namespace DripKings.EditorTools
                 Assert(mintedAnyway,
                     "with nobody to return, every arrival is a new customer", ref assertions);
 
+                // A walk-in is a customer the site's loyalty rate never admitted. Its visit is
+                // still on the books and in the CSV, but it carries no date, so it is never
+                // offered one of a later day's slots.
+                CustomerFlow.Reset();
+                ShopDemand.ResetSettings();
+                CustomerFlow.SetTrafficPerDay(4);
+                CustomerFlow.SetReturnChancePercent(0);
+                Assert(CustomerFlow.TryGenerateArrivals(1, out arrivals) && arrivals.Length == 4,
+                    "a site with no loyalty still brings its traffic", ref assertions);
+                bool noneScheduled = true;
+                foreach (CustomerFlow.Customer customer in arrivals)
+                    if (CustomerFlow.WillReturn(customer.Id)) noneScheduled = false;
+                Assert(noneScheduled,
+                    "with no loyalty rate nobody leaves with a date to come back on",
+                    ref assertions);
+                Assert(CustomerFlow.KnownCustomerCount == 4 &&
+                       CustomerFlow.ActiveClienteleCount == 0,
+                    "a walk-in is remembered but is no part of the clientele", ref assertions);
+                Assert(CustomerFlow.TryGenerateArrivals(2, out arrivals) && arrivals.Length == 4,
+                    "the next day brings its own traffic", ref assertions);
+                bool allFresh = true;
+                foreach (CustomerFlow.Customer customer in arrivals)
+                    if (customer.IsReturning) allFresh = false;
+                Assert(allFresh, "a walk-in never comes back", ref assertions);
+
+                // Each customer's interval is its own, drawn inside the band and stable for as
+                // long as the customer is. A band wider than a day is what makes a clientele
+                // arrive spread out instead of all on the same morning.
+                CustomerFlow.Reset();
+                PinReturnBand(4, 9);
+                CustomerFlow.SetTrafficPerDay(12);
+                CustomerFlow.SetReturnChancePercent(100);
+                Assert(CustomerFlow.TryGenerateArrivals(1, out arrivals) && arrivals.Length == 12,
+                    "a day of arrivals is generated for the interval check", ref assertions);
+
+                bool inBand = true, datesMatch = true, intervalsVary = false;
+                int firstInterval = CustomerFlow.ReturnIntervalFor(arrivals[0].Id);
+                foreach (CustomerFlow.Customer customer in arrivals)
+                {
+                    int interval = CustomerFlow.ReturnIntervalFor(customer.Id);
+                    if (interval < 4 || interval > 9) inBand = false;
+                    if (CustomerFlow.NextVisitDayFor(customer.Id) != 1 + interval) datesMatch = false;
+                    if (interval != firstInterval) intervalsVary = true;
+                }
+                Assert(inBand,
+                    "every interval is drawn inside the band the tuning set names", ref assertions);
+                Assert(datesMatch,
+                    "the date booked is the day of the visit plus that customer's own interval",
+                    ref assertions);
+                Assert(intervalsVary,
+                    "intervals differ between customers, so a clientele arrives spread out",
+                    ref assertions);
+                Assert(CustomerFlow.ReturnIntervalFor(arrivals[0].Id) == firstInterval,
+                    "an interval is the customer's own and does not move when asked again",
+                    ref assertions);
+
+                // The clientele is bounded, which is the whole point of the schedule. Under the
+                // draw it replaced, every customer ever served stayed in the pool for the life
+                // of the save, so the pool was the save's age and the chance of seeing anyone
+                // twice fell with it — which is why the repeat-visit rate decayed under every
+                // configuration the first sweep tried. Here the day's slots go to the regulars
+                // whose dates have come before they go to anyone new, so once their own dates
+                // cover the day no new customer is minted at all.
+                //
+                // Three a day returning every second day settles at six: two days' worth, and
+                // not one customer more, however long the run is. Forty days of the old draw
+                // would have left a pool of a hundred and twenty.
+                CustomerFlow.Reset();
+                PinReturnBand(2, 2);
+                CustomerFlow.SetTrafficPerDay(3);
+                CustomerFlow.SetReturnChancePercent(100);
+                for (int day = SimulationClock.FirstDay; day <= 40; day++)
+                    CustomerFlow.TryGenerateArrivals(day, out arrivals);
+                Assert(CustomerFlow.CustomersEverSeen == 6,
+                    "a run stops minting once the regulars' own dates fill the day",
+                    ref assertions);
+                Assert(CustomerFlow.ActiveClienteleCount == 6,
+                    "the clientele settles rather than growing with the length of the run",
+                    ref assertions);
+
                 // The same day replays identically, so a tuning run is reproducible.
                 CustomerFlow.Reset();
+                ShopDemand.ResetSettings();
                 CustomerFlow.SetTrafficPerDay(12);
                 CustomerFlow.SetReturnChancePercent(0);
                 CustomerFlow.Customer[] firstPass;
@@ -229,8 +360,26 @@ namespace DripKings.EditorTools
             finally
             {
                 CustomerFlow.Reset();
+                ShopDemand.ResetSettings();
+                if (hadSettings) PlayerPrefs.SetString(SettingsKey, savedSettings);
+                else PlayerPrefs.DeleteKey(SettingsKey);
                 Restore(saved, absent);
             }
+        }
+
+        /// <summary>
+        /// Stores a tuning set whose return band is exactly this. A schedule assertion checked
+        /// against the default band would turn on which interval a customer happened to draw,
+        /// which is a different question and a flaky way to ask this one.
+        /// </summary>
+        private static void PinReturnBand(int shortest, int longest)
+        {
+            DemandSettings settings = ShopDemand.Settings;
+            settings.MinReturnIntervalDays = shortest;
+            settings.MaxReturnIntervalDays = longest;
+            if (!ShopDemand.SaveSettings(settings))
+                throw new InvalidOperationException(
+                    "a return band of " + shortest + " to " + longest + " should be storable");
         }
 
         private static void Snapshot(Dictionary<string, int> saved, List<string> absent)
@@ -247,6 +396,7 @@ namespace DripKings.EditorTools
                 // Reset forgets a customer's reputation along with its visits, so that key has
                 // to be snapshotted here too or a test pass would take it off the real save.
                 Capture(Prefix + "Customer." + id + ".Reputation", saved, absent);
+                Capture(Prefix + "Customer." + id + ".NextVisit", saved, absent);
             }
         }
 
