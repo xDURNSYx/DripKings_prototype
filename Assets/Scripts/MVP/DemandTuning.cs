@@ -23,13 +23,21 @@ namespace DripKings.MVP
     /// arrival's position, so the same plan produces the same log on any machine, and two
     /// tuning passes diff cleanly.
     ///
-    /// The simulation writes through PlayerPrefs, which is the live save, so a sweep would
-    /// otherwise leave the player richer by every simulated sale and the shop mid-run. Every
-    /// entry point here captures the save state it disturbs and puts it back: an instrument
-    /// that changes what it measures is worse than no instrument. What it restores exactly is
-    /// the credit balance, the day, the tuning set and the site's traffic and return share;
-    /// what it tears down rather than restores is the run state itself — the roster, the work
-    /// queue, the shelf and the logged rows — which has no meaning outside a run.
+    /// A run never touches the player's save. Every entry point here isolates the simulation
+    /// onto its own in-memory store for the length of the run, so the save is not written at
+    /// all: an instrument that changes what it measures is worse than no instrument. This
+    /// used to be done the other way round — capture the credit balance, the day, the tuning
+    /// set and the site figures before a run, write them all back afterwards — which worked
+    /// and was the most dangerous code in the harness, because a bug in the restore or an
+    /// exception at the wrong moment cost a real save its clientele. The only run state that
+    /// still has to be cleared by hand is the logged rows, which are a static list rather
+    /// than anything the store holds.
+    ///
+    /// An isolated run also starts from an empty store rather than from the player's numbers,
+    /// which makes it more reproducible than it was: a run's starting balance no longer
+    /// depends on how rich the save happened to be. No metric reads the balance —
+    /// <see cref="DemandMetrics"/> is pure over the logged rows — so the figures a sweep
+    /// reports are the same ones it reported before the seam.
     ///
     /// In-game credits only. Margin here is simulated credit flow. A payback curve is evidence
     /// that the business loop is coherent, not evidence of real-world income, and nothing here
@@ -37,15 +45,6 @@ namespace DripKings.MVP
     /// </summary>
     public static class DemandTuning
     {
-        /// <summary>
-        /// The credit balance key. Spelled here rather than read from a constant because the
-        /// market keeps it private and exposes only a read and an inflow; this class needs to
-        /// put the balance back exactly as it found it. The same string is also spelled in
-        /// <c>ClassifiedsMarket</c>, <c>LocalGarage</c> and the editor suites, which is one
-        /// place too many and worth collapsing into a public constant.
-        /// </summary>
-        private const string CreditsKey = "DripKings.MVP.Credits";
-
         /// <summary>In-game days a default tuning run covers, matching the spec's harness figure.</summary>
         public const int DefaultDays = 180;
 
@@ -254,53 +253,66 @@ namespace DripKings.MVP
         }
 
         /// <summary>
-        /// Runs one plan and puts the save back as it was. An invalid plan is refused rather
-        /// than clamped into range, matching the rest of the simulation's verbs: a sweep value
-        /// out of range should surface as a refusal and not quietly become a different run.
+        /// Runs one plan on a store of its own, leaving the player's save untouched. An invalid
+        /// plan is refused rather than clamped into range, matching the rest of the
+        /// simulation's verbs: a sweep value out of range should surface as a refusal and not
+        /// quietly become a different run.
         /// </summary>
         public static RunResult Run(RunPlan plan)
         {
             if (plan == null) return RunResult.Invalid("null");
             if (!plan.IsValid) return RunResult.Invalid(plan.Label);
 
-            SaveState saved = SaveState.Capture();
-            try
+            using (SimulationStore.Isolate())
             {
-                return Simulate(plan.Copy());
-            }
-            finally
-            {
-                saved.Restore();
+                try
+                {
+                    return Simulate(plan.Copy());
+                }
+                finally
+                {
+                    Discard();
+                }
             }
         }
 
         /// <summary>
-        /// Runs a set of plans in order and puts the save back once, at the end. Each run
-        /// starts from a cleared roster, shelf, queue and clock, so one plan cannot inherit
-        /// the clientele the plan before it earned or ruined.
+        /// Runs a set of plans in order, all on one store of their own. Each run starts from a
+        /// cleared roster, shelf, queue and clock, so one plan cannot inherit the clientele the
+        /// plan before it earned or ruined.
         /// </summary>
         public static RunResult[] Sweep(RunPlan[] plans)
         {
             if (plans == null || plans.Length == 0) return NoResults;
 
-            SaveState saved = SaveState.Capture();
-            try
+            using (SimulationStore.Isolate())
             {
-                var results = new RunResult[plans.Length];
-                for (int i = 0; i < plans.Length; i++)
+                try
                 {
-                    RunPlan plan = plans[i];
-                    results[i] = plan != null && plan.IsValid
-                        ? Simulate(plan.Copy())
-                        : RunResult.Invalid(plan == null ? "null" : plan.Label);
+                    var results = new RunResult[plans.Length];
+                    for (int i = 0; i < plans.Length; i++)
+                    {
+                        RunPlan plan = plans[i];
+                        results[i] = plan != null && plan.IsValid
+                            ? Simulate(plan.Copy())
+                            : RunResult.Invalid(plan == null ? "null" : plan.Label);
+                    }
+                    return results;
                 }
-                return results;
-            }
-            finally
-            {
-                saved.Restore();
+                finally
+                {
+                    Discard();
+                }
             }
         }
+
+        /// <summary>
+        /// Drops what a run leaves behind that its store does not hold. The roster, the clock,
+        /// the shelf, the queue and the tuning set all go when the isolated store is dropped;
+        /// the logged rows are a static list and have to be cleared by hand, and a caller that
+        /// wanted them has already had them on the result.
+        /// </summary>
+        private static void Discard() => ShopDemand.ClearRows();
 
         /// <summary>
         /// The tuning sweep: a baseline and then one variable moved at a time, over the
@@ -615,61 +627,5 @@ namespace DripKings.MVP
         }
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
-
-        /// <summary>
-        /// The save state a run disturbs, captured before it and put back after it.
-        ///
-        /// The credit balance is the one that has to be exact, and the one most easily got
-        /// wrong: an absent key reads as the starter balance rather than as zero, so writing
-        /// back what was read would hand a save with no balance a thousand credits it never
-        /// had. Whether the key was there is captured alongside its value for that reason.
-        /// </summary>
-        private struct SaveState
-        {
-            private bool hadCredits;
-            private int credits;
-            private int day;
-            private int trafficPerDay;
-            private int returnChancePercent;
-            private bool hadSettings;
-            private DemandSettings settings;
-
-            public static SaveState Capture()
-            {
-                var state = new SaveState();
-                state.hadCredits = PlayerPrefs.HasKey(CreditsKey);
-                state.credits = PlayerPrefs.GetInt(CreditsKey, 0);
-                state.day = SimulationClock.Day;
-                state.trafficPerDay = CustomerFlow.TrafficPerDay;
-                state.returnChancePercent = CustomerFlow.ReturnChancePercent;
-                state.hadSettings = ShopDemand.HasStoredSettings;
-                state.settings = ShopDemand.Settings;
-                return state;
-            }
-
-            public void Restore()
-            {
-                // The run state goes rather than coming back: a roster, a work queue, a shelf
-                // and a row log belong to one run and mean nothing outside it. Reset forgets
-                // the roster's customers properly, so this leaves no orphan keys behind.
-                CustomerFlow.Reset();
-                ShopDemand.Reset();
-                ClassifiedsMarket.ClearShopStock();
-
-                SimulationClock.Reset();
-                if (day > SimulationClock.FirstDay)
-                    SimulationClock.AdvanceDays(day - SimulationClock.FirstDay);
-
-                CustomerFlow.SetTrafficPerDay(trafficPerDay);
-                CustomerFlow.SetReturnChancePercent(returnChancePercent);
-
-                if (hadSettings && settings != null) ShopDemand.SaveSettings(settings);
-                else ShopDemand.ResetSettings();
-
-                if (hadCredits) PlayerPrefs.SetInt(CreditsKey, credits);
-                else PlayerPrefs.DeleteKey(CreditsKey);
-                PlayerPrefs.Save();
-            }
-        }
     }
 }

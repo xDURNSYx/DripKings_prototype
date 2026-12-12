@@ -35,8 +35,10 @@ namespace DripKings.MVP
     /// step 180 days in seconds and a run stays reproducible.
     ///
     /// In-game credits only. This models demand inside the simulation; it has no exchange, no
-    /// convertibility and no real-world value. PlayerPrefs is a prototype store, matching the
-    /// rest of the MVP ledger, and is not suitable for a real multiplayer economy.
+    /// convertibility and no real-world value. Writes go through <see cref="SimulationStore"/>,
+    /// which is the player's PlayerPrefs save in the game and a run's own in-memory store
+    /// inside a tuning run. PlayerPrefs is a prototype store, matching the rest of the MVP
+    /// ledger, and is not suitable for a real multiplayer economy.
     /// </summary>
     public static class CustomerFlow
     {
@@ -49,6 +51,15 @@ namespace DripKings.MVP
         private const string RosterNextKey = Prefix + "RosterNext";
         private const string RosterSlotPrefix = Prefix + "Roster.";
         private const string CustomerPrefix = Prefix + "Customer.";
+
+        /// <summary>
+        /// The store in force. Read through a property rather than held in a field, so a run
+        /// that isolates the simulation takes effect on the next call instead of on the next
+        /// domain reload. This class is the reason the seam exists: a clientele that churns
+        /// creates and deletes four keys per customer, and a registry write for each of them
+        /// is what made a 180-day sweep take minutes.
+        /// </summary>
+        private static ISimulationStore Store => SimulationStore.Current;
 
         /// <summary>
         /// The <c>NextVisit</c> value for a customer that will never come back: a one-visit
@@ -128,31 +139,31 @@ namespace DripKings.MVP
 
         /// <summary>Arrivals per in-game day at this site.</summary>
         public static int TrafficPerDay =>
-            Mathf.Clamp(PlayerPrefs.GetInt(TrafficKey, DefaultTrafficPerDay), 0, MaxTrafficPerDay);
+            Mathf.Clamp(Store.GetInt(TrafficKey, DefaultTrafficPerDay), 0, MaxTrafficPerDay);
 
         /// <summary>Share of first-time customers who join the clientele, as a percentage.</summary>
         public static int ReturnChancePercent =>
-            Mathf.Clamp(PlayerPrefs.GetInt(ReturnChanceKey, DefaultReturnChancePercent), 0, 100);
+            Mathf.Clamp(Store.GetInt(ReturnChanceKey, DefaultReturnChancePercent), 0, 100);
 
         /// <summary>The last day arrivals were generated for. Below the first day when none have been.</summary>
         public static int LastGeneratedDay =>
-            Mathf.Max(SimulationClock.FirstDay - 1, PlayerPrefs.GetInt(LastDayKey, SimulationClock.FirstDay - 1));
+            Mathf.Max(SimulationClock.FirstDay - 1, Store.GetInt(LastDayKey, SimulationClock.FirstDay - 1));
 
         /// <summary>How many past customers could still walk back in.</summary>
         public static int KnownCustomerCount =>
-            Mathf.Clamp(PlayerPrefs.GetInt(RosterCountKey, 0), 0, MaxRosterSize);
+            Mathf.Clamp(Store.GetInt(RosterCountKey, 0), 0, MaxRosterSize);
 
         /// <summary>How many distinct customers have ever been minted on this save.</summary>
         public static int CustomersEverSeen =>
-            Mathf.Max(FirstCustomerId, PlayerPrefs.GetInt(CounterKey, FirstCustomerId)) - FirstCustomerId;
+            Mathf.Max(FirstCustomerId, Store.GetInt(CounterKey, FirstCustomerId)) - FirstCustomerId;
 
         /// <summary>Visits recorded for a customer, or zero for one never seen or long forgotten.</summary>
         public static int VisitsFor(int customerId) =>
-            customerId < FirstCustomerId ? 0 : Mathf.Max(0, PlayerPrefs.GetInt(VisitsKey(customerId), 0));
+            customerId < FirstCustomerId ? 0 : Mathf.Max(0, Store.GetInt(VisitsKey(customerId), 0));
 
         /// <summary>The day a customer was first seen, or zero if it is not on the roster.</summary>
         public static int FirstSeenDayFor(int customerId) =>
-            customerId < FirstCustomerId ? 0 : Mathf.Max(0, PlayerPrefs.GetInt(FirstSeenKey(customerId), 0));
+            customerId < FirstCustomerId ? 0 : Mathf.Max(0, Store.GetInt(FirstSeenKey(customerId), 0));
 
         /// <summary>
         /// How many customers are on the roster with a return still ahead of them. This is the
@@ -188,14 +199,14 @@ namespace DripKings.MVP
         public static int NextVisitDayFor(int customerId) =>
             customerId < FirstCustomerId
                 ? Never
-                : PlayerPrefs.GetInt(NextVisitKey(customerId), SimulationClock.FirstDay);
+                : Store.GetInt(NextVisitKey(customerId), SimulationClock.FirstDay);
 
         /// <summary>Whether this customer is a regular with a return still scheduled.</summary>
         public static bool WillReturn(int customerId) => NextVisitDayFor(customerId) != Never;
 
         /// <summary>Whether this customer has a reputation recorded, rather than never having been served.</summary>
         public static bool HasReputation(int customerId) =>
-            customerId >= FirstCustomerId && PlayerPrefs.HasKey(ReputationKey(customerId));
+            customerId >= FirstCustomerId && Store.HasKey(ReputationKey(customerId));
 
         /// <summary>
         /// What this customer thinks of the shop, 0 to 100, or the caller's fallback when the
@@ -205,7 +216,7 @@ namespace DripKings.MVP
         /// </summary>
         public static int ReputationFor(int customerId, int fallback) =>
             HasReputation(customerId)
-                ? Mathf.Clamp(PlayerPrefs.GetInt(ReputationKey(customerId), fallback), 0, 100)
+                ? Mathf.Clamp(Store.GetInt(ReputationKey(customerId), fallback), 0, 100)
                 : fallback;
 
         /// <summary>
@@ -216,8 +227,8 @@ namespace DripKings.MVP
         public static bool SetReputation(int customerId, int reputation)
         {
             if (customerId < FirstCustomerId || reputation < 0 || reputation > 100) return false;
-            PlayerPrefs.SetInt(ReputationKey(customerId), reputation);
-            PlayerPrefs.Save();
+            Store.SetInt(ReputationKey(customerId), reputation);
+            Store.Save();
             return true;
         }
 
@@ -229,8 +240,8 @@ namespace DripKings.MVP
         public static bool SetTrafficPerDay(int arrivalsPerDay)
         {
             if (arrivalsPerDay < 0 || arrivalsPerDay > MaxTrafficPerDay) return false;
-            PlayerPrefs.SetInt(TrafficKey, arrivalsPerDay);
-            PlayerPrefs.Save();
+            Store.SetInt(TrafficKey, arrivalsPerDay);
+            Store.Save();
             return true;
         }
 
@@ -238,8 +249,8 @@ namespace DripKings.MVP
         public static bool SetReturnChancePercent(int percent)
         {
             if (percent < 0 || percent > 100) return false;
-            PlayerPrefs.SetInt(ReturnChanceKey, percent);
-            PlayerPrefs.Save();
+            Store.SetInt(ReturnChanceKey, percent);
+            Store.Save();
             return true;
         }
 
@@ -275,12 +286,16 @@ namespace DripKings.MVP
             // Customers who have stopped thinking well of the shop leave before the day opens,
             // not after it. Reputation was last moved on the previous visit, so a customer
             // refused yesterday must not be handed one of today's slots and counted as loyal.
-            PruneClientele(settings);
+            int[] clientele = PruneClientele(settings);
 
             // The customers due today are the roster as it stood at the start of the day, so a
             // customer first seen this morning is a new customer for the rest of it and a day
             // cannot manufacture repeat visits out of its own arrivals.
-            List<int> due = DueToday(day);
+            //
+            // The prune has just read that roster and knows exactly who survived it, so the
+            // survivors are handed straight over. Snapshotting again would walk up to 512
+            // roster keys a second time on every simulated day for a list already in hand.
+            List<int> due = DueToday(clientele, day);
 
             int count = TrafficPerDay;
             int returning = Mathf.Min(due.Count, count);
@@ -293,8 +308,8 @@ namespace DripKings.MVP
                 ScheduleNextVisit(id, day, settings);
             }
 
-            PlayerPrefs.SetInt(LastDayKey, day);
-            PlayerPrefs.Save();
+            Store.SetInt(LastDayKey, day);
+            Store.Save();
             arrivals = generated;
             return true;
         }
@@ -309,15 +324,15 @@ namespace DripKings.MVP
         {
             for (int slot = 0; slot < MaxRosterSize; slot++)
             {
-                int id = PlayerPrefs.GetInt(RosterSlotKey(slot), 0);
+                int id = Store.GetInt(RosterSlotKey(slot), 0);
                 if (id >= FirstCustomerId) ForgetCustomer(id);
-                PlayerPrefs.DeleteKey(RosterSlotKey(slot));
+                Store.DeleteKey(RosterSlotKey(slot));
             }
-            PlayerPrefs.DeleteKey(RosterCountKey);
-            PlayerPrefs.DeleteKey(RosterNextKey);
-            PlayerPrefs.DeleteKey(CounterKey);
-            PlayerPrefs.DeleteKey(LastDayKey);
-            PlayerPrefs.Save();
+            Store.DeleteKey(RosterCountKey);
+            Store.DeleteKey(RosterNextKey);
+            Store.DeleteKey(CounterKey);
+            Store.DeleteKey(LastDayKey);
+            Store.Save();
         }
 
         /// <summary>What this arrival came in for, drawn from the catalog.</summary>
@@ -332,10 +347,12 @@ namespace DripKings.MVP
         /// tie. Soonest-due first is what makes the schedule fair when more are due than the
         /// shop has traffic for: the longest-overdue customer is served first, so nobody is
         /// starved by an arbitrary order and the ordering is the same on every machine.
+        ///
+        /// Takes the clientele rather than reading the roster itself, because its only caller
+        /// has just pruned that roster and holds the survivors.
         /// </summary>
-        private static List<int> DueToday(int day)
+        private static List<int> DueToday(int[] pool, int day)
         {
-            int[] pool = SnapshotRoster();
             var due = new List<DueVisit>(pool.Length);
             foreach (int id in pool)
             {
@@ -358,11 +375,16 @@ namespace DripKings.MVP
         /// A customer the shop has never served is never pruned. Its reputation would read as
         /// the caller's fallback rather than as anything it earned, and dropping a clientele
         /// on a default figure would turn a strict floor into an empty shop.
+        ///
+        /// Returns the roster that survived, oldest first — exactly what a fresh snapshot
+        /// would read back, since a prune rewrites the ring from slot zero in the order it
+        /// held. The caller needs that list to pick the day's returning customers, and this
+        /// has already paid for reading it.
         /// </summary>
-        private static void PruneClientele(DemandSettings settings)
+        private static int[] PruneClientele(DemandSettings settings)
         {
             int[] pool = SnapshotRoster();
-            if (pool.Length == 0) return;
+            if (pool.Length == 0) return pool;
 
             var kept = new List<int>(pool.Length);
             foreach (int id in pool)
@@ -373,9 +395,10 @@ namespace DripKings.MVP
                 if (lost) ForgetCustomer(id);
                 else kept.Add(id);
             }
-            if (kept.Count == pool.Length) return;
+            if (kept.Count == pool.Length) return pool;
 
             RewriteRoster(kept);
+            return kept.Count > 0 ? kept.ToArray() : NoCustomerIds;
         }
 
         /// <summary>
@@ -386,7 +409,7 @@ namespace DripKings.MVP
         private static void ScheduleNextVisit(int id, int day, DemandSettings settings)
         {
             if (!WillReturn(id)) return;
-            PlayerPrefs.SetInt(NextVisitKey(id), day + ReturnIntervalFor(id, settings));
+            Store.SetInt(NextVisitKey(id), day + ReturnIntervalFor(id, settings));
         }
 
         /// <summary>
@@ -396,13 +419,13 @@ namespace DripKings.MVP
         /// </summary>
         private static int MintCustomer(int day, int index)
         {
-            int id = Mathf.Max(FirstCustomerId, PlayerPrefs.GetInt(CounterKey, FirstCustomerId));
-            if (id < int.MaxValue) PlayerPrefs.SetInt(CounterKey, id + 1);
+            int id = Mathf.Max(FirstCustomerId, Store.GetInt(CounterKey, FirstCustomerId));
+            if (id < int.MaxValue) Store.SetInt(CounterKey, id + 1);
             AddToRoster(id);
 
             bool joins = ReturnChancePercent > 0 &&
                          Roll(day, index, ReturnSalt) % 100u < (uint)ReturnChancePercent;
-            if (!joins) PlayerPrefs.SetInt(NextVisitKey(id), Never);
+            if (!joins) Store.SetInt(NextVisitKey(id), Never);
             return id;
         }
 
@@ -434,21 +457,21 @@ namespace DripKings.MVP
 
         private static void AddToRoster(int id)
         {
-            int next = Mathf.Clamp(PlayerPrefs.GetInt(RosterNextKey, 0), 0, MaxRosterSize - 1);
+            int next = Mathf.Clamp(Store.GetInt(RosterNextKey, 0), 0, MaxRosterSize - 1);
             int count = KnownCustomerCount;
             if (count >= MaxRosterSize)
             {
                 // The ring is full, so the oldest known customer is forgotten. Its visits stay
                 // in the CSV; the roster only holds customers who could still come back.
-                int evicted = PlayerPrefs.GetInt(RosterSlotKey(next), 0);
+                int evicted = Store.GetInt(RosterSlotKey(next), 0);
                 if (evicted >= FirstCustomerId) ForgetCustomer(evicted);
             }
             else
             {
-                PlayerPrefs.SetInt(RosterCountKey, count + 1);
+                Store.SetInt(RosterCountKey, count + 1);
             }
-            PlayerPrefs.SetInt(RosterSlotKey(next), id);
-            PlayerPrefs.SetInt(RosterNextKey, (next + 1) % MaxRosterSize);
+            Store.SetInt(RosterSlotKey(next), id);
+            Store.SetInt(RosterNextKey, (next + 1) % MaxRosterSize);
         }
 
         /// <summary>
@@ -460,12 +483,12 @@ namespace DripKings.MVP
             int count = KnownCustomerCount;
             if (count <= 0) return NoCustomerIds;
 
-            int next = Mathf.Clamp(PlayerPrefs.GetInt(RosterNextKey, 0), 0, MaxRosterSize - 1);
+            int next = Mathf.Clamp(Store.GetInt(RosterNextKey, 0), 0, MaxRosterSize - 1);
             int oldest = ((next - count) % MaxRosterSize + MaxRosterSize) % MaxRosterSize;
             var ids = new List<int>(count);
             for (int i = 0; i < count; i++)
             {
-                int id = PlayerPrefs.GetInt(RosterSlotKey((oldest + i) % MaxRosterSize), 0);
+                int id = Store.GetInt(RosterSlotKey((oldest + i) % MaxRosterSize), 0);
                 if (id >= FirstCustomerId) ids.Add(id);
             }
             return ids.Count > 0 ? ids.ToArray() : NoCustomerIds;
@@ -474,23 +497,23 @@ namespace DripKings.MVP
         private static Customer RecordVisit(int id, int needIndex, int day)
         {
             int visits = VisitsFor(id) + 1;
-            PlayerPrefs.SetInt(VisitsKey(id), visits);
+            Store.SetInt(VisitsKey(id), visits);
 
             int firstSeen = FirstSeenDayFor(id);
             if (firstSeen < SimulationClock.FirstDay)
             {
                 firstSeen = day;
-                PlayerPrefs.SetInt(FirstSeenKey(id), firstSeen);
+                Store.SetInt(FirstSeenKey(id), firstSeen);
             }
             return new Customer(id, needIndex, firstSeen, visits);
         }
 
         private static void ForgetCustomer(int id)
         {
-            PlayerPrefs.DeleteKey(VisitsKey(id));
-            PlayerPrefs.DeleteKey(FirstSeenKey(id));
-            PlayerPrefs.DeleteKey(ReputationKey(id));
-            PlayerPrefs.DeleteKey(NextVisitKey(id));
+            Store.DeleteKey(VisitsKey(id));
+            Store.DeleteKey(FirstSeenKey(id));
+            Store.DeleteKey(ReputationKey(id));
+            Store.DeleteKey(NextVisitKey(id));
         }
 
         /// <summary>
@@ -505,16 +528,16 @@ namespace DripKings.MVP
         private static void RewriteRoster(List<int> kept)
         {
             int count = KnownCustomerCount;
-            int next = Mathf.Clamp(PlayerPrefs.GetInt(RosterNextKey, 0), 0, MaxRosterSize - 1);
+            int next = Mathf.Clamp(Store.GetInt(RosterNextKey, 0), 0, MaxRosterSize - 1);
             int oldest = ((next - count) % MaxRosterSize + MaxRosterSize) % MaxRosterSize;
             for (int i = 0; i < count; i++)
-                PlayerPrefs.DeleteKey(RosterSlotKey((oldest + i) % MaxRosterSize));
+                Store.DeleteKey(RosterSlotKey((oldest + i) % MaxRosterSize));
 
             for (int slot = 0; slot < kept.Count; slot++)
-                PlayerPrefs.SetInt(RosterSlotKey(slot), kept[slot]);
+                Store.SetInt(RosterSlotKey(slot), kept[slot]);
 
-            PlayerPrefs.SetInt(RosterCountKey, kept.Count);
-            PlayerPrefs.SetInt(RosterNextKey, kept.Count % MaxRosterSize);
+            Store.SetInt(RosterCountKey, kept.Count);
+            Store.SetInt(RosterNextKey, kept.Count % MaxRosterSize);
         }
 
         private const uint NeedSalt = 0x9E3779B9u;

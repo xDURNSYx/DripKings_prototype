@@ -28,14 +28,23 @@ namespace DripKings.MVP
     /// a one-off bonus on the sale.
     ///
     /// In-game credits only. A sale moves credits inside the simulation and nothing else. There
-    /// is no exchange, no convertibility and no real-world value. PlayerPrefs is a prototype
-    /// store, matching the rest of the MVP ledger, and is not suitable for a real economy.
+    /// is no exchange, no convertibility and no real-world value. Writes go through
+    /// <see cref="SimulationStore"/>, which is the player's PlayerPrefs save in the game and a
+    /// run's own in-memory store inside a tuning run. PlayerPrefs is a prototype store,
+    /// matching the rest of the MVP ledger, and is not suitable for a real economy.
     /// </summary>
     public static class ShopDemand
     {
         private const string Prefix = "DripKings.Simulation.";
         private const string SettingsKey = Prefix + "DemandSettings";
         private const string JobsKey = Prefix + "JobsWaiting";
+
+        /// <summary>
+        /// The store in force. Read through a property rather than held in a field, so a run
+        /// that isolates the simulation takes effect on the next call instead of on the next
+        /// domain reload.
+        /// </summary>
+        private static ISimulationStore Store => SimulationStore.Current;
 
         /// <summary>CSV <c>event</c> value for a visit that bought.</summary>
         public const string EventSale = "sale";
@@ -147,7 +156,7 @@ namespace DripKings.MVP
         /// both cases, and a caller putting the save back as it found it needs to know whether
         /// to write a set back or to delete the key.
         /// </summary>
-        public static bool HasStoredSettings => PlayerPrefs.HasKey(SettingsKey);
+        public static bool HasStoredSettings => Store.HasKey(SettingsKey);
 
         /// <summary>
         /// Stores a tuning set. Refuses a null or invalid set outright rather than clamping it
@@ -157,21 +166,21 @@ namespace DripKings.MVP
         public static bool SaveSettings(DemandSettings settings)
         {
             if (settings == null || !settings.IsValid) return false;
-            PlayerPrefs.SetString(SettingsKey, JsonUtility.ToJson(settings));
-            PlayerPrefs.Save();
+            Store.SetString(SettingsKey, JsonUtility.ToJson(settings));
+            Store.Save();
             return true;
         }
 
         /// <summary>Drops the stored tuning set, so the defaults apply again.</summary>
         public static void ResetSettings()
         {
-            PlayerPrefs.DeleteKey(SettingsKey);
-            PlayerPrefs.Save();
+            Store.DeleteKey(SettingsKey);
+            Store.Save();
         }
 
         /// <summary>Jobs sold but not yet finished. Rises on a sale, falls as bays free up.</summary>
         public static int JobsWaiting =>
-            Mathf.Clamp(PlayerPrefs.GetInt(JobsKey, 0), 0, MaxJobsWaiting);
+            Mathf.Clamp(Store.GetInt(JobsKey, 0), 0, MaxJobsWaiting);
 
         /// <summary>
         /// Days a customer arriving now would be told to wait: the queue against the bays.
@@ -187,8 +196,8 @@ namespace DripKings.MVP
         public static bool CompleteJobs(int count)
         {
             if (count <= 0) return false;
-            PlayerPrefs.SetInt(JobsKey, Mathf.Max(0, JobsWaiting - count));
-            PlayerPrefs.Save();
+            Store.SetInt(JobsKey, Mathf.Max(0, JobsWaiting - count));
+            Store.Save();
             return true;
         }
 
@@ -332,8 +341,8 @@ namespace DripKings.MVP
         /// </summary>
         public static void Reset()
         {
-            PlayerPrefs.DeleteKey(JobsKey);
-            PlayerPrefs.Save();
+            Store.DeleteKey(JobsKey);
+            Store.Save();
             Written.Clear();
         }
 
@@ -385,8 +394,8 @@ namespace DripKings.MVP
         {
             int waiting = JobsWaiting;
             if (waiting >= MaxJobsWaiting) return; // The wait gate refuses long before this.
-            PlayerPrefs.SetInt(JobsKey, waiting + 1);
-            PlayerPrefs.Save();
+            Store.SetInt(JobsKey, waiting + 1);
+            Store.Save();
         }
 
         /// <summary>
@@ -417,7 +426,7 @@ namespace DripKings.MVP
         /// </summary>
         private static DemandSettings LoadSettings()
         {
-            string json = PlayerPrefs.GetString(SettingsKey, string.Empty);
+            string json = Store.GetString(SettingsKey, string.Empty);
             if (string.IsNullOrEmpty(json)) return new DemandSettings();
 
             DemandSettings loaded = null;

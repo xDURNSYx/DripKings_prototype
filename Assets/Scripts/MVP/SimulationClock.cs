@@ -12,18 +12,27 @@ namespace DripKings.MVP
     /// credit balance, while the day is simulation time that later items (arrivals per day,
     /// revenue per day, payback days) read without the market owning it.
     ///
-    /// PlayerPrefs is a prototype store, matching the rest of the MVP ledger, and is not
-    /// suitable for a real multiplayer economy.
+    /// Writes go through <see cref="SimulationStore"/>, which is the player's PlayerPrefs save
+    /// in the game and a run's own in-memory store inside a tuning run. PlayerPrefs is a
+    /// prototype store, matching the rest of the MVP ledger, and is not suitable for a real
+    /// multiplayer economy.
     /// </summary>
     public static class SimulationClock
     {
         private const string DayKey = "DripKings.Simulation.Day";
 
+        /// <summary>
+        /// The store in force. Read through a property rather than held in a field, so a run
+        /// that isolates the simulation takes effect on the next call instead of on the next
+        /// domain reload.
+        /// </summary>
+        private static ISimulationStore Store => SimulationStore.Current;
+
         /// <summary>The day a fresh simulation starts on. Days are 1-based so a logged row reads naturally.</summary>
         public const int FirstDay = 1;
 
         /// <summary>The current in-game day. Never below <see cref="FirstDay"/>.</summary>
-        public static int Day => Mathf.Max(FirstDay, PlayerPrefs.GetInt(DayKey, FirstDay));
+        public static int Day => Mathf.Max(FirstDay, Store.GetInt(DayKey, FirstDay));
 
         /// <summary>Advances the clock by one day. Returns false only if the counter cannot move.</summary>
         public static bool AdvanceDay() => AdvanceDays(1);
@@ -39,16 +48,16 @@ namespace DripKings.MVP
             if (count <= 0) return false;
             int day = Day;
             if (count > int.MaxValue - day) return false;
-            PlayerPrefs.SetInt(DayKey, day + count);
-            PlayerPrefs.Save();
+            Store.SetInt(DayKey, day + count);
+            Store.Save();
             return true;
         }
 
         /// <summary>Returns the clock to day one. For a fresh simulation run or a test.</summary>
         public static void Reset()
         {
-            PlayerPrefs.SetInt(DayKey, FirstDay);
-            PlayerPrefs.Save();
+            Store.SetInt(DayKey, FirstDay);
+            Store.Save();
         }
     }
 }

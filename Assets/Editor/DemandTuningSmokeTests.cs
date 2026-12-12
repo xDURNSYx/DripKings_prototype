@@ -20,14 +20,16 @@ namespace DripKings.EditorTools
     /// built by hand, at their boundaries, and the live runs are kept short and checked for
     /// shape and repeatability rather than for particular numbers.
     ///
-    /// The runs here are deliberately tiny. A full 180-day sweep is five minutes, because
-    /// every simulation verb calls <c>PlayerPrefs.Save</c> and that cost grows with the number
-    /// of saved keys; the gate runs this suite on every unattended run and has to stay quick.
+    /// The runs here are deliberately tiny, because the gate runs this suite on every
+    /// unattended run and has to stay quick. They are no longer tiny out of necessity: a run
+    /// used to write every verb through <c>PlayerPrefs</c>, which on Windows is the registry,
+    /// and a full 180-day sweep took minutes for that reason alone. A run now happens on an
+    /// in-memory store, and the full sweep belongs to <see cref="DemandTuningReport"/>.
     ///
-    /// The save keys this touches are snapshotted and restored, as the other suites do. That
-    /// matters more here than elsewhere: the harness tears the customer roster down as part of
-    /// putting the save back, so without this a run of the gate would cost a real save its
-    /// clientele.
+    /// The save keys this suite touches are snapshotted and restored, as the other suites do.
+    /// That is about this suite's own setup rather than about the harness now: the runs it
+    /// starts cannot reach the save, but the lines that stage a save state before them write
+    /// PlayerPrefs directly.
     /// </summary>
     public static class DemandTuningSmokeTests
     {
@@ -71,7 +73,7 @@ namespace DripKings.EditorTools
                 ReportShape(ref assertions);
                 SweepPlans(ref assertions);
                 LiveRuns(ref assertions);
-                SaveIsRestored(ref assertions);
+                SaveIsUntouched(ref assertions);
 
                 Debug.Log("DRIP_KINGS_TUNING_PASS: " + assertions + " assertions passed");
             }
@@ -410,17 +412,28 @@ namespace DripKings.EditorTools
         }
 
         /// <summary>
-        /// A run puts the save back. The balance is the one worth testing hard: the simulation
-        /// pays the shop through the live credit key, so a sweep that did not restore it would
-        /// hand the player every credit of fourteen simulated runs.
+        /// A run leaves the save alone. The balance is the one worth testing hard: the
+        /// simulation pays the shop through the live credit key, so a sweep that reached it
+        /// would hand the player every credit of eighteen simulated runs.
+        ///
+        /// What this section asserts changed with the store seam, and it is worth being plain
+        /// about it. It used to check that a sweep put five captured values back and tore the
+        /// run state down, because the harness wrote the save and could not tell the player's
+        /// roster, queue and shelf from its own. A run now happens on a store of its own, so
+        /// the player's values are not written at all — a stronger property, and the two
+        /// assertions about the queue and the shelf are inverted accordingly: they used to
+        /// read zero because the harness had cleared them, and now they read what the player
+        /// left there.
         /// </summary>
-        private static void SaveIsRestored(ref int assertions)
+        private static void SaveIsUntouched(ref int assertions)
         {
             PlayerPrefs.SetInt(CreditsKey, 777);
             SimulationClock.Reset();
             SimulationClock.AdvanceDays(8);
             CustomerFlow.SetTrafficPerDay(5);
             CustomerFlow.SetReturnChancePercent(22);
+            PlayerPrefs.SetInt(Prefix + "JobsWaiting", 3);
+            PlayerPrefs.SetInt(StockPrefix + "0", 2);
             var stored = new DemandSettings();
             stored.BayCount = 7;
             ShopDemand.SaveSettings(stored);
@@ -431,18 +444,23 @@ namespace DripKings.EditorTools
             Assert(PlayerPrefs.GetInt(CreditsKey, 0) == 777,
                 "a sweep leaves the credit balance exactly as it found it", ref assertions);
             Assert(SimulationClock.Day == 9,
-                "a sweep puts the clock back to the day it was on", ref assertions);
+                "a sweep leaves the clock on the day it was on", ref assertions);
             Assert(CustomerFlow.TrafficPerDay == 5 && CustomerFlow.ReturnChancePercent == 22,
-                "a sweep restores the site's traffic and return share", ref assertions);
+                "a sweep leaves the site's traffic and return share alone", ref assertions);
             Assert(ShopDemand.HasStoredSettings && ShopDemand.Settings.BayCount == 7,
-                "a sweep restores the tuning set that was in force", ref assertions);
-            Assert(ShopDemand.JobsWaiting == 0 && ClassifiedsMarket.ShopStock(0) == 0 &&
-                   ShopDemand.RowCount == 0,
-                "a sweep tears its own run state down rather than leaving it behind",
+                "a sweep leaves the tuning set that was in force", ref assertions);
+            Assert(ShopDemand.JobsWaiting == 3 && ClassifiedsMarket.ShopStock(0) == 2,
+                "a sweep leaves the player's work queue and shelf as they were, where it " +
+                "used to clear them to put the save back", ref assertions);
+            Assert(ShopDemand.RowCount == 0,
+                "a sweep clears the logged rows, which are a static list no store holds",
                 ref assertions);
 
-            // The trap: an absent balance reads as the starter credits, so writing back what
-            // was read would invent a thousand credits on a save that had none.
+            // The trap the old capture-and-restore had to handle: an absent balance reads as
+            // the starter credits, so writing back what was read would invent a thousand
+            // credits on a save that had none. A run that never writes the save cannot have
+            // that bug, and the assertion stays, because the behaviour is what matters and not
+            // the mechanism behind it.
             PlayerPrefs.DeleteKey(CreditsKey);
             ShopDemand.ResetSettings();
             PlayerPrefs.Save();

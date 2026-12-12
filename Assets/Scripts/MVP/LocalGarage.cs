@@ -5,7 +5,10 @@ namespace DripKings.MVP
     /// <summary>Offline-only cosmetics and credits. No purchases, networking or real-world value.</summary>
     public sealed class LocalGarage : MonoBehaviour
     {
-        private const string CreditsKey = "DripKings.MVP.Credits";
+        // One spelling of the balance key, owned by the market. The garage deliberately still
+        // reads and writes it through PlayerPrefs rather than through the simulation's store
+        // seam: this is the player's own save, and nothing a tuning run does should reach it.
+        private const string CreditsKey = ClassifiedsMarket.CreditsKey;
         private const string ColorKey = "DripKings.MVP.Color";
         private const string StarterGrantKey = "DripKings.MVP.1000CreditTestGrantV1";
         public const int StarterTestCredits = 1000;

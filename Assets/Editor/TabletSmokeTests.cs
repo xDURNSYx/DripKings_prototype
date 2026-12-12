@@ -21,6 +21,10 @@ namespace DripKings.EditorTools
         /// </summary>
         private static readonly (string Marker, Action Run)[] Suites =
         {
+            // The store seam runs first: every suite below it reads and writes through the
+            // store, so a seam that is wired up wrongly should name itself here rather than
+            // surface as seven suites disagreeing about the save.
+            ("STORE",       SimulationStoreSmokeTests.Run),
             ("CLOCK",       SimulationClockSmokeTests.Run),
             ("CUSTOMERS",   CustomerFlowSmokeTests.Run),
             ("DEMAND",      ShopDemandSmokeTests.Run),

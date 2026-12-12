@@ -11,7 +11,7 @@ namespace DripKings.EditorTools
     /// Runs the tuning sweep and reports what it found.
     ///
     /// Separate from the smoke suites on purpose. The suites have to stay fast, because the
-    /// verification gate runs them on every unattended run; a full sweep is fourteen runs of
+    /// verification gate runs them on every unattended run; a full sweep is eighteen runs of
     /// 180 in-game days and is a thing you ask for. So the gate keeps a short sweep as a
     /// regression on the harness, and this is the one that produces the answer.
     ///
@@ -19,8 +19,8 @@ namespace DripKings.EditorTools
     /// <c>-executeMethod DripKings.EditorTools.DemandTuningReport.Run</c> leaves the numbers
     /// in the Unity log as well as in a file.
     ///
-    /// In-game credits only. The sweep measures simulated credit flow and restores the save's
-    /// balance afterwards; nothing here has any real-world value.
+    /// In-game credits only. The sweep measures simulated credit flow on a store of its own
+    /// and never writes the player's balance; nothing here has any real-world value.
     /// </summary>
     public static class DemandTuningReport
     {

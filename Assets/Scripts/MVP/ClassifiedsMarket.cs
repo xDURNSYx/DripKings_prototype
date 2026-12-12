@@ -4,12 +4,22 @@ namespace DripKings.MVP
 {
     /// <summary>
     /// Single-player prototype ledger for classified purchases, installations, and job applications.
-    /// PlayerPrefs is NOT suitable for a real multiplayer or token-based economy.
+    ///
+    /// Writes go through <see cref="SimulationStore"/>, which is the player's PlayerPrefs save
+    /// in the game and a run's own in-memory store inside a tuning run, so a simulated sale
+    /// cannot reach a real balance. PlayerPrefs is NOT suitable for a real multiplayer or
+    /// token-based economy.
     /// </summary>
     public static class ClassifiedsMarket
     {
         private const string Prefix = "DripKings.Classifieds.";
-        private const string CreditsKey = "DripKings.MVP.Credits";
+
+        /// <summary>
+        /// Where the credit balance is written down. Public because it was spelled by hand in
+        /// four places — here, <see cref="LocalGarage"/>, the tuning harness and the editor
+        /// suites — and four spellings of one key is three chances to typo the save.
+        /// </summary>
+        public const string CreditsKey = "DripKings.MVP.Credits";
         private const string ShopKey = Prefix + "MechanicShop";
         private const string AppliedKey = Prefix + "MechanicApplication";
         private const string StockPrefix = Prefix + "ShopStock.";
@@ -43,15 +53,35 @@ namespace DripKings.MVP
             new Part("Performance Tires", "Street-grip wheel package", 110, 25)
         };
 
+        /// <summary>
+        /// The store in force. Read through a property rather than held in a field, so a run
+        /// that isolates the simulation takes effect on the next call instead of on the next
+        /// domain reload.
+        /// </summary>
+        private static ISimulationStore Store => SimulationStore.Current;
+
         public static int PartCount => Catalog.Length;
         public static Part GetPart(int index) => IsValid(index) ? Catalog[index] : default;
-        public static int Credits => LocalGarage.SavedCredits;
-        public static bool OwnsShop => PlayerPrefs.GetInt(ShopKey, 0) == 1;
-        public static bool MechanicApplicationSent => PlayerPrefs.GetInt(AppliedKey, 0) == 1;
+
+        /// <summary>
+        /// The balance the market spends and receives against.
+        ///
+        /// Read from the store rather than delegated to <see cref="LocalGarage.SavedCredits"/>,
+        /// which reads PlayerPrefs directly, because the market now writes through the store:
+        /// a balance written to a run's store and read back from the player's save would mean
+        /// a simulated sale earning nothing the simulation could see, and a run reading the
+        /// player's real balance. Same key and same fallback as the garage's read, so the game
+        /// is unchanged. While a run is isolated the two deliberately disagree — the market
+        /// reports the run's balance and the garage the player's, which is what isolation is.
+        /// </summary>
+        public static int Credits =>
+            Mathf.Max(0, Store.GetInt(CreditsKey, LocalGarage.StarterTestCredits));
+        public static bool OwnsShop => Store.GetInt(ShopKey, 0) == 1;
+        public static bool MechanicApplicationSent => Store.GetInt(AppliedKey, 0) == 1;
         public static bool OwnsPart(int index) =>
-            IsValid(index) && PlayerPrefs.GetInt(PartKey(index), 0) == 1;
+            IsValid(index) && Store.GetInt(PartKey(index), 0) == 1;
         public static bool InstalledPart(int index) =>
-            IsValid(index) && PlayerPrefs.GetInt(InstalledKey(index), 0) == 1;
+            IsValid(index) && Store.GetInt(InstalledKey(index), 0) == 1;
 
         // Owning a mechanic shop unlocks wholesale discounts and the skill to self-install.
         public static int PartPrice(int index)
@@ -72,8 +102,8 @@ namespace DripKings.MVP
             if (!IsValid(index) || OwnsPart(index)) return false;
             int price = PartPrice(index);
             if (!TrySpend(price)) return false;
-            PlayerPrefs.SetInt(PartKey(index), 1);
-            PlayerPrefs.Save();
+            Store.SetInt(PartKey(index), 1);
+            Store.Save();
             return true;
         }
 
@@ -81,24 +111,24 @@ namespace DripKings.MVP
         {
             if (!IsValid(index) || !OwnsPart(index) || InstalledPart(index)) return false;
             if (!TrySpend(LaborPrice(index))) return false;
-            PlayerPrefs.SetInt(InstalledKey(index), 1);
-            PlayerPrefs.Save();
+            Store.SetInt(InstalledKey(index), 1);
+            Store.Save();
             return true;
         }
 
         public static bool BuyMechanicShop()
         {
             if (OwnsShop || !TrySpend(MechanicShopPrice)) return false;
-            PlayerPrefs.SetInt(ShopKey, 1);
-            PlayerPrefs.Save();
+            Store.SetInt(ShopKey, 1);
+            Store.Save();
             return true;
         }
 
         public static bool ApplyForMechanicJob()
         {
             if (MechanicApplicationSent) return false;
-            PlayerPrefs.SetInt(AppliedKey, 1);
-            PlayerPrefs.Save();
+            Store.SetInt(AppliedKey, 1);
+            Store.Save();
             return true;
         }
 
@@ -109,7 +139,7 @@ namespace DripKings.MVP
 
         /// <summary>How many units of a listing the shop currently holds.</summary>
         public static int ShopStock(int index) =>
-            IsValid(index) ? Mathf.Max(0, PlayerPrefs.GetInt(StockKey(index), 0)) : 0;
+            IsValid(index) ? Mathf.Max(0, Store.GetInt(StockKey(index), 0)) : 0;
 
         /// <summary>Adds units to the shelf. Rejects a non-positive quantity or one that would pass the cap.</summary>
         public static bool Restock(int index, int quantity)
@@ -117,8 +147,8 @@ namespace DripKings.MVP
             if (!IsValid(index) || quantity <= 0) return false;
             int held = ShopStock(index);
             if (quantity > MaxShopStockPerListing - held) return false;
-            PlayerPrefs.SetInt(StockKey(index), held + quantity);
-            PlayerPrefs.Save();
+            Store.SetInt(StockKey(index), held + quantity);
+            Store.Save();
             return true;
         }
 
@@ -128,8 +158,8 @@ namespace DripKings.MVP
             if (!IsValid(index) || quantity <= 0) return false;
             int held = ShopStock(index);
             if (held < quantity) return false;
-            PlayerPrefs.SetInt(StockKey(index), held - quantity);
-            PlayerPrefs.Save();
+            Store.SetInt(StockKey(index), held - quantity);
+            Store.Save();
             return true;
         }
 
@@ -137,8 +167,8 @@ namespace DripKings.MVP
         public static void ClearShopStock()
         {
             for (int i = 0; i < Catalog.Length; i++)
-                PlayerPrefs.DeleteKey(StockKey(i));
-            PlayerPrefs.Save();
+                Store.DeleteKey(StockKey(i));
+            Store.Save();
         }
 
         // Credits can now flow in as well as out, which is what makes anything downstream
@@ -155,8 +185,8 @@ namespace DripKings.MVP
             if (amount < 0) return false;
             int balance = Credits;
             if (amount > int.MaxValue - balance) return false; // Refuse rather than wrap or saturate.
-            PlayerPrefs.SetInt(CreditsKey, balance + amount);
-            PlayerPrefs.Save();
+            Store.SetInt(CreditsKey, balance + amount);
+            Store.Save();
             return true;
         }
 
@@ -164,8 +194,8 @@ namespace DripKings.MVP
         {
             if (cost < 0 || Credits < cost) return false;
             int remaining = Credits - cost;
-            PlayerPrefs.SetInt(CreditsKey, remaining);
-            PlayerPrefs.Save();
+            Store.SetInt(CreditsKey, remaining);
+            Store.Save();
             return true;
         }
 
