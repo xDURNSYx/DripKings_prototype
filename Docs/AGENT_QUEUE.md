@@ -113,12 +113,25 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
 
 ## Housekeeping
 
-- [ ] **Prune builds on the way out of a build.** Every build mints a new timestamped
+- [x] **Prune builds on the way out of a build.** Every build mints a new timestamped
       folder under `Builds/` and nothing removes the old ones, so the folder reached
       3.05 GB across 20 builds on an 8 GB machine before it was pruned by hand. Call
       `Tools/prune-builds.ps1` from the end of a successful build, or do the same
       keep-the-newest-N walk in C# in `MvpWindowsBuild`. Builds are gitignored and
       remade from source, so this is safe; keep at least two.
+      Done on 2026-12-12, as the C# walk rather than a call out to the script: in-process,
+      no execution-policy or path fragility, and testable inside the gate, which a shelled
+      script is not. Policy and delete are separate so the gate checks both — the selection
+      without touching a disk, the recursive delete against a throwaway folder under the
+      temp path. The keep count is now stated in two places, the script and
+      `MvpWindowsBuild.BuildsKept`, which is the one thing here that can drift.
+      **Two judgement calls worth an owner's eye.** The folder just built is kept by name
+      rather than by timestamp, and it spends one of the two places rather than getting a
+      bonus one. Fixed-path folders (`Builds/MVP`, `Builds/MVPMenu`) are held back from the
+      prune entirely: they cannot be what grew, since `BuildTo` refuses a folder that
+      already exists, and `Builds/MVP` is the verified player the preview plans exist to
+      keep intact, so auto-deleting it would undo the reason those plans are there. Say so
+      if you would rather the prune treated every folder alike. See the log entry.
 
 ## Cheap wins first
 

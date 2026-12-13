@@ -3,6 +3,68 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-12 18:36 — housekeeping item 1: prune builds on the way out of a build
+
+Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+**The Editor was shut this time, so the run took an item instead of logging a skip.**
+
+- Baseline gate before any edit: PASS in 102 seconds, 10 suites, return code 0, 522
+  assertions. Nothing pre-existing to reveal.
+- **Done in C#, in `MvpWindowsBuild`, not as a call out to `Tools/prune-builds.ps1`.** The
+  item offered both. A shelled script from the Editor carries execution-policy and working
+  -directory fragility and, more to the point, cannot be checked by the gate at all; the C#
+  walk is in-process and testable. The cost of the choice is that the keep count is now
+  written in two places, the script and `MvpWindowsBuild.BuildsKept`. That is the one thing
+  here that can drift, and it is named in the code.
+- **The policy and the delete are separate on purpose, because the gate has to be able to
+  check both.** `SelectFoldersToPrune` decides which folders go and touches no disk, so the
+  gate can check the policy without producing a build, which it cannot do in two minutes.
+  `PruneBuildFolders` does the walk and takes its root as a parameter, so the gate runs the
+  real recursive delete against a folder it makes under the temp path. Without that
+  parameter the only way to exercise the delete was to run a real build and let it remove
+  real builds, which is a test nobody runs twice. Confirmed from the gate's own log:
+  `DRIP_KINGS_BUILD_PRUNE_PASS: removed 3 of 3 old build folder(s), kept 3`, a second call
+  removing nothing, and no temp folder left behind. The project's own `Builds/` still holds
+  the same three folders it held before the run.
+- **The folder just built is kept by name, never on the strength of its timestamp.** A
+  clock the build does not own deciding whether the player it has just produced survives is
+  the one failure this must not be able to have. It spends one of the two places rather
+  than getting a bonus one, so a build leaves two folders behind, not three.
+- **Fixed-path folders are held back from the prune entirely** — `Builds/MVP` and
+  `Builds/MVPMenu`. They cannot be what grew: `BuildTo` throws on a folder that already
+  exists, so there can only ever be one of each, and the 20-folder growth was all
+  timestamped. And `Builds/MVP` is the previously verified player that the preview plans
+  exist to keep intact, so pruning it automatically would quietly undo the reason those
+  plans are there. The protected set is derived from `Plans` rather than written out, so a
+  plan added later cannot drift out of it. **This is a judgement call, not something the
+  item asked for; say the word and the prune will treat every folder alike.**
+- **The prune runs behind the build's PASS markers and cannot throw out of a finished
+  build.** By the time it runs the player is on disk and the build has succeeded, so a
+  housekeeping problem must not be reported as a failed build, and must not stop the
+  markers a harness greps for from being written. A folder it cannot delete — a player
+  still running out of it, an open log — is named in a warning rather than retried, and it
+  says the folder may be part-deleted, because a recursive delete that meets a locked file
+  halfway leaves something that looks like a build and will not start. The warning marker
+  is deliberately not spelled `_FAIL`: that string in a log is what the gate fails on.
+- Gate after the change: PASS in 93 seconds. `DRIP_KINGS_BUILD_FLAVOUR_PASS` **92
+  assertions, was 51** — 41 new, covering the selection, the floor under the keep count,
+  the protected names, determinism on a write-time tie, path spelling, and the real delete.
+  The other nine suites are identical line for line: CLOCK 13, CUSTOMERS 61, DEMAND 70,
+  METRICS 57, TUNING 139, CLASSIFIEDS 39, MVP_SMOKE 25, TABLET 14, STORE 53.
+- Nothing in the simulation or the economy was touched. In-game credits only; no token, no
+  convertibility, no real-world value.
+
+Verdict: PASS. Commit `4263a5a`.
+
+For the owner, the unexpected one. **This lands untested at its only real call site.** The
+gate proves the selection and proves the delete, but it cannot prove the one line in
+`BuildTo` that connects them, because running a build inside the gate is not possible and
+starting one here purely to prove a line would have destroyed two real build folders that
+nothing asked me to destroy. So the first real build after this commit is the test: expect
+it to leave two folders, its own and the newest survivor, and to delete
+`CoastRun-preview-20261210-222719` and `MVP-preview-20261207-163024`. If it does not, the
+wiring is where to look, not the policy.
+
 ## 2026-12-12 — owner session: prune the builds, cut the first release player
 
 Hand-run from chat at the owner's request. No queue item ticked.
