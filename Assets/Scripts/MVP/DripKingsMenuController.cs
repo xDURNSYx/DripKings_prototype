@@ -8,15 +8,12 @@ namespace DripKings.MVP
     public sealed partial class DripKingsMenuController : MonoBehaviour
     {
         public const string StartupScene = "DripKings_StartMenu";
-        public const string RacingScene = "DripKings_MVP_Test";
-        public const string CoastRunScene = "PanamaCityBeach";
 
         private enum Page { Title, Hub, Race, Garage, Newspaper }
 
         private static DripKingsMenuController instance;
         private Page page = Page.Title;
         private bool raceLoaded;
-        private string activeRaceScene = RacingScene;
         private GarageVehiclePreview garagePreview;
         private DripKingsTabletView tabletView;
         private int selectedPaint = -1;
@@ -39,8 +36,12 @@ namespace DripKings.MVP
             LocalGarage.EnsureStarterTestCredits();
             DontDestroyOnLoad(gameObject);
             page = Page.Title;
-            raceLoaded = IsRaceScene(SceneManager.GetActiveScene().name);
-            if (SceneManager.GetActiveScene().name == CoastRunScene) activeRaceScene = CoastRunScene;
+            string activeScene = SceneManager.GetActiveScene().name;
+            raceLoaded = IsRaceScene(activeScene);
+            // A build that boots straight onto a course - the coast run player does - records
+            // that course as the choice, so the hub opens on what is already running rather
+            // than on whatever was picked last time.
+            if (raceLoaded) TrackCatalog.SelectScene(activeScene);
             Time.timeScale = 1f;
             SceneManager.sceneLoaded += OnSceneLoaded;
             garagePreview = gameObject.AddComponent<GarageVehiclePreview>();
@@ -49,8 +50,13 @@ namespace DripKings.MVP
             BuildMenuUi();
         }
 
-        private static bool IsRaceScene(string sceneName)
-            => sceneName == RacingScene || sceneName == CoastRunScene;
+        private static bool IsRaceScene(string sceneName) => TrackCatalog.IsTrackScene(sceneName);
+
+        /// <summary>
+        /// The course a race will load. Reads the player's saved choice rather than a field,
+        /// so it survives a quit; see <see cref="TrackCatalog"/>.
+        /// </summary>
+        private static string ActiveRaceScene => TrackCatalog.SelectedScene;
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -61,10 +67,11 @@ namespace DripKings.MVP
             }
 
             raceLoaded = true;
-            activeRaceScene = scene.name;
+            TrackCatalog.SelectScene(scene.name);
 
             // The short test district belongs to the prototype race scene only.
-            if (scene.name == RacingScene && FindFirstObjectByType<RaceDistrictStreets>() == null)
+            if (scene.name == TrackCatalog.StreetTrackScene &&
+                FindFirstObjectByType<RaceDistrictStreets>() == null)
                 new GameObject("DRIP KINGS Test Commercial District")
                     .AddComponent<RaceDistrictStreets>();
             ArcadeCarController car = FindFirstObjectByType<ArcadeCarController>();
@@ -120,18 +127,48 @@ namespace DripKings.MVP
 
         private void OpenRace()
         {
+            if (!EnsureSelectedTrackIsInThisBuild()) return;
+
             page = Page.Race;
             Time.timeScale = 1f;
             // Load only when the wanted course is not already the live scene, so
             // RESUME keeps the car where it is.
-            if (!raceLoaded || SceneManager.GetActiveScene().name != activeRaceScene)
-                SceneManager.LoadScene(activeRaceScene, LoadSceneMode.Single);
+            if (!raceLoaded || SceneManager.GetActiveScene().name != ActiveRaceScene)
+                SceneManager.LoadScene(ActiveRaceScene, LoadSceneMode.Single);
             raceLoaded = true;
+        }
+
+        /// <summary>
+        /// Holds the menu back from loading a course this build does not carry.
+        /// <c>SceneManager.LoadScene</c> throws on a scene missing from the build's scene
+        /// list, and a thrown load leaves the player on a dead menu with no way back, so
+        /// the choice falls back to a course that is present. Nothing trims the scene list
+        /// today, which is exactly why this is cheap to leave in: it costs one lookup and
+        /// turns a hard failure into a playable race.
+        /// </summary>
+        private bool EnsureSelectedTrackIsInThisBuild()
+        {
+            if (TrackCatalog.IsAvailable(TrackCatalog.SelectedIndex)) return true;
+
+            string missing = ActiveRaceScene;
+            int fallback = TrackCatalog.FirstAvailableIndex();
+            if (fallback < 0)
+            {
+                Debug.LogError("No track in this build can be loaded. Wanted '" + missing +
+                    "'. Add the track scenes to the build's scene list.");
+                return false;
+            }
+
+            TrackCatalog.Select(fallback);
+            Debug.LogWarning("Track '" + missing + "' is not in this build; racing '" +
+                ActiveRaceScene + "' instead.");
+            MarkUiDirty();
+            return true;
         }
 
         private void StartNewRace()
         {
-            if (!raceLoaded || SceneManager.GetActiveScene().name != activeRaceScene)
+            if (!raceLoaded || SceneManager.GetActiveScene().name != ActiveRaceScene)
             {
                 OpenRace();
                 return;
@@ -142,20 +179,18 @@ namespace DripKings.MVP
             if (restart != null)
                 restart.Restart();
             else
-                SceneManager.LoadScene(activeRaceScene, LoadSceneMode.Single);
+                SceneManager.LoadScene(ActiveRaceScene, LoadSceneMode.Single);
             OpenRace();
         }
 
-        /// <summary>Panama City Beach coast run: west end to the east end bridge.</summary>
-        private void StartCoastRun()
+        /// <summary>
+        /// Chooses a course and races it. One entry point for every track rather than one
+        /// method per track, so a track added to <see cref="TrackCatalog"/> needs no method
+        /// here and no button wired by hand in the UI file.
+        /// </summary>
+        private void StartTrack(int index)
         {
-            activeRaceScene = CoastRunScene;
-            OpenRace();
-        }
-
-        private void StartStreetTrack()
-        {
-            activeRaceScene = RacingScene;
+            if (!TrackCatalog.Select(index)) return;
             OpenRace();
         }
 

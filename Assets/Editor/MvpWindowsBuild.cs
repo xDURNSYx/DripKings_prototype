@@ -110,7 +110,9 @@ namespace DripKings.EditorTools
         public static void BuildTimestampedPreview() => BuildTo(TimestampedPreview);
 
         // Boots straight onto the Panama City Beach coast run, skipping the menu, so the
-        // track can be driven directly. The menu build reaches only DripKings_MVP_Test.
+        // track can be driven directly. Every plan carries the coast run scene, so the menu
+        // builds reach it too, through the hub's track buttons; this plan only changes which
+        // scene loads first.
         [MenuItem("Drip Kings/MVP/Build Coast Run Preview")]
         public static void BuildCoastRunPreview() => BuildTo(CoastRunPreview);
 

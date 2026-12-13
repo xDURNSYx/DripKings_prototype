@@ -199,28 +199,41 @@ namespace DripKings.MVP
             const float width = 250f;
             const float gap = 26f;
             const float top = 278f;
-            float left = (DesignWidth - (width * 4f + gap * 3f)) * 0.5f;
+            // One button per track, then the garage and the tablet. The row is measured from
+            // the catalogue rather than from a hardcoded four, so adding a track moves the
+            // row back into the centre instead of pushing it off the right edge.
+            int tracks = TrackCatalog.Count;
+            int buttons = tracks + 2;
+            float left = (DesignWidth - (width * buttons + gap * (buttons - 1))) * 0.5f;
             float step = width + gap;
+            int chosen = TrackCatalog.SelectedIndex;
 
-            DripKingsUi.TextButton(pageRoot, "Coast Run", left, top, width, 104f, "COAST RUN",
-                true, 27, StartCoastRun);
-            DripKingsUi.TextButton(pageRoot, "Street Track", left + step, top, width, 104f,
-                "STREET TRACK", false, 27, StartStreetTrack);
-            DripKingsUi.TextButton(pageRoot, "Garage", left + step * 2f, top, width, 104f,
-                "GARAGE", false, 27, OpenGarage);
-            DripKingsUi.TextButton(pageRoot, "Tablet", left + step * 3f, top, width, 104f,
-                "TABLET", false, 27, OpenNewspaper);
-
-            string[] captions =
+            for (int i = 0; i < tracks; i++)
             {
-                "WEST END › EAST BRIDGE", // U+203A: the SDF font has no U+2192 arrow.
-                "4-GATE TEST DISTRICT",
-                "CUSTOMIZE YOUR RIDE",
-                "APPS / SHOPS / CLASSIFIEDS"
-            };
-            for (int i = 0; i < captions.Length; i++)
+                TrackCatalog.Track track = TrackCatalog.TrackAt(i);
+                int index = i;
+                // The chosen track is the primary button, so the hub shows what RESUME and
+                // RESTART will load instead of leaving the choice invisible until a race
+                // starts.
+                DripKingsUi.TextButton(pageRoot, track.DisplayName, left + step * i, top, width,
+                    104f, track.DisplayName, i == chosen, 27, () => StartTrack(index));
+                string caption = TrackCatalog.IsAvailable(i)
+                    ? track.Caption
+                    : "NOT IN THIS BUILD";
                 DripKingsUi.Label(pageRoot, "Caption " + i, left + step * i, top + 114f, width,
-                    40f, captions[i], 14, DripKingsUi.Muted, TextAlignmentOptions.Center);
+                    40f, caption, 14, DripKingsUi.Muted, TextAlignmentOptions.Center);
+            }
+
+            DripKingsUi.TextButton(pageRoot, "Garage", left + step * tracks, top, width, 104f,
+                "GARAGE", false, 27, OpenGarage);
+            DripKingsUi.TextButton(pageRoot, "Tablet", left + step * (tracks + 1f), top, width,
+                104f, "TABLET", false, 27, OpenNewspaper);
+            DripKingsUi.Label(pageRoot, "Caption Garage", left + step * tracks, top + 114f,
+                width, 40f, "CUSTOMIZE YOUR RIDE", 14, DripKingsUi.Muted,
+                TextAlignmentOptions.Center);
+            DripKingsUi.Label(pageRoot, "Caption Tablet", left + step * (tracks + 1f),
+                top + 114f, width, 40f, "APPS / SHOPS / CLASSIFIEDS", 14, DripKingsUi.Muted,
+                TextAlignmentOptions.Center);
 
             DripKingsUi.Label(pageRoot, "Route", 74f, top + 158f, 1132f, 30f,
                 "PANAMA CITY BEACH COAST RUN  ·  FRONT BEACH ROAD FROM THE WEST END TO THE HATHAWAY BRIDGE",
@@ -230,9 +243,11 @@ namespace DripKings.MVP
 
             DripKingsUi.TextButton(pageRoot, "Restart Race", left, 486f, 250f, 58f,
                 "RESTART RACE", false, 18, StartNewRace);
+            // Named from the catalogue rather than a two-way test on the scene, so a third
+            // track reads correctly here instead of being reported as the street track.
             DripKingsUi.Label(pageRoot, "Status", left + step, 492f, 640f, 46f,
-                (activeRaceScene == CoastRunScene ? "COAST RUN IS LIVE." : "STREET TRACK IS LIVE.")
-                + "  RESUME keeps your position. RESTART returns you to the start.",
+                TrackCatalog.Selected.DisplayName
+                + " IS LIVE.  RESUME keeps your position. RESTART returns you to the start.",
                 16, DripKingsUi.Gold);
         }
 
