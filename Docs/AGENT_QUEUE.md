@@ -170,9 +170,23 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       cheap car and no further", and no car has a price yet, so this number is what "cheap
       car" will have to mean. One const to turn. 24 assertions in a new `ALLOWANCE` suite.
       See the log entry.
-- [ ] **First-launch help cue.** One line pointing the way without doing the work:
+- [x] **First-launch help cue.** One line pointing the way without doing the work:
       you need a car to race, try the paper. Repeat the pattern wherever a player
       could stall.
+      Done on 2026-12-13. Built as a rule table, `PlayerCues`, rather than a line typed into
+      a screen, because "repeat the pattern wherever a player could stall" is a row per stall,
+      not a string per page. Three cues — broke, a part owned but not fitted, and a first
+      launch — each a pure read of the save, so a cue is on screen exactly while the state
+      that earns it holds and nothing is ever marked as seen; a seen-once flag would make
+      these tutorial steps, which the spec rules out. The hub, the garage and the tablet each
+      ask what they should be saying. **The spec's example line is not true of this build**:
+      you do not need a car to race, there are no cars to buy, and the paper sells parts. That
+      line is written for the car items further down this queue, so the car cue is the row to
+      add when they land and was deliberately not written now. **A real dead end was found and
+      fixed on the way**: the garage told a player with too few credits to use DEV REFILL,
+      which is compiled out of a release player, so the beta's own build pointed a stalled
+      player at a button that is not there. 66 assertions in a new `CUES` suite, one of which
+      fails on any cue naming a development-only route again. See the log entry.
 - [ ] **Fitment field on parts.** Add the field to the catalogue with every value
       reading "fits anything". No behaviour change. Cheap now, expensive later.
 - [ ] **Free credits button for testers.** Beta only, with on-screen text saying

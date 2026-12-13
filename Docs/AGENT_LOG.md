@@ -3,6 +3,92 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-13 12:36 — cheap win 3: first-launch help cue
+
+Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in about 100 seconds, 12 suites, return code 0, 632
+  assertions. Nothing pre-existing to reveal.
+- **Built as a rule table, not as a line typed into a screen.** The item asks for a
+  first-launch cue and then for the pattern repeated wherever a player could stall, and that
+  second half is the design: a stall is a row, not a string in whichever page noticed the
+  problem. `PlayerCues` holds the rules; the hub, the garage and the tablet each ask what
+  they should be saying. Three cues, most blocking first because a screen shows one line:
+  **broke** (credits under the cheapest thing any shop will sell right now), **a part owned
+  but never fitted**, and **a first launch** (nothing bought, and a balance no higher than the
+  opening allowance). The order is the whole of the priority rule, so there is no severity
+  field to keep in step with it.
+- Every cue is a pure read of the save and **nothing is marked as seen**. A cue is on screen
+  exactly while the state that earns it holds, and it returns if the player strands
+  themselves again. A seen-once flag would make these tutorial steps, which is the one thing
+  the spec rules out. Reads go through `ClassifiedsMarket` rather than `LocalGarage`, so the
+  cues follow `ISimulationStore`: the game reads the player's save, and the suite asks what a
+  given save would be told without the player's save being in the blast radius at all.
+- **The spec's own example line is not true of this build.** It reads *you need a car to race,
+  try looking in the paper*, and none of it holds yet: racing needs no car, no car is for
+  sale, and the paper sells parts. Writing it would have sent a beta tester hunting for a shop
+  that does not exist. It is written for the car items further down the queue, so the car cue
+  is the row to add when they land — and no dead row was added now to hold its place.
+- **A real dead end was found and fixed on the way.** The garage told a player with too few
+  credits to *Use DEV REFILL in Tablet*. That button is compiled out unless `UNITY_EDITOR` or
+  `DEVELOPMENT_BUILD`, so in the release player the 2026-12-12 run gave this project a build
+  path for, the single hint in the whole game pointed a stalled player at a button that is not
+  there. It is the argument for the table in one line: a hint written into the screen that
+  noticed the stall is a hint nobody ever checks again.
+- Where the lines sit. The hub cue **takes the subheading's place** — "Where do you want to
+  go?" is decoration and a cue is information, so the useful line lands where the eye already
+  is, and reusing the rect means a screen with a cue cannot collide with one without. The
+  garage keeps its existing hint rect. The tablet's cue sits in the 30-pixel strip between the
+  second row of tiles and the footer rule, deliberately **not** in the notice line, which
+  carries the scope statement and the screen's own purchase feedback.
+- New `PlayerCueSmokeTests`, marker `CUES`, **66 assertions**: the shape of every line (one
+  line, inside the rect, a finished sentence), that no cue names a development-only route
+  again, that every screen has a rule which can reach it and no cue leaks onto a screen it is
+  not registered for, which cue wins when several apply, that a cue goes when its cause does,
+  and that asking for a cue writes no key and flushes nothing — checked against `MemoryStore`'s
+  own key and flush counters rather than asserted in a comment. Registered in
+  `TabletSmokeTests.Suites`, so the gate requires it without `agent-verify.ps1` being edited.
+- The suite runs inside `SimulationStore.Isolate` throughout, so unlike the suites that
+  snapshot and restore the player's keys **it cannot touch the save even if it throws
+  partway**. Two assertions at the end confirm the owner's balance is byte for byte where it
+  was.
+- Gate after the change: PASS in about 156 seconds, **13 suites, 698 assertions**.
+  `DRIP_KINGS_CUES_PASS` 66, new. The other twelve identical line for line: CLOCK 13,
+  CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 39, ALLOWANCE 24, MVP_SMOKE 25,
+  TABLET 14, STORE 53, TRACK 45, BUILD_FLAVOUR 92.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `89b26ad`.
+
+**For the owner, three judgement calls and one thing the cue cannot fix.**
+
+**The hub's subheading is gone whenever a cue is live.** A stalled player reads the cue where
+"Where do you want to go?" used to be, in gold rather than grey. The alternative was a fourth
+line on a page that already carries a heading, a subheading, two caption rows and a route
+line, and 464 to 494 pixels is where the restart row lives once a race is loaded. Say so if
+you would rather the subheading always stood and the cue took its own strip.
+
+**A returning player can be told they are new.** The first-launch cue fires on "owns nothing
+and holds no more than the opening allowance", not on a launch counter, so a player who owns
+nothing and happens to be sitting on exactly 150 credits again reads the new-player line a
+second time. That is the deliberate cost of there being no flag: the cue is a function of the
+save, which is what makes it impossible to spend, impossible to go stale and testable in batch
+mode. A flag would fix the edge and bring back everything a flag brings.
+
+**The cue layer now owns a figure two classes spell.** `LocalGarage.PaintCost` and
+`ClassifiedsMarket.CustomPaintPrice` are both 25 and always have been; the garage's button
+charges the first and the cue beneath it reasons from the second. A `CUES` assertion fails if
+they ever drift, which is cheaper than merging them in a run that was not about paint.
+
+**The cue tells the truth about a dead end rather than opening one.** A player at nought
+credits is now told plainly that a race finish pays — and that is the whole of the route up,
+which is the beta one doc's open question from the last run, not an answer to it. If a tester
+spends the 150 and cannot drive well enough to finish, the nudge points at the only door and
+the door is hard. The three options the doc lists — a guaranteed-winnable starter race, scrap
+value for selling a car back, or a low-stakes race tier — are still yours to pick, and nothing
+in the queue above the car items answers it.
+
 ## 2026-12-13 06:36 — cheap win 2: starting allowance on a fresh save
 
 Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
