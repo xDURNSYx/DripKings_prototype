@@ -35,8 +35,12 @@ Scope rule: in-game credits only. No token, no convertibility, no real-world val
 
 1. Never work on `main`. Work on `feature/npc-demand`.
 2. Verify with `Tools/agent-verify.ps1` before committing. Commit only on a PASS.
-3. If verification fails and two fix attempts do not clear it, `git checkout -- .`
-   to discard that run's changes, log the failure with the compiler errors, stop.
+3. If verification fails and two fix attempts do not clear it, discard **only the files
+   that run itself touched** - `git checkout -- <those paths>` and delete the new files it
+   added - then log the failure with the compiler errors and stop. Never `git checkout -- .`
+   or any other whole-tree discard: the owner works in chat sessions while scheduled runs
+   fire, so the tree routinely holds uncommitted work a run did not create and must not
+   delete. A run knows its own paths; it does not know whose the others are.
 4. If `agent-verify.ps1` reports `SKIP_EDITOR_OPEN`, write that to the log and stop.
    Never fight the Editor for the project lock.
 5. Append to `AGENT_LOG.md` on every run, including skips and failures. A run that
