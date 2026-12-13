@@ -67,20 +67,25 @@ Verdict: PASS. Commit `1801fbd`.
 
 **For the owner, two things worth your eye.**
 
-**Someone or something else wrote to this project while this run was working.** Four files
-appeared under `Assets/Scripts/Vehicle/Paint/` (`CarPaintApplier.cs`, `CarPaintLibrary.cs`,
-`PaintJob.cs`) and `Assets/_DripKings/Vehicles/Paint/ChameleonPaint.shader`, all stamped
-00:42:04 — after the baseline gate finished and before the second one started. This run did
-not create them, no new commit exists from anyone, and Unity was shut, so it was not the
-Editor. They are left untracked and uncommitted: they are not mine to commit. They are
-independent of this item (`DripKings.Vehicles.Paint`, no reference to anything here) and
-they compile, since the second gate run compiled them too and reported no `error CS`. The
-risk is the next run, not this one: **queue rule 3 says a failed run ends in
-`git checkout -- .`, which discards everything uncommitted in the tree — including work a
-concurrent session has not committed yet.** If you have another agent or session working
-this project on a schedule, the two will eventually overlap on a failing run and one will
-throw the other's work away. Worth either committing that paint work or taking the two
-schedules off each other.
+**The four files that appeared mid-run were the owner's own parallel session, not an
+unknown writer.** Corrected by the owner the same night: they had added a car asset in a
+chat session, which offered to add the `ChameleonPaint` shader with it. That accounts for
+`CarPaintApplier.cs`, `CarPaintLibrary.cs`, `PaintJob.cs` and `ChameleonPaint.shader`
+appearing under `Assets/Scripts/Vehicle/Paint/` and `Assets/_DripKings/Vehicles/Paint/` at
+00:42:04, between this run's two gate runs, with no commit behind them and the Editor shut.
+They are still untracked and were left alone; they are independent of this item
+(`DripKings.Vehicles.Paint`, no reference to anything here) and they compile, since the
+second gate run compiled them and reported no `error CS`.
+
+**The risk this entry reported stands, and the known cause makes it worse rather than
+better.** Queue rule 3 ends a failed run with `git checkout -- .`, which discards every
+uncommitted change in the tree, not only the run's own. If the owner working in a chat
+session alongside a scheduled run is the normal way this project is worked - and it now
+appears to be - then a scheduled run that fails while that work is in progress will delete
+it, and the first anyone will know is that a shader is gone. The fix is to narrow the
+discard to the paths the run itself touched (`git checkout -- <those paths>`, or a stash of
+the run's own files) rather than the whole tree. A run cannot change its own rules, so this
+needs the owner: the rule lives in `AGENT_QUEUE.md` and in the scheduled task's prompt.
 
 **Two deliberate changes in behaviour, both small, both reversible.** The default course is
 now the coast run, where the old field defaulted to the street track; it is only observable
