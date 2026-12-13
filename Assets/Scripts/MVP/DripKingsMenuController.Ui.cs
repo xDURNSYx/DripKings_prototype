@@ -193,8 +193,14 @@ namespace DripKings.MVP
         {
             DripKingsUi.Label(pageRoot, "Heading", 74f, 173f, 1130f, 48f, "CHOOSE YOUR LANE",
                 36, DripKingsUi.Cream, TextAlignmentOptions.Center, FontStyles.Bold);
+            // The nudge takes the subheading's place rather than a rect of its own. The
+            // subheading is decoration and the cue is information, so a stalled player gets
+            // the useful line in the spot their eye is already on, and a screen that has a
+            // cue cannot collide with one that does not. See PlayerCues.
+            PlayerCues.Cue cue = PlayerCues.For(PlayerCues.Place.Hub);
             DripKingsUi.Label(pageRoot, "Subheading", 90f, 221f, 1100f, 32f,
-                "Where do you want to go?", 19, DripKingsUi.Muted, TextAlignmentOptions.Center);
+                cue != null ? cue.Text : "Where do you want to go?", 19,
+                cue != null ? DripKingsUi.Gold : DripKingsUi.Muted, TextAlignmentOptions.Center);
 
             const float width = 250f;
             const float gap = 26f;
@@ -304,9 +310,16 @@ namespace DripKings.MVP
                 DripKingsUi.TextButton(pageRoot, "Buy Paint", 744f, 489f, 327f, 48f,
                     "BUY PAINT  - " + LocalGarage.PaintCost + " CR", true, 20, BuyPaintClicked);
 
-            if (credits < LocalGarage.PaintCost)
-                DripKingsUi.Label(pageRoot, "Hint", 744f, 545f, 340f, 24f,
-                    "Need credits? Use DEV REFILL in Tablet.", 14, DripKingsUi.Gold);
+            // This line used to read "Need credits? Use DEV REFILL in Tablet." - a dead end
+            // in the release player the beta ships, because that button is compiled out
+            // unless UNITY_EDITOR or DEVELOPMENT_BUILD. The cue comes from PlayerCues now,
+            // which is the point of having the rules in one place: the line a stalled player
+            // reads here is the same one the hub gives them, and it names something that is
+            // actually in the build.
+            PlayerCues.Cue cue = PlayerCues.For(PlayerCues.Place.Garage);
+            if (cue != null)
+                DripKingsUi.Label(pageRoot, "Hint", 744f, 545f, 340f, 36f, cue.Text, 14,
+                    DripKingsUi.Gold);
 
             DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO MENU",
                 false, 20, OpenHub);

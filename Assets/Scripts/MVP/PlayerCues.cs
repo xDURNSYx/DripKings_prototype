@@ -1,0 +1,186 @@
+using System;
+
+namespace DripKings.MVP
+{
+    /// <summary>
+    /// The one-line nudges shown to a player who has nothing obvious to do next.
+    ///
+    /// The beta one spec asks for nudges rather than a tutorial: on first launch, a line
+    /// that points the way without doing the work, and the same pattern wherever a player
+    /// can get stranded - a line saying where to look, never which one to pick. So this is
+    /// a table of rules rather than a string typed into a screen. Adding a cue for a newly
+    /// discovered stall is a row here, and a screen asks what, if anything, it should be
+    /// saying; the alternative, a hint written straight into whichever page noticed the
+    /// problem, is how the garage ended up telling a stalled player to press a button that
+    /// only exists in a development build.
+    ///
+    /// Every cue is a pure read of the save. Nothing is written, nothing is marked as seen
+    /// and no cue is ever spent: a cue is on screen exactly while the state that earns it
+    /// holds, and it comes back if the player strands themselves again. A seen-once flag
+    /// would turn these into tutorial steps, which is the one thing the spec rules out.
+    ///
+    /// Reads go through <see cref="ClassifiedsMarket"/> rather than
+    /// <see cref="LocalGarage"/>, so the cues follow <see cref="ISimulationStore"/>: the
+    /// game reads the player's own save, and a test can ask what a given save would be
+    /// told without touching the player's. Outside an isolation both classes read the same
+    /// balance key, so the garage screen and the hub cannot disagree about who is broke.
+    ///
+    /// In-game credits only. No token, no convertibility, no real-world value.
+    /// </summary>
+    public static class PlayerCues
+    {
+        /// <summary>
+        /// Where a cue can appear. A screen asks for its own rather than being handed one,
+        /// so a cue that only makes sense on one page cannot leak onto another.
+        /// </summary>
+        public enum Place
+        {
+            /// <summary>The lane-choosing hub, which is where a lost player lands.</summary>
+            Hub,
+
+            /// <summary>The garage, whose only purchase is paint.</summary>
+            Garage,
+
+            /// <summary>The tablet's app launcher: the paper, and every shop in the game.</summary>
+            Tablet
+        }
+
+        /// <summary>One nudge: when it applies, what it says, and where it is allowed to say it.</summary>
+        public sealed class Cue
+        {
+            private readonly Func<bool> applies;
+            private readonly Place[] places;
+
+            internal Cue(string id, string text, Func<bool> applies, params Place[] places)
+            {
+                Id = id;
+                Text = text;
+                this.applies = applies;
+                this.places = places;
+            }
+
+            /// <summary>Stable name for this cue. Not shown to the player; a test names it.</summary>
+            public string Id { get; }
+
+            /// <summary>The line itself. One sentence of where to look, never of what to pick.</summary>
+            public string Text { get; }
+
+            /// <summary>Whether the save in force earns this cue right now.</summary>
+            public bool Applies => applies != null && applies();
+
+            /// <summary>Whether this cue is allowed on that screen.</summary>
+            public bool ShowsOn(Place place)
+            {
+                if (places == null) return false;
+                for (int i = 0; i < places.Length; i++)
+                    if (places[i] == place) return true;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The cues, most blocking first, because <see cref="For"/> shows one line and a
+        /// player who cannot afford anything is not helped by being told where fitting is
+        /// done. Order is the whole of the priority rule; there is no severity field to keep
+        /// in step with it.
+        /// </summary>
+        private static readonly Cue[] cues =
+        {
+            new Cue("broke",
+                "Nothing in the shops is within reach yet. A race finish pays.",
+                () => ClassifiedsMarket.Credits < CheapestListing,
+                Place.Hub, Place.Garage, Place.Tablet),
+
+            new Cue("unfitted-part",
+                "A part you own is not fitted. DEP BOYS in the TABLET fits parts.",
+                () => HasUnfittedPart,
+                Place.Hub, Place.Tablet),
+
+            new Cue("first-steps",
+                "New here? The TABLET is the paper: parts, shops and work. A race finish pays.",
+                () => OwnsNothing &&
+                      ClassifiedsMarket.Credits <= LocalGarage.StartingAllowance,
+                Place.Hub, Place.Tablet)
+        };
+
+        /// <summary>How many cues exist. For a test that walks the table.</summary>
+        public static int Count => cues.Length;
+
+        /// <summary>The cue at that position, or null when out of range.</summary>
+        public static Cue At(int index) =>
+            index >= 0 && index < cues.Length ? cues[index] : null;
+
+        /// <summary>
+        /// What this screen should be saying, or null when the player has something to get
+        /// on with. Null rather than an empty line so a screen draws no rect at all instead
+        /// of reserving space for a cue that is not there.
+        /// </summary>
+        public static Cue For(Place place)
+        {
+            for (int i = 0; i < cues.Length; i++)
+                if (cues[i].ShowsOn(place) && cues[i].Applies) return cues[i];
+            return null;
+        }
+
+        /// <summary>The line for that screen, or null. Convenience over <see cref="For"/>.</summary>
+        public static string TextFor(Place place)
+        {
+            Cue cue = For(place);
+            return cue?.Text;
+        }
+
+        /// <summary>
+        /// The cheapest thing any shop will sell at the moment: a paint job, or the
+        /// cheapest catalogue part at whatever price this player pays for it. Owning the
+        /// mechanic shop discounts parts, so this figure moves with the save rather than
+        /// being a constant, which is the point of computing it instead of spelling it.
+        /// </summary>
+        public static int CheapestListing
+        {
+            get
+            {
+                int cheapest = ClassifiedsMarket.CustomPaintPrice;
+                for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+                {
+                    int price = ClassifiedsMarket.PartPrice(i);
+                    if (price > 0 && price < cheapest) cheapest = price;
+                }
+                return cheapest;
+            }
+        }
+
+        /// <summary>
+        /// Whether the player has bought a part and never paid to have it fitted. A quiet
+        /// stall: the part is in the save, nothing on the car changed, and the labour charge
+        /// is a second step nothing announces.
+        /// </summary>
+        public static bool HasUnfittedPart
+        {
+            get
+            {
+                for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+                    if (ClassifiedsMarket.OwnsPart(i) && !ClassifiedsMarket.InstalledPart(i))
+                        return true;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether this save has bought nothing at all. Paired with a balance no higher than
+        /// the opening allowance, that is a player who has not worked out where anything is
+        /// yet - which is what the first-launch cue is for. Deliberately not a flag written
+        /// on first launch: a player who finds the race button has stopped being new whether
+        /// or not a key says so, and one who comes back to a save they left alone has not.
+        /// </summary>
+        public static bool OwnsNothing
+        {
+            get
+            {
+                if (ClassifiedsMarket.OwnsShop) return false;
+                for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+                    if (ClassifiedsMarket.OwnsPart(i)) return false;
+                return true;
+            }
+        }
+    }
+}

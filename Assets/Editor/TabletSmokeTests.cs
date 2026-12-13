@@ -32,6 +32,7 @@ namespace DripKings.EditorTools
             ("TUNING",      DemandTuningSmokeTests.Run),
             ("CLASSIFIEDS", ClassifiedsSmokeTests.Run),
             ("ALLOWANCE",   StartingAllowanceSmokeTests.Run),
+            ("CUES",        PlayerCueSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),
             ("TRACK",       TrackSelectionSmokeTests.Run),
             ("BUILD_FLAVOUR", BuildFlavourSmokeTests.Run),

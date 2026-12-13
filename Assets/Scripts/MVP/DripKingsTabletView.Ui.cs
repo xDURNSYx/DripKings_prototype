@@ -83,6 +83,16 @@ namespace DripKings.MVP
             DripKingsUi.Label(root, "More Apps Note", 840f, 503f, 290f, 23f,
                 "Clubs · GPS · Racing events", 14, DripKingsUi.Muted,
                 TextAlignmentOptions.Center);
+
+            // The nudge sits in the strip between the second row of tiles and the footer
+            // rule, not in the notice line below it: the notice carries the scope statement
+            // and this screen's own feedback, and a cue that overwrote either would be
+            // trading one piece of information for another. See PlayerCues.
+            PlayerCues.Cue cue = PlayerCues.For(PlayerCues.Place.Tablet);
+            if (cue != null)
+                DripKingsUi.Label(root, "Home Cue", 155f, 545f, 1000f, 24f, cue.Text, 15,
+                    DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
+                    false);
         }
 
         private void AppTile(RectTransform root, float x, float y, App app, string title,
