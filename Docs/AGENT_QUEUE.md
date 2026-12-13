@@ -135,10 +135,23 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
 
 ## Cheap wins first
 
-- [ ] **Track selection in the menu.** RACE currently hardcodes
+- [x] **Track selection in the menu.** RACE currently hardcodes
       `DripKings_MVP_Test`. Let the player choose between it and the coast run.
       Roughly twenty lines in `DripKingsMenuController`; makes PanamaCityBeach
       reachable without a bespoke build.
+      Done on 2026-12-13. **The premise was stale**: the hub already carried COAST RUN and
+      STREET TRACK buttons and every build plan already included the coast run scene, so
+      PanamaCityBeach was reachable before this run started. What was missing was what the
+      choice was made of — a private field on a `MonoBehaviour`, lost on quit and
+      unreachable by the batch gate, so a player's pick was forgotten at every launch and
+      nothing had ever covered it. The choice now lives in `TrackCatalog`: one entry per
+      track, persisted under `DripKings.MVP.Track`, refusing an unknown track and reading a
+      corrupt save as the default. The hub lays its row out from the catalogue and marks
+      the chosen track, so a third track is one entry rather than edits in two files. 45
+      assertions in a new `TRACK` suite, one of which fails if a track the hub offers is
+      not an enabled scene in the build. Two judgement calls: the default is now the coast
+      run where the field defaulted to the street track, and `OpenRace` falls back to a
+      loadable track rather than throwing. See the log entry.
 - [ ] **Starting allowance on a fresh save.** A small opening balance, deliberately
       thin. Nothing fantastic.
 - [ ] **First-launch help cue.** One line pointing the way without doing the work:

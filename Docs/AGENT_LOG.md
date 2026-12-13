@@ -3,6 +3,93 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-13 00:36 — cheap win 1: track selection in the menu
+
+Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in about 100 seconds, 10 suites, return code 0, 522
+  assertions. Nothing pre-existing to reveal.
+- **The item's premise was stale, and most of what it asked for was already there.** It
+  says RACE hardcodes `DripKings_MVP_Test` and that the coast run needs a bespoke build.
+  Neither is true any more: `BuildHubPage` has carried COAST RUN and STREET TRACK buttons
+  with their own entry points for some time, and `MvpWindowsBuild.BuildTo` appends
+  `Assets/Scenes/PanamaCityBeach.unity` to **every** plan's scene list, not just the two
+  coast run plans, so PanamaCityBeach has been reachable from the hub of any build. The
+  stale comment in `MvpWindowsBuild` that said otherwise is corrected in this commit.
+- **What was actually missing is what the choice was made of.** `activeRaceScene` was a
+  private string field on a `MonoBehaviour`. Two consequences, and they are the item:
+  a player who picked the coast run was put back on the street track by the next launch,
+  because a field does not survive a quit; and the batch gate cannot reach a private field
+  on a component it never instantiates, so the menu's track buttons were the only
+  player-facing behaviour in this project with no assertion behind them. Six runs of a
+  green gate said nothing about them either way.
+- `TrackCatalog` now holds one entry per course — scene name, button caption, the line
+  under the button — and the chosen one, persisted under `DripKings.MVP.Track` in the
+  player's own save. Deliberately `PlayerPrefs` and not `ISimulationStore`: that seam
+  exists so a demand sweep does not touch the player's save, and the chosen course **is**
+  the player's save.
+- Follows the market's refusal style rather than clamping. `Select` refuses an index
+  outside the catalogue and writes nothing, because a caller asking for a course that does
+  not exist has a bug and quietly racing a different one hides it. Reading is the opposite
+  and forgiving: an out-of-range or negative saved index reads as the default, so a
+  hand-edited or stale save cannot throw on the way into a race.
+- The hub lays its button row out from `TrackCatalog.Count + 2` rather than a hardcoded
+  four, labels each button from its entry, and makes **the chosen course the primary
+  button**, so the selection is visible in the menu instead of invisible until a race
+  starts. A third course is one entry here, not edits in two files with four literals to
+  keep in step.
+- **The unexpected one, fixed on the way past.** The menu offered a course without
+  checking this build carries it. `SceneManager.LoadScene` throws on a scene missing from
+  the build's scene list, and a thrown load leaves the player sitting on a dead menu with
+  no way back. `OpenRace` now falls back to a course that is present and logs a warning,
+  and the hub prints `NOT IN THIS BUILD` under a course it cannot load. Nothing trims the
+  scene list today — but this project trimmed it once already, in the 2026-12-11 session,
+  and that is the day the shipped menu would have started throwing.
+- New `TrackSelectionSmokeTests`, marker `TRACK`, 45 assertions: the catalogue's shape and
+  unique scenes, the default, persistence of every course, the refusals, a corrupt saved
+  index, forgetting the choice, and that choosing a course moves no credits, no stock and
+  no days. Registered in `TabletSmokeTests.Suites`, which is the roster the gate reads, so
+  it is required from this commit without `agent-verify.ps1` being edited — the seam added
+  on 2026-12-11 doing its job.
+- One assertion is not about the catalogue at all: it reads `EditorBuildSettings` and
+  fails if the hub offers a course whose scene is not an enabled entry in the build. That
+  is the condition the item's own last line is about, and it is the one thing here a
+  person can break from the Unity UI without touching code.
+- Gate after the change: PASS in about 100 seconds, **11 suites, 608 assertions**.
+  `DRIP_KINGS_TRACK_PASS` 45, new. The other ten identical line for line: CLOCK 13,
+  CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 39, MVP_SMOKE 25, TABLET
+  14, STORE 53, BUILD_FLAVOUR 92.
+- Nothing in the simulation or the economy was touched. In-game credits only; no token, no
+  convertibility, no real-world value.
+
+Verdict: PASS. Commit `1801fbd`.
+
+**For the owner, two things worth your eye.**
+
+**Someone or something else wrote to this project while this run was working.** Four files
+appeared under `Assets/Scripts/Vehicle/Paint/` (`CarPaintApplier.cs`, `CarPaintLibrary.cs`,
+`PaintJob.cs`) and `Assets/_DripKings/Vehicles/Paint/ChameleonPaint.shader`, all stamped
+00:42:04 — after the baseline gate finished and before the second one started. This run did
+not create them, no new commit exists from anyone, and Unity was shut, so it was not the
+Editor. They are left untracked and uncommitted: they are not mine to commit. They are
+independent of this item (`DripKings.Vehicles.Paint`, no reference to anything here) and
+they compile, since the second gate run compiled them too and reported no `error CS`. The
+risk is the next run, not this one: **queue rule 3 says a failed run ends in
+`git checkout -- .`, which discards everything uncommitted in the tree — including work a
+concurrent session has not committed yet.** If you have another agent or session working
+this project on a schedule, the two will eventually overlap on a failing run and one will
+throw the other's work away. Worth either committing that paint work or taking the two
+schedules off each other.
+
+**Two deliberate changes in behaviour, both small, both reversible.** The default course is
+now the coast run, where the old field defaulted to the street track; it is only observable
+before any course has ever been picked, since the hub has no generic RACE button and every
+path into a race goes through a button that sets the choice. And the hub's live-course line
+is now named from the catalogue rather than a two-way test on the scene name, which had
+reported any course that was not the coast run as the street track. Say the word if you
+would rather the street track stayed the default.
+
 ## 2026-12-12 18:36 — housekeeping item 1: prune builds on the way out of a build
 
 Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
