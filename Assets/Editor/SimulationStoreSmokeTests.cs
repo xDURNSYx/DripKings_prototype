@@ -265,7 +265,10 @@ namespace DripKings.EditorTools
             {
                 Assert(SimulationClock.Day == SimulationClock.FirstDay,
                     "the clock reads an isolated store's day, not the player's", ref assertions);
-                Assert(ClassifiedsMarket.Credits == LocalGarage.StarterTestCredits,
+                // Nought, not the old 1000: an isolated store holds no balance until something
+                // puts one there, and the starting allowance is granted to the player's save
+                // rather than defaulted into every reader of the key.
+                Assert(ClassifiedsMarket.Credits == 0,
                     "the market reads an isolated store's balance, not the player's",
                     ref assertions);
                 Assert(CustomerFlow.TrafficPerDay == CustomerFlow.DefaultTrafficPerDay &&
@@ -286,7 +289,7 @@ namespace DripKings.EditorTools
                 ClassifiedsMarket.Receive(50);
                 CustomerFlow.SetTrafficPerDay(3);
                 Assert(SimulationClock.Day == SimulationClock.FirstDay + 4 &&
-                       ClassifiedsMarket.Credits == LocalGarage.StarterTestCredits + 50 &&
+                       ClassifiedsMarket.Credits == 50 &&
                        CustomerFlow.TrafficPerDay == 3,
                     "writes inside an isolation are read back inside it", ref assertions);
             }

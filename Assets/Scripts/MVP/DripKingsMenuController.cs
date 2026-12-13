@@ -31,9 +31,12 @@ namespace DripKings.MVP
             }
 
             instance = this;
-            // The operator needs enough saved offline credits to test all tablet apps.
-            // One-time grant does not recur after purchases or affect existing ownership.
-            LocalGarage.EnsureStarterTestCredits();
+            // A brand-new save opens with a thin allowance, once, and an existing save is left
+            // exactly as it is - including one sitting at nought, which is a player who spent
+            // their money rather than a new player. The automatic 1000-credit testing grant
+            // that used to fire here is gone; testing money is now an explicit click in the
+            // Editor. See LocalGarage.EnsureStartingAllowance.
+            LocalGarage.EnsureStartingAllowance();
             DontDestroyOnLoad(gameObject);
             page = Page.Title;
             string activeScene = SceneManager.GetActiveScene().name;

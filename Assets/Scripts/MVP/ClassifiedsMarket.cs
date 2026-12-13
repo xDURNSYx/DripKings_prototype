@@ -73,9 +73,16 @@ namespace DripKings.MVP
         /// player's real balance. Same key and same fallback as the garage's read, so the game
         /// is unchanged. While a run is isolated the two deliberately disagree — the market
         /// reports the run's balance and the garage the player's, which is what isolation is.
+        ///
+        /// A store with no balance in it reads as nought. This defaulted to
+        /// <see cref="LocalGarage.StarterTestCredits"/> until the starting allowance landed,
+        /// which had two consequences worth naming: a player's save reported 1000 credits that
+        /// were not in it until something happened to write the key, and every isolated
+        /// simulation run — which starts on an empty store by definition — opened the shop
+        /// with 1000 credits nobody granted. A default is not a grant; the opening balance is
+        /// granted once, explicitly, by <see cref="LocalGarage.EnsureStartingAllowance"/>.
         /// </summary>
-        public static int Credits =>
-            Mathf.Max(0, Store.GetInt(CreditsKey, LocalGarage.StarterTestCredits));
+        public static int Credits => Mathf.Max(0, Store.GetInt(CreditsKey, 0));
         public static bool OwnsShop => Store.GetInt(ShopKey, 0) == 1;
         public static bool MechanicApplicationSent => Store.GetInt(AppliedKey, 0) == 1;
         public static bool OwnsPart(int index) =>
