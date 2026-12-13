@@ -3,6 +3,75 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-13 06:36 — cheap win 2: starting allowance on a fresh save
+
+Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in about 90 seconds, 11 suites, return code 0, 608
+  assertions. Nothing pre-existing to reveal.
+- **There was already an opening balance, and it was 1000 credits — but it was not a grant.**
+  It was the default value handed back by three separate reads of the balance key:
+  `LocalGarage.SavedCredits`, the garage's `Awake`, and `ClassifiedsMarket.Credits`. A
+  default is not a grant, and the difference showed in three places. The game reported 1000
+  credits that were nowhere in the save until something happened to write the key. Clearing
+  the key brought the 1000 straight back. And **every isolated simulation run opened the shop
+  with 1000 credits no verb had paid in** — a run starts on an empty store by definition, so
+  the default was the run's opening balance too, and a `STORE` assertion pinned it there.
+- `LocalGarage.StartingAllowance` is 150, granted once, written into the save, under its own
+  versioned key `DripKings.MVP.StartingAllowanceV1`. The three reads now default to nought.
+- A fresh save is one with no balance key and no trace of the old testing grant. **A save
+  sitting at nought is a player who spent their money, not a new player**, and topping that
+  up would make the allowance an income rather than an opening balance — being broke is a
+  state this design wants to be real. Either outcome is recorded, so the question is asked
+  once per save and an existing save is left exactly as it is.
+- **The automatic 1000-credit testing grant no longer fires at launch.** `EnsureStarterTestCredits`
+  ran from the menu's `Awake` on every start, and its own comment said it had to become a real
+  onboarding grant; this is it. The testing money has not gone — `AddDeveloperTestCredits`
+  still hands over 1000 in the Editor and development builds, on a deliberate click, and the
+  tester top-up is its own queue item. Keeping the automatic grant for development builds was
+  the obvious alternative and was rejected: the owner plays in the Editor, so that would have
+  hidden the thin opening from the one person who needs to feel it.
+- Removed the serialized `startingCredits` field on `LocalGarage` on the way past. It could
+  only ever raise the `Awake` balance to 1000 and never wrote a credit to the save, so it read
+  as a starting balance while granting nothing. Any scene holding a value for it drops it.
+- New `StartingAllowanceSmokeTests`, marker `ALLOWANCE`, 24 assertions: the figure's bounds,
+  the grant, the four refusals (twice, spent out, an existing balance, an old testing grant),
+  that the allowance is written rather than defaulted, that an isolated run opens on nought
+  while the player's save holds the allowance, and that the opening balance is refused at the
+  mechanic shop and charged nothing for the refusal. Registered in `TabletSmokeTests.Suites`,
+  so the gate requires it without `agent-verify.ps1` being edited.
+- Two `STORE` assertions were pinned to the old 1000 default and now read nought. They are the
+  only assertions in the project that encoded it, which is itself worth noting: the phantom
+  balance had been load-bearing nowhere except in the test that described it.
+- Gate after the change: PASS in about 90 seconds, **12 suites, 632 assertions**.
+  `DRIP_KINGS_ALLOWANCE_PASS` 24, new. The other eleven identical line for line: CLOCK 13,
+  CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 39, MVP_SMOKE 25, TABLET 14,
+  STORE 53, TRACK 45, BUILD_FLAVOUR 92.
+- No sweep numbers move: payback is computed from the rows' cumulative margin, not from the
+  market's balance, and `ShopDemand` only ever pays in. The shop now starts a run at nought
+  instead of 1000, which is what it should always have been.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `0fe5e8f`.
+
+**For the owner, one number and one consequence.**
+
+**150 is a judgement call that neither doc makes.** The beta one doc asks for "enough to get
+into a cheap car and no further" and no car has a price in the project yet, so this figure is
+what "cheap car" will have to mean when cars go on sale — price the cheapest beater at or just
+under it. For scale: a race finish pays 50, a paint job 25, the cheapest catalogue part 60
+plus 20 labour, the mechanic shop 500. It is one `const` in `LocalGarage`, and the suite's
+bounds assertions will tell you if a future figure stops being thin.
+
+**The beta one doc's own open question is now live rather than hypothetical.** It says a player
+must never be stuck with no route forward, and asks for a decision between a guaranteed-winnable
+starter race, a scrap value for selling a car back, or a low-stakes race tier. Until this run
+the question was masked: a fresh save read 1000 credits, which is ten race wins of slack. It now
+reads 150, and the only income in the project is the 50 a race finish pays, which needs a car.
+A tester who spends the allowance on the wrong thing before cars exist has no way up. Nothing in
+the queue above the car items answers it, so this is yours to pick.
+
 ## 2026-12-13 00:36 — cheap win 1: track selection in the menu
 
 Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else.

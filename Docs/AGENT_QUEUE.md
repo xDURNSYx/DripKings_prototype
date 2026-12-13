@@ -156,8 +156,20 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       not an enabled scene in the build. Two judgement calls: the default is now the coast
       run where the field defaulted to the street track, and `OpenRace` falls back to a
       loadable track rather than throwing. See the log entry.
-- [ ] **Starting allowance on a fresh save.** A small opening balance, deliberately
+- [x] **Starting allowance on a fresh save.** A small opening balance, deliberately
       thin. Nothing fantastic.
+      Done on 2026-12-13. **There was already an opening balance, and it was 1000 credits** —
+      not as a grant but as the default value of three separate reads of the balance key, so
+      the game showed money that was nowhere in the save, a cleared key sprang back to 1000,
+      and every isolated simulation run opened the shop with 1000 credits no verb had paid in.
+      A default is not a grant. A fresh save is now granted `LocalGarage.StartingAllowance`
+      (150) once, written into the save under its own versioned key; the three reads default
+      to nought; and the automatic 1000-credit testing grant no longer fires at launch —
+      `AddDeveloperTestCredits` still hands it over on a deliberate click in the Editor.
+      **150 is a judgement call the spec does not make**: it says only "enough to get into a
+      cheap car and no further", and no car has a price yet, so this number is what "cheap
+      car" will have to mean. One const to turn. 24 assertions in a new `ALLOWANCE` suite.
+      See the log entry.
 - [ ] **First-launch help cue.** One line pointing the way without doing the work:
       you need a car to race, try the paper. Repeat the pattern wherever a player
       could stall.
