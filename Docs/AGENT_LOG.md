@@ -3,6 +3,95 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-14 12:36 — cars as property 1: car valuation
+
+Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS, 15 suites, return code 0, 883 assertions. Nothing
+  pre-existing to reveal.
+- **The item is almost entirely about money that must not exist.** "One number per car, used
+  by three systems" reads like an arithmetic problem and is not one: the arithmetic is a
+  multiplication. What is hard is that the same number prices a purchase and a sale, and a
+  number used symmetrically for both is a money printer. Selling a car back is meant to be
+  the escape hatch out of being broke and carless; at full value it is an income, and a player
+  who notices can buy and sell in a loop until the counter stops. So the spreads are the
+  substance of the item, and the suite sweeps them rather than sampling: a dealer pays 70% of
+  value, a part fetches 50% of the lowest price the game sells it at, and a fitted part 60% of
+  that again. `SellBackPrice` is asserted at or below value for every value to 3000 and
+  strictly below it above a single credit.
+- **A live loophole was found and closed on the way, and it was the real one.** `PartPrice`
+  worked the 25% wholesale discount out inline, so the only price available to a resale was
+  the price in front of whoever was asking. A resale priced off retail would have paid a shop
+  owner 50 for a part they had just bought at 45 — the same printer, arriving through the
+  parts counter instead of the dealer's forecourt, and it would have shipped looking
+  reasonable. The discount is now `ClassifiedsMarket.WholesalePartPrice`, worked out without
+  asking who is at the counter, and every resale is priced off it, which is the lowest price
+  the game will ever sell that part for. No buyer in the game, present or future, can sell a
+  part back for more than they paid, whatever discounts they hold. The split is also a
+  behaviour-preserving refactor and is checked as one: retail 60/85/110, wholesale 45/64/83,
+  which is the figure the CLASSIFIEDS suite has asserted since the discount was written.
+- **Purity is what pink slips need, and the resale basis was where it would have broken.**
+  `Value` takes a whole car description and reads nothing, so a car cannot be worth one number
+  in its owner's hands and another in a challenger's — a stake nobody can agree the size of is
+  not a stake. That property survives only because resale ignores shop ownership; the suite
+  asserts the same description prices identically outside a run, inside one, and with a
+  mechanic shop bought, which is the assertion that would have failed under the retail basis.
+- **The depreciation floor lives in the valuation, not in the damage system.** The scope doc's
+  guard is that value loss has to bottom out, because a car that depreciates to nothing while
+  still being somebody's only car is the dead end this design avoids, reached slowly instead of
+  suddenly. Building valuation before damage is the chance to put that guard somewhere nobody
+  can get around: the save records condition honestly, down to nought, and `ClampCondition`
+  refuses to price a body below a quarter. A floor applied by whatever writes the damage is a
+  floor the next writer forgets.
+- Fitted parts are added at resale and deliberately not scaled by condition. A wrecked car's
+  new brake kit is still a brake kit, and valuing parts at resale closes the loop between the
+  two halves of this item: pulling a part off and selling it returns exactly what leaving it on
+  and selling the car returns, so neither side of that choice is the one to grind. Asserted as
+  an equality, not as an approximation.
+- Nothing writes the condition yet — damage and repair are their own item — so a save that has
+  never been damaged reads as mint and no price in today's game moves. `SetCondition` exists
+  and refuses an impossible condition, so the damage item inherits a contract rather than
+  writing one.
+- 78 assertions in a new `VALUATION` suite, registered in the runner's roster so the gate
+  demands its marker without `agent-verify.ps1` being touched. Placed straight after the
+  classifieds, because valuation prices a part off the market's own wholesale figure and a
+  catalogue that moved should name itself there first. Every write in the suite runs inside
+  `SimulationStore.Isolate`, so unlike the older suites here there is nothing to snapshot and
+  nothing to put back; a final assertion checks the player's own condition key is untouched
+  rather than assuming it.
+- Gate after the change: PASS on the first run, 16 suites, return code 0, **961 assertions**.
+  `DRIP_KINGS_VALUATION_PASS` 78 (new). The other fifteen identical line for line: CLOCK 13,
+  CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 53, MVP_SMOKE 25, TABLET 14,
+  STORE 53, ALLOWANCE 24, CUES 66, TESTER 51, FEEDBACK 85, TRACK 45, BUILD_FLAVOUR 127.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `e92bd9f`, which holds the change; the hash was written into this entry
+by the small commit behind it.
+
+**For the owner: three spreads and a car price are judgement calls, and one of them is yours
+to turn.**
+
+The spreads — 700, 500 and 600 per mille — are figures neither doc names. What the code
+guarantees is their shape, not their size: a sale always pays less than a purchase, whatever
+you move them to, and the suite fails if any of them reaches the whole amount. 70% at the
+dealer means buying the cheap car and selling it straight back costs 45 credits of a 150-credit
+allowance, which is a real cost without being a punishment. Turn them if that feels wrong.
+
+The car's body value is the starting allowance, 150, **by reference rather than by repetition**:
+that allowance is defined in its own comment as enough to get into a cheap car and no further,
+and this is the cheap car, so one figure serves both and they cannot drift into disagreeing.
+The consequence worth knowing is that turning the allowance turns the car's price with it. If
+those should be two decisions rather than one, say so and the constant becomes its own number.
+
+**The exposure the last run flagged is unchanged, and this item has made it cost money.** Part
+ownership is saved under the catalogue index, and part resale value is now computed from that
+same index. The three items directly below this one all grow the catalogue. Insert or reorder
+an entry and every existing save's owned parts shift to different parts — which was a
+correctness bug last week and is now a valuation bug too, because the player's car silently
+becomes worth a different number. A stable id per part is still cheap today and still expensive
+once a beta has saves in the wild, and it now sits under three queue items rather than one.
+
 ## 2026-12-14 06:36 — cheap win 6: feedback button
 
 Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else.

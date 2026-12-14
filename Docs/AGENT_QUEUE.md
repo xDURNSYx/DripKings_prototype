@@ -240,8 +240,32 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
 
 ## Cars as property
 
-- [ ] **Car valuation.** One number per car, used by pink slips, selling a car back
+- [x] **Car valuation.** One number per car, used by pink slips, selling a car back
       and part resale. Build it once and properly; three systems depend on it.
+      Done on 2026-12-14. `CarValuation` is pure arithmetic over a whole car description plus
+      one state-reading verb, because a pink slip compares two cars and a valuation that reads
+      the save cannot help being worth different numbers to the two sides. Whole credits held
+      in `long` and rounded down, fractions per mille, no floats.
+      **The item's real content is money that must not exist.** One number used for both buying
+      and selling is a money printer, so the spreads are most of what the suite checks, swept
+      rather than sampled: a dealer pays 70% of value, a part fetches 50% of the lowest price
+      the game sells it at, and a fitted part 60% of that again.
+      **A live loophole was closed on the way.** `PartPrice` worked the 25% wholesale discount
+      out inline, so a resale priced off retail would have paid a shop owner 50 for a part they
+      had bought at 45 — buy, sell, repeat. The discount is now `WholesalePartPrice`, worked
+      out without asking who is at the counter, and every resale is priced off it, so no buyer
+      in the game can sell a part back for more than they paid, whatever discounts they hold.
+      The depreciation floor the scope doc asks for lives in the valuation rather than in the
+      damage system that will produce the damage: the save records a wreck honestly, down to
+      nought, and the valuation refuses to price a body below a quarter. Fitted parts are added
+      at resale and are not scaled by condition, so pulling a part off and selling it pays the
+      same as selling the car with it on. 78 assertions in a new `VALUATION` suite, which
+      writes entirely inside an isolated store and so has nothing to snapshot or restore.
+      **Two judgement calls.** The three spreads are figures neither doc names. And the one
+      car's body value is the starting allowance (150) by reference, because that allowance is
+      defined as "enough to get into a cheap car" — turning one turns both.
+      **The exposure the next three items walk into is unchanged and now costs money**: part
+      ownership, and so part resale value, is keyed off the catalogue index. See the log entry.
 - [ ] **Cars listed in the paper.** Pre-built cars for sale in the classifieds.
 - [ ] **Buying a car.** Ownership as a concept, not one fixed race car.
 - [ ] **Selling a car back.** The escape hatch when a player is broke and stuck.
