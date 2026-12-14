@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using DripKings.MVP;
 using UnityEditor;
 using UnityEngine;
 using BuildFlavour = DripKings.EditorTools.MvpWindowsBuild.BuildFlavour;
@@ -47,6 +48,7 @@ namespace DripKings.EditorTools
             // run, which is the build a tester is asked to drive.
             bool haveReleasePlayer = false;
             bool haveReleaseCoastRun = false;
+            int testerToolPlans = 0;
             var prefixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (BuildPlan plan in MvpWindowsBuild.Plans)
@@ -54,10 +56,41 @@ namespace DripKings.EditorTools
                 Assert(plan != null, "every plan is declared", ref assertions);
                 string where = " [" + plan.MenuItemName + "]";
 
-                bool namedRelease = plan.MenuItemName.IndexOf(
+                // A beta player is a release player with the tester tools compiled in, so
+                // the names that promise release flags are "Release" and "Beta". The name
+                // is held to the tester tools as well: a plan can be wrong about its
+                // flavour or wrong about its define, and both read the same from a folder.
+                bool namedBeta = plan.MenuItemName.IndexOf(
+                    "Beta", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool namedRelease = namedBeta || plan.MenuItemName.IndexOf(
                     "Release", StringComparison.OrdinalIgnoreCase) >= 0;
                 Assert(namedRelease == (plan.Flavour == BuildFlavour.Release),
                     "the menu item's name and its flavour agree" + where, ref assertions);
+                Assert(namedBeta == plan.TesterTools,
+                    "only a plan named beta carries the tester tools" + where, ref assertions);
+
+                if (plan.TesterTools)
+                {
+                    testerToolPlans++;
+                    Assert(plan.Flavour == BuildFlavour.Release,
+                        "a beta player is a release player, not a development one" + where,
+                        ref assertions);
+                    Assert(Array.IndexOf(plan.ExtraScriptingDefines,
+                               TesterCredits.BetaDefine) >= 0,
+                        "a tester-tools plan compiles the beta define in" + where, ref assertions);
+                    Assert(plan.ExtraScriptingDefines.Length == 1,
+                        "a tester-tools plan carries that one define and nothing else" + where,
+                        ref assertions);
+                }
+                else
+                {
+                    // The assertion that makes "the button goes at launch" true: a plan
+                    // that has not declared tester tools cannot compile the define in by
+                    // inheriting it from anywhere.
+                    Assert(plan.ExtraScriptingDefines.Length == 0,
+                        "a plan without tester tools compiles no extra defines" + where,
+                        ref assertions);
+                }
 
                 if (plan.Flavour == BuildFlavour.Release)
                 {
@@ -68,7 +101,10 @@ namespace DripKings.EditorTools
                     Assert(plan.Timestamped,
                         "a release plan can be built more than once" + where, ref assertions);
                     if (plan.CoastRunFirst) haveReleaseCoastRun = true;
-                    else haveReleasePlayer = true;
+                    // The beta player is release-flavoured too, and must not be what
+                    // satisfies "a release Windows player can be built": a launch player
+                    // and a tester's player are different builds.
+                    else if (!plan.TesterTools) haveReleasePlayer = true;
                 }
                 else
                 {
@@ -91,6 +127,8 @@ namespace DripKings.EditorTools
 
             Assert(haveReleasePlayer, "a release Windows player can be built", ref assertions);
             Assert(haveReleaseCoastRun, "a release coast run can be built", ref assertions);
+
+            CheckTesterToolsChannel(testerToolPlans, ref assertions);
 
             // Nothing moved for the builds that already existed.
             Assert(MvpWindowsBuild.DevelopmentPlayer.ResolveOutputFolder() ==
@@ -118,6 +156,60 @@ namespace DripKings.EditorTools
             CheckBuildPruning(ref assertions);
 
             Debug.Log("DRIP_KINGS_BUILD_FLAVOUR_PASS: " + assertions + " assertions passed");
+        }
+
+        /// <summary>
+        /// The build half of the beta tester top-up: which player carries it, and that no
+        /// other one can. The button itself is the TESTER suite's business; what is checked
+        /// here is the thing the queue item promises about the <i>build</i> — beta only, and
+        /// gone at launch — which is a property of the plans rather than of the code the
+        /// define switches on.
+        /// </summary>
+        private static void CheckTesterToolsChannel(int testerToolPlans, ref int assertions)
+        {
+            Assert(testerToolPlans == 1,
+                "exactly one build plan carries the tester tools, not none and not two: " +
+                testerToolPlans, ref assertions);
+            Assert(MvpWindowsBuild.BetaPlayer.TesterTools,
+                "the beta player is the plan that carries them", ref assertions);
+            Assert(!MvpWindowsBuild.ReleasePlayer.TesterTools,
+                "the release player a launch would ship does not", ref assertions);
+            Assert(!MvpWindowsBuild.CoastRunRelease.TesterTools &&
+                   !MvpWindowsBuild.DevelopmentPlayer.TesterTools &&
+                   !MvpWindowsBuild.MenuPreview.TesterTools &&
+                   !MvpWindowsBuild.TimestampedPreview.TesterTools &&
+                   !MvpWindowsBuild.CoastRunPreview.TesterTools,
+                "no other plan carries them either", ref assertions);
+            Assert(MvpWindowsBuild.BetaPlayer.Options == BuildOptions.None,
+                "the beta player ships without debug flags, like any release player",
+                ref assertions);
+            Assert(MvpWindowsBuild.BetaPlayer.Timestamped,
+                "the beta player can be built more than once", ref assertions);
+            Assert(!MvpWindowsBuild.BetaPlayer.CoastRunFirst,
+                "the beta player opens on the menu, where the tablet and its button are",
+                ref assertions);
+
+            // The define has to be usable as a define. A blank one, or one carrying a
+            // separator, would be accepted here and dropped or mangled by the compiler,
+            // leaving a beta player with no button and no error to explain it.
+            string define = TesterCredits.BetaDefine;
+            Assert(!string.IsNullOrEmpty(define),
+                "the beta define is spelled", ref assertions);
+            Assert(define.Trim() == define && define.IndexOf(' ') < 0 &&
+                   define.IndexOf(';') < 0 && define.IndexOf(',') < 0,
+                "the beta define is a single token a compiler will accept: '" + define + "'",
+                ref assertions);
+            Assert(Array.IndexOf(MvpWindowsBuild.BetaPlayer.ExtraScriptingDefines, define) >= 0,
+                "the beta plan and the button name the same define, because the plan reads " +
+                "it from the button rather than spelling it again", ref assertions);
+
+            // The channel is on in the Editor, which is what lets the owner see the panel in
+            // play mode and what lets the TESTER suite exercise the real grant rather than
+            // only the policy. UNITY_EDITOR is never defined in a player, so this cannot be
+            // what puts the button in a launch build.
+            Assert(TesterCredits.BetaChannel,
+                "the beta channel is open in the Editor, so the grant path is reachable " +
+                "from inside the gate", ref assertions);
         }
 
         /// <summary>

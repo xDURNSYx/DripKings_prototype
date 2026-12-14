@@ -75,14 +75,26 @@ namespace DripKings.MVP
             AppTile(root, 491f, 434f, App.Gazette, "DK GAZETTE", "Community news & events",
                 new Color32(139, 108, 58, 255));
 
-            DripKingsUi.Panel(root, "More Apps", 829f, 443f, 318f, 97f,
-                new Color(0.15f, 0.20f, 0.29f, 0.50f));
-            DripKingsUi.Label(root, "More Apps Title", 843f, 454f, 283f, 47f,
-                "MORE APPS COMING", 19, DripKingsUi.Muted, TextAlignmentOptions.Center,
-                FontStyles.Bold);
-            DripKingsUi.Label(root, "More Apps Note", 840f, 503f, 290f, 23f,
-                "Clubs · GPS · Racing events", 14, DripKingsUi.Muted,
-                TextAlignmentOptions.Center);
+            // The third slot of the second row is the tester top-up in a beta player and
+            // "MORE APPS COMING" in every other build. Taking this slot rather than finding
+            // new space is deliberate, and the same trade the hub's cue made: the slot holds
+            // decoration, the tester panel holds information and the only credit tap a beta
+            // player has, and when the define goes at launch the decoration comes back with
+            // nothing left behind to notice. The home screen has no free pixels — the rows
+            // run to the cue strip at 545 and the footer rule at 572 — so the alternative
+            // was a fourth row that only ever exists in one build.
+            if (TesterCredits.Available) DrawTesterCredits(root);
+            else
+            {
+                DripKingsUi.Panel(root, "More Apps", 829f, 443f, 318f, 97f,
+                    new Color(0.15f, 0.20f, 0.29f, 0.50f));
+                DripKingsUi.Label(root, "More Apps Title", 843f, 454f, 283f, 47f,
+                    "MORE APPS COMING", 19, DripKingsUi.Muted, TextAlignmentOptions.Center,
+                    FontStyles.Bold);
+                DripKingsUi.Label(root, "More Apps Note", 840f, 503f, 290f, 23f,
+                    "Clubs · GPS · Racing events", 14, DripKingsUi.Muted,
+                    TextAlignmentOptions.Center);
+            }
 
             // The nudge sits in the strip between the second row of tiles and the footer
             // rule, not in the notice line below it: the notice carries the scope statement
@@ -93,6 +105,38 @@ namespace DripKings.MVP
                 DripKingsUi.Label(root, "Home Cue", 155f, 545f, 1000f, 24f, cue.Text, 15,
                     DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
                     false);
+        }
+
+        /// <summary>
+        /// The beta tester top-up, drawn in the slot "MORE APPS COMING" has in every other
+        /// build. The two notices sit above the button rather than in the footer notice
+        /// line: the footer carries this screen's feedback and is overwritten by the next
+        /// thing that happens, and a statement that credits have no real-world value is not
+        /// a statement that may scroll away a moment after it is read. Every word comes from
+        /// <see cref="TesterCredits"/> so the panel cannot spell the scope line its own way.
+        /// </summary>
+        private void DrawTesterCredits(RectTransform root)
+        {
+            DripKingsUi.Panel(root, "Tester Credits Panel", 829f, 443f, 318f, 97f,
+                new Color(0.15f, 0.20f, 0.29f, 0.50f));
+            DripKingsUi.Label(root, "Tester Credits Title", 843f, 449f, 290f, 20f,
+                TesterCredits.PanelTitle, 15, DripKingsUi.Gold,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Tester Credits Value Note", 843f, 468f, 290f, 16f,
+                TesterCredits.ValueNotice, 11, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            DripKingsUi.Label(root, "Tester Credits Beta Note", 843f, 484f, 290f, 16f,
+                TesterCredits.BetaNotice, 11, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            DripKingsUi.SmallButton(root, "Tester Credits Button", 843f, 505f, 290f, 28f,
+                TesterCredits.ButtonLabel, GrantTesterCredits);
+        }
+
+        private void GrantTesterCredits()
+        {
+            SetNotice(TesterCredits.Grant()
+                ? TesterCredits.GrantedNotice
+                : TesterCredits.RefusedNotice);
         }
 
         private void AppTile(RectTransform root, float x, float y, App app, string title,
