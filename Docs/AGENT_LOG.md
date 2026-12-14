@@ -3,6 +3,98 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-14 06:36 — cheap win 6: feedback button
+
+Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in 66 seconds, 14 suites, return code 0, 798
+  assertions. Nothing pre-existing to reveal.
+- **The item is two problems, and the second one picks the mechanism.** Context is the
+  easy half: the game knows the build, the day, the balance, the screen and what is owned,
+  and a tester does not. The scatter is the half that decides what the button actually
+  does. A report stops being scattered only if the context travels *inside* the message
+  the tester was already going to send, wherever they send it, so the primary output is
+  the clipboard: press, paste, type three lines. A copy is written under the save path as
+  the fallback for a clipboard that did not take, never as a file a tester is asked to go
+  and find and attach.
+- **A mailto: link was the alternative and is worse than it looks.** The body is
+  length-capped by the client, several clients truncate it silently, and a machine with no
+  mail client configured opens nothing at all and gives the tester no sign that the press
+  did anything — which is indistinguishable, from their side, from a report that was sent.
+  There is no server behind this game and no address to post to; inventing one is an
+  owner's decision, not a run's.
+- **What makes the context usable rather than decorative is the build id, and there was
+  not one.** Every beta build mints another timestamped folder under `Builds/`, the
+  version string is never bumped, and `Debug.isDebugBuild` only separates two flavours, so
+  "it broke in the beta" is true of every build ever handed out and a report could not be
+  tied to the code it came from. That is the root of "bug reports arrive without context",
+  and a context block that cannot name the build is a context block that cannot close a
+  report. Unity already stamps every player with a GUID readable at runtime as
+  `Application.buildGUID`: the report carries it, and `MvpWindowsBuild` now logs the same
+  GUID beside the output folder, so a pasted report ties back to a folder on this disk.
+  Nothing was written into `ProjectSettings` to get there — a version stamped into the
+  project stays stamped, which is the mistake the beta define was kept out of it to avoid.
+- **Not beta-only, unlike the tester top-up.** This is the third run in a row to meet the
+  same shape of bug: a tester-facing feature compiled out of the build the testers are
+  handed. The cue run found a hint pointing at a development-only button; the credits run
+  found the button itself missing from a release player; gating a bug-report button behind
+  `DRIPKINGS_BETA` would have set up the third. A launch player that can report a bug is
+  wanted anyway; a beta player that cannot is the failure.
+- **Where it sits is the point, not a compromise.** The button is in the tablet header, in
+  the gap between the title and the credit balance, which is the one slot free on every
+  page in every build. A report states the screen it was filed from, and it cannot do that
+  honestly if the tester has to walk back to the launcher to find the button — by then the
+  true answer to "where were you" is "the home screen". A home-screen tile was the other
+  option and there is no room for one: the second tile row's third slot is the tester panel
+  in a beta player and "MORE APPS COMING" everywhere else.
+- The split follows `TesterCredits` and the build prune. `Compose` is pure and takes every
+  fact as an argument, so the suite pins the report a launch player on day 180 with a
+  bought shop would produce, which the Editor cannot be; `Collect` reads the live state
+  through the same classes the screens read, so a report cannot disagree with what the
+  tester is looking at while they write it; `Write` is the only part that touches a disk
+  and takes its folder, so the gate writes into a throwaway under the temp path and the
+  real feedback folder is never written to and never removed — a suite that deleted a
+  tester's un-sent reports would destroy the thing the feature exists to produce.
+- Four outcomes, not two: copied and saved, copied only, saved only, neither. A press that
+  achieved nothing must not read like one that worked, because a tester told their report
+  was filed stops reporting it. The clipboard attempt cannot throw and is deliberately not
+  asserted to succeed: a headless batch Editor has no clipboard, and a suite demanding one
+  would fail for a reason that has nothing to do with the feature. What is asserted is that
+  a game asked to report a bug cannot throw while doing it.
+- 85 assertions in a new `FEEDBACK` suite, registered in the runner's roster so the gate
+  demands its marker without `agent-verify.ps1` being touched.
+- Gate after the change: PASS on the first run, 115 seconds, **15 suites**, return code 0,
+  **883 assertions**. `DRIP_KINGS_FEEDBACK_PASS` 85 (new). The other fourteen identical
+  line for line: CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 53,
+  MVP_SMOKE 25, TABLET 14, STORE 53, ALLOWANCE 24, CUES 66, TESTER 51, TRACK 45,
+  BUILD_FLAVOUR 127.
+- In-game credits only. No token, no convertibility, no real-world value — which is the
+  last line of every report that leaves this button.
+
+Verdict: PASS. Commit `d8a6e90`, which holds the change; the hash was written into this
+entry by the small commit behind it.
+
+**For the owner: the button files a report, and nothing sends it.**
+
+There is no form, no endpoint and no address, because choosing one is a decision with a
+cost attached — a Google Form, a Discord webhook, an email box, each needing an owner and
+a place to live — and a run should not pick that on your behalf. What exists today is a
+tester who presses the button, gets a complete context block on their clipboard, and pastes
+it wherever they are already talking to you. That is a real improvement on scattered
+messages and it is the whole of what landed: if you want reports to arrive somewhere by
+themselves, that is the next item, and the shape of this one is ready for it —
+`FeedbackReport.Submit` returns the composed text, so posting it is one call added beside
+the clipboard and the file.
+
+Two smaller things worth your eye. A report carries the *path* to the player's log, not the
+log itself; attaching 4 MB of Unity log to a clipboard paste would make the report unusable
+in a chat window, so a tester still has to be asked for the file when one matters. And
+`Application.buildGUID` only identifies a build if the build log survives — the GUID is
+printed in `Logs/` when the player is made, so pruning the project's logs loses the mapping
+from a tester's report to a folder in `Builds/`. If reports start arriving, that log line is
+worth keeping somewhere more permanent than a build log.
+
 ## 2026-12-14 00:36 — cheap win 5: free credits button for testers
 
 Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else.

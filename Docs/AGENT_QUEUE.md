@@ -220,8 +220,23 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       the button goes at launch but the credits do not: a save is a save, so a tester who
       installs a launch build over a beta keeps whatever they granted themselves, and that
       new counter is the only thing that can say so. See the log entry.
-- [ ] **Feedback button.** So bug reports arrive with context instead of scattered
+- [x] **Feedback button.** So bug reports arrive with context instead of scattered
       messages.
+      Done on 2026-12-14. REPORT A BUG sits in the tablet header, on every page in every
+      build, and puts a filled-in context block on the clipboard with a copy saved under the
+      save path. The clipboard is the primary route because that is what ends the scatter:
+      the context travels inside the message the tester was already going to send. The header
+      rather than a home-screen tile because a report names the screen it was filed from,
+      which it cannot do if the tester has to walk back to the launcher first.
+      **Deliberately not beta-only**, unlike the tester top-up: twice now a run has found a
+      tester-facing feature compiled out of the build the testers are handed, and gating this
+      one would have set up the third. **The context was unusable without a build id** — every
+      beta build mints another timestamped folder and the version string is never bumped, so
+      "it broke in the beta" is true of all of them; the report now carries
+      `Application.buildGUID` and the build log prints the same GUID beside the output folder.
+      85 assertions in a new `FEEDBACK` suite. **Two judgement calls**: there is no form, no
+      endpoint and no mail — where a report should be sent is an owner decision, not a run's —
+      and a report carries the player's log path but not the log itself. See the log entry.
 
 ## Cars as property
 
