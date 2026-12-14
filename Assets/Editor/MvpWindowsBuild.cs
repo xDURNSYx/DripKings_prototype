@@ -415,6 +415,14 @@ namespace DripKings.EditorTools
                 " | options: " + plan.Options +
                 " | tester tools: " + (plan.TesterTools ? "yes" : "no") +
                 " | extra defines: " + defines +
+                // The build's own GUID, which is the only thing tying a pasted bug report
+                // to a folder on this disk. A tester's report carries it as
+                // Application.buildGUID; nothing else in a player identifies which build it
+                // is, because the version string is never bumped and every beta build is
+                // just another timestamped folder. Logged here rather than stamped into
+                // ProjectSettings for the reason the beta define is passed per build: a
+                // version written into the project stays written. See FeedbackReport.
+                " | build id: " + report.summary.guid +
                 " | bytes: " + report.summary.totalSize);
             Debug.Log("DRIP_KINGS_MENU_BUILD_PASS: " + string.Join(", ", scenes));
 

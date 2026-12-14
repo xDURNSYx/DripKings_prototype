@@ -26,6 +26,15 @@ namespace DripKings.MVP
                 ClassifiedsMarket.Credits + " CREDITS", 18, DripKingsUi.Gold,
                 TextAlignmentOptions.MidlineRight, FontStyles.Bold, false);
 
+            // The bug-report button sits in the header rather than on the home screen, and
+            // that placement is the point rather than a space-saving compromise: a report
+            // names the screen the tester was looking at when they pressed it, which it
+            // cannot do if the tester has to walk back to the launcher first - by then the
+            // honest answer to "where were you" is "the home screen". The gap between the
+            // title and the credits is the one slot free on every page in every build.
+            DripKingsUi.SmallButton(root, "Report Bug", 657f, 197f, 128f, 33f,
+                FeedbackReport.ButtonLabel, FileBugReport);
+
             if (!AtHome)
                 DripKingsUi.SmallButton(root, "Home", 1011f, 197f, 141f, 33f, "HOME", GoHome);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -138,6 +147,22 @@ namespace DripKings.MVP
                 ? TesterCredits.GrantedNotice
                 : TesterCredits.RefusedNotice);
         }
+
+        /// <summary>
+        /// Where the tester was standing, for the report to state. Built from the page in
+        /// view rather than from the app enum alone, so a report filed from the launcher
+        /// says so instead of naming whichever app was opened last.
+        /// </summary>
+        internal string FeedbackPlace =>
+            "TABLET / " + (AtHome ? "HOME" : CurrentApp.ToString().ToUpperInvariant());
+
+        /// <summary>
+        /// Files a report and says what became of it. The notice is the only feedback a
+        /// press gets, so it distinguishes a report that reached the clipboard from one
+        /// that reached nothing: a tester told their report was filed stops reporting it.
+        /// </summary>
+        private void FileBugReport() =>
+            SetNotice(FeedbackReport.Submit(FeedbackPlace).Notice);
 
         private void AppTile(RectTransform root, float x, float y, App app, string title,
             string subtitle, Color tint)
