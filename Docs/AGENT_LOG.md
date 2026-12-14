@@ -41,7 +41,8 @@ The Editor was shut, so the run took an item instead of logging a skip.
   ALLOWANCE 24, CUES 66, TRACK 45, BUILD_FLAVOUR 92.
 - In-game credits only. No token, no convertibility, no real-world value.
 
-Verdict: PASS. Commit `89f6cf8`.
+Verdict: PASS. Commit `0408689`, which holds the change; the hash was written into this entry
+by the small commit behind it.
 
 **For the owner: the unexpected problem is not fitment, it is the index beside it.**
 
