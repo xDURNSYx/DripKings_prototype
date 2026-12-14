@@ -31,6 +31,10 @@ namespace DripKings.EditorTools
             ("METRICS",     DemandMetricsSmokeTests.Run),
             ("TUNING",      DemandTuningSmokeTests.Run),
             ("CLASSIFIEDS", ClassifiedsSmokeTests.Run),
+            // Straight after the classifieds, because valuation prices a part off the
+            // market's own wholesale figure: a catalogue or discount that moved should
+            // name itself there before it surfaces here as a resale above a buy price.
+            ("VALUATION",   CarValuationSmokeTests.Run),
             ("ALLOWANCE",   StartingAllowanceSmokeTests.Run),
             ("CUES",        PlayerCueSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),

@@ -139,12 +139,27 @@ namespace DripKings.MVP
             IsValid(index) && Store.GetInt(InstalledKey(index), 0) == 1;
 
         // Owning a mechanic shop unlocks wholesale discounts and the skill to self-install.
-        public static int PartPrice(int index)
-        {
-            if (!IsValid(index)) return 0;
-            int retail = Catalog[index].Price;
-            return OwnsShop ? (retail * 3 + 3) / 4 : retail; // 25% wholesale discount; round up.
-        }
+
+        /// <summary>What a listing costs over the counter, before any discount.</summary>
+        public static int RetailPartPrice(int index) => IsValid(index) ? Catalog[index].Price : 0;
+
+        /// <summary>
+        /// What a listing costs a shop owner: the 25% wholesale discount, rounded up.
+        ///
+        /// Worked out without asking whether the player owns a shop, because this is the
+        /// lowest price the game will ever sell the part for and <see cref="CarValuation"/>
+        /// needs that figure rather than the price in front of this particular player. A
+        /// resale priced off retail would pay a shop owner more than they paid, which is a
+        /// money printer rather than a second-hand market. Split out of
+        /// <see cref="PartPrice"/> rather than spelled twice: two spellings of one discount
+        /// is one chance for the resale floor to drift above a purchase price.
+        /// </summary>
+        public static int WholesalePartPrice(int index) =>
+            IsValid(index) ? (Catalog[index].Price * 3 + 3) / 4 : 0;
+
+        /// <summary>What this player pays: wholesale while they own the shop, retail otherwise.</summary>
+        public static int PartPrice(int index) =>
+            OwnsShop ? WholesalePartPrice(index) : RetailPartPrice(index);
 
         public static int LaborPrice(int index)
         {
