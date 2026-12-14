@@ -30,27 +30,53 @@ namespace DripKings.MVP
         /// <summary>Upper bound on shelf stock for one listing; keeps the running total in range.</summary>
         public const int MaxShopStockPerListing = 999;
 
+        /// <summary>
+        /// What a listing will go on. One real value today: everything in the catalogue fits
+        /// every car, because there is one car and it has no attributes to match against.
+        ///
+        /// Typed rather than a sentence, so the wrong-part items further down the queue compare
+        /// a value instead of parsing prose, and a second kind of fitment becomes a member here
+        /// rather than a new spelling of a string in however many entries the catalogue holds by
+        /// then. The player-facing wording lives in <see cref="FitmentLabel"/>, once.
+        ///
+        /// <see cref="Unknown"/> is nought deliberately. <see cref="GetPart"/> hands back
+        /// <c>default(Part)</c> for an index that is not a listing, and a zero value of
+        /// <see cref="Anything"/> would have that non-listing claim it fits every car. No
+        /// catalogue entry may carry Unknown; the classifieds suite fails if one does.
+        /// </summary>
+        public enum PartFitment
+        {
+            Unknown = 0,
+            Anything = 1
+        }
+
         public struct Part
         {
             public readonly string Name;
             public readonly string Description;
             public readonly int Price;
             public readonly int Labor;
+            public readonly PartFitment Fitment;
 
-            public Part(string name, string description, int price, int labor)
+            public Part(string name, string description, int price, int labor, PartFitment fitment)
             {
                 Name = name;
                 Description = description;
                 Price = price;
                 Labor = labor;
+                Fitment = fitment;
             }
         }
 
+        // Fitment is stated by every entry rather than defaulted by the constructor, which is the
+        // whole cost of adding the field now: three call sites to edit today, against however many
+        // the catalogue holds once cars and their parts land. A default would also let a later
+        // entry say nothing and be read as fitting everything, which is the one wrong answer.
         private static readonly Part[] Catalog =
         {
-            new Part("Street Intake", "Entry-level engine airflow upgrade", 60, 20),
-            new Part("Sport Brake Kit", "Better stopping hardware", 85, 30),
-            new Part("Performance Tires", "Street-grip wheel package", 110, 25)
+            new Part("Street Intake", "Entry-level engine airflow upgrade", 60, 20, PartFitment.Anything),
+            new Part("Sport Brake Kit", "Better stopping hardware", 85, 30, PartFitment.Anything),
+            new Part("Performance Tires", "Street-grip wheel package", 110, 25, PartFitment.Anything)
         };
 
         /// <summary>
@@ -62,6 +88,28 @@ namespace DripKings.MVP
 
         public static int PartCount => Catalog.Length;
         public static Part GetPart(int index) => IsValid(index) ? Catalog[index] : default;
+
+        /// <summary>
+        /// What a listing fits. <see cref="PartFitment.Unknown"/> when the index is not a listing,
+        /// following the market's habit of answering an invalid index with nothing rather than
+        /// throwing.
+        /// </summary>
+        public static PartFitment FitmentOf(int index) =>
+            IsValid(index) ? Catalog[index].Fitment : PartFitment.Unknown;
+
+        /// <summary>
+        /// How a listing's fitment reads to a player. Nothing draws it yet - this item changes no
+        /// behaviour - but the words live here rather than in a screen, so the paper and the
+        /// tablet cannot end up spelling them two ways when they do.
+        /// </summary>
+        public static string FitmentLabel(int index)
+        {
+            switch (FitmentOf(index))
+            {
+                case PartFitment.Anything: return "Fits anything";
+                default: return string.Empty;
+            }
+        }
 
         /// <summary>
         /// The balance the market spends and receives against.

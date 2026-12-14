@@ -140,6 +140,37 @@ namespace DripKings.EditorTools
                 Assert(ClassifiedsMarket.PayToInstall(1) && ClassifiedsMarket.Credits == 65,
                     "the spend path still clears after a receipt", ref assertions);
 
+                // Fitment on the catalogue. Every listing fits every car, which is the whole of
+                // the field's content today; what it buys is that the value is typed and stated
+                // per entry, so the wrong-part items later compare it rather than invent it. The
+                // assertions that matter are the two that are not about "anything": that no entry
+                // may be Unknown, and that an index which is not a listing lands on Unknown
+                // instead of silently reporting that it fits every car.
+                int creditsBeforeFitment = ClassifiedsMarket.Credits;
+                for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+                {
+                    Assert(ClassifiedsMarket.GetPart(i).Fitment ==
+                           ClassifiedsMarket.PartFitment.Anything,
+                        "listing " + i + " states that it fits anything", ref assertions);
+                    Assert(ClassifiedsMarket.FitmentOf(i) == ClassifiedsMarket.GetPart(i).Fitment,
+                        "listing " + i + " reports one fitment through both reads", ref assertions);
+                    Assert(ClassifiedsMarket.FitmentLabel(i) == "Fits anything",
+                        "listing " + i + " reads as fits anything", ref assertions);
+                }
+                Assert(ClassifiedsMarket.FitmentOf(-1) == ClassifiedsMarket.PartFitment.Unknown &&
+                       ClassifiedsMarket.FitmentOf(ClassifiedsMarket.PartCount) ==
+                           ClassifiedsMarket.PartFitment.Unknown,
+                    "an index that is not a listing has unknown fitment", ref assertions);
+                Assert(ClassifiedsMarket.GetPart(-1).Fitment == ClassifiedsMarket.PartFitment.Unknown,
+                    "a defaulted part does not claim to fit every car", ref assertions);
+                Assert((int)ClassifiedsMarket.PartFitment.Unknown == 0,
+                    "unknown is the zero value, which is where a defaulted part lands", ref assertions);
+                Assert(ClassifiedsMarket.FitmentLabel(-1) == string.Empty,
+                    "an index that is not a listing reads as nothing", ref assertions);
+                Assert(ClassifiedsMarket.Credits == creditsBeforeFitment &&
+                       ClassifiedsMarket.OwnsPart(0) && ClassifiedsMarket.PartCount == 3,
+                    "reading fitment moves no credits and changes no listing", ref assertions);
+
                 Debug.Log("DRIP_KINGS_CLASSIFIEDS_PASS: " + assertions + " assertions passed");
             }
             catch (Exception exception)

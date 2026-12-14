@@ -3,6 +3,72 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-13 18:36 — cheap win 4: fitment field on parts
+
+Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in about 100 seconds, 13 suites, return code 0, 698
+  assertions. Nothing pre-existing to reveal.
+- **The field is typed, not a sentence.** The item asks for a field whose every value reads
+  "fits anything", and the cheap way to write that is `string Fitment = "Fits anything"` on
+  three entries. That spends the item's whole point: the reason to add fitment before the
+  catalogue grows is so the wrong-part items further down the queue can *compare* it, and a
+  display sentence makes them parse prose or replace the field. `ClassifiedsMarket.PartFitment`
+  is an enum with one real member, `Anything`, which every catalogue entry carries.
+- **`Unknown` is the zero value, and that is the one design decision here.** `GetPart` answers
+  an index that is not a listing with `default(Part)`, which is the market's house style for a
+  bad index. Had `Anything` been nought, that defaulted part would have reported that it fits
+  every car — a non-listing making the most permissive claim in the system, exactly where a
+  later `Fits` check would read it. `Unknown` sits at nought instead, no catalogue entry may
+  carry it, and an assertion fails if one ever does.
+- **Fitment is stated per entry, never defaulted by the constructor.** An optional parameter
+  would have saved three edits today and let every future entry say nothing while being read as
+  universal. Three call sites now is the whole cost of the item; the same omission once there
+  are cars and their parts is a silent wrong answer per entry.
+- **No screen draws it**, as the item says. The wording lives in `FitmentLabel`, once, rather
+  than being typed into the paper and the tablet separately when they do show it. A line under
+  every listing reading "Fits anything" would also be clutter that says nothing to a player
+  today, on two screens whose rects were fought over as recently as the cue run.
+- **No new suite.** 14 assertions went into the existing `CLASSIFIEDS` suite, which already owns
+  the catalogue: three per listing (the value, that both reads agree, the label) plus five on
+  the edges — a non-listing index, a defaulted part, `Unknown` being nought, the empty label,
+  and that reading fitment moves no credits and changes no listing. A field that changes no
+  behaviour did not earn a marker of its own, and the gate's suite roster is unchanged.
+- Gate after the change: PASS in 113 seconds, 13 suites, return code 0, **712 assertions**.
+  `DRIP_KINGS_CLASSIFIEDS_PASS` 53, was 39. The other twelve identical line for line: CLOCK 13,
+  CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, MVP_SMOKE 25, TABLET 14, STORE 53,
+  ALLOWANCE 24, CUES 66, TRACK 45, BUILD_FLAVOUR 92.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `89f6cf8`.
+
+**For the owner: the unexpected problem is not fitment, it is the index beside it.**
+
+Player part ownership is saved as `DripKings.Classifieds.PartOwned.<index>` and
+`PartInstalled.<index>`, and shelf stock as `ShopStock.<index>`, where `<index>` is the
+position in the hardcoded `Catalog` array. Nothing in the save says *which part* that is. The
+next four items on this queue — cars in the paper, buying a car, wrong-part purchase and resale
+— all grow or reorder that catalogue, and the day an entry is inserted anywhere but the end,
+every existing save silently reports that the player owns and has fitted a different part. No
+error, no migration, no way to tell afterwards which part they actually bought. Reordering the
+three entries alphabetically would do it today.
+
+This is the same shape of problem the fitment field was queued to avoid, one level down, and it
+is cheap in the same way: a stable string id per entry (`street-intake`), keys written under
+the id, and a one-time read of the old index keys for anyone already playing. Doing it before
+the catalogue grows is an afternoon; doing it after a beta has saves in the wild means either
+guessing what a tester owned or telling them to start again. It was not done in this run —
+changing where ownership is written is behaviour, and this item says none — but it belongs
+above the car items rather than below them, and it is the one thing on this queue that gets
+more expensive every time something is added to the catalogue.
+
+Two smaller notes. `FitmentLabel` has no caller yet, deliberately: it exists so the first
+screen to show fitment does not mint a second spelling, and a `CLASSIFIEDS` assertion pins its
+text. And no `Fits(part, car)` predicate was written, because there is no car to pass it — the
+enum is the seam, and a predicate invented against a car type that does not exist would have to
+change signature the moment one does.
+
 ## 2026-12-13 12:36 — cheap win 3: first-launch help cue
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.

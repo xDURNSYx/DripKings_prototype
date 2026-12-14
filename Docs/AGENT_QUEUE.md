@@ -187,8 +187,20 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       which is compiled out of a release player, so the beta's own build pointed a stalled
       player at a button that is not there. 66 assertions in a new `CUES` suite, one of which
       fails on any cue naming a development-only route again. See the log entry.
-- [ ] **Fitment field on parts.** Add the field to the catalogue with every value
+- [x] **Fitment field on parts.** Add the field to the catalogue with every value
       reading "fits anything". No behaviour change. Cheap now, expensive later.
+      Done on 2026-12-13. Typed, not a sentence: `ClassifiedsMarket.PartFitment` with
+      `Anything`, stated by every catalogue entry rather than defaulted by the constructor, so a
+      later entry cannot say nothing and be read as fitting everything. `Unknown` is the zero
+      value on purpose — `GetPart` returns `default(Part)` for an index that is not a listing,
+      and with `Anything` at zero that non-listing would have claimed to fit every car. No
+      screen draws it, as instructed; the wording lives in `FitmentLabel`, once, so the paper
+      and the tablet cannot spell it two ways when they do. 14 assertions added to the
+      `CLASSIFIEDS` suite, 39 to 53, no new suite for a field that changes no behaviour.
+      **A worse problem sits right beside this one**: part ownership is saved under the
+      catalogue index, and the items below grow the catalogue, so inserting or reordering an
+      entry silently rewrites what every existing player owns. Parts need a stable id before
+      the catalogue grows, not after. See the log entry.
 - [ ] **Free credits button for testers.** Beta only, with on-screen text saying
       credits have no real-world value and the button goes at launch.
 - [ ] **Feedback button.** So bug reports arrive with context instead of scattered
