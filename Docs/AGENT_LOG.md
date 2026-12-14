@@ -3,6 +3,106 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-14 00:36 — cheap win 5: free credits button for testers
+
+Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in about 110 seconds, 13 suites, return code 0, 712
+  assertions. Nothing pre-existing to reveal.
+- **The refill this project already had could not have served the beta.**
+  `LocalGarage.AddDeveloperTestCredits` is compiled out unless `UNITY_EDITOR` or
+  `DEVELOPMENT_BUILD`, and the whole point of the 2026-12-12 release build path is that a
+  tester is handed a *release* player. So the only way to get credits without racing was
+  absent from the only build that needs it. That is the cue run's dead end seen from the
+  other end: that run found a hint pointing at a button which is not in a release player,
+  and this one found that the button itself is the thing missing. A second credit tap was
+  needed, not a widened `#if` on the first: the development refill is a diagnostic that
+  hands over 1000 with no notice attached, and a tester-facing grant has to say what it is.
+- **The channel is a build fact, not a runtime flag.** `TesterCredits` keys off
+  `DRIPKINGS_BETA`, declared per build plan as a new `TesterTools` axis beside `Flavour`
+  and compiled in through `BuildPlayerOptions.extraScriptingDefines` — per build, never
+  written into `ProjectSettings`, because a define set there to make one beta player stays
+  on for every build after it, which is exactly how a launch player ends up shipping a
+  free-credits button. One new plan carries it, `Build Windows Beta Player` →
+  `Builds/MVP-beta-<stamp>`, release-flavoured and menu-first (the tester tools live on the
+  tablet; a player booted onto the coast run never sees them). `BUILD_FLAVOUR` asserts that
+  exactly one plan carries tester tools, that every other plan compiles no extra defines at
+  all, and that the plan and the button name the same define — the plan reads
+  `TesterCredits.BetaDefine` rather than spelling it a second time.
+- **Two axes, not one.** Flavour decides debug flags; tester tools decide this define. A
+  beta player is a release player, so folding them together would have reproduced the
+  original mistake one level up. Every plan states both; nothing is defaulted, so a plan
+  added later cannot say nothing and inherit the define.
+- **The policy is split from the grant, which is what makes the launch player testable.**
+  `TesterCredits.Allows(betaChannel, balance, grantedSoFar)` is pure and takes the channel
+  as an argument. `BetaChannel` is true in the Editor as well as under the define, so the
+  gate exercises the real grant — but the state that matters most, the channel *closed*,
+  is unreachable inside the Editor and would otherwise have been the one state nothing
+  covered. A feature compiled out of the test environment is a feature nothing tests.
+- **The save now counts what it has been given**, which the item does not ask for.
+  Free credits are indistinguishable from earned ones once they are in the balance, so
+  without a counter every piece of economy feedback a beta tester sends back is unreadable:
+  a tester who tops up twenty times and reports that the shop pays for itself has reported
+  nothing. `DripKings.MVP.TesterCreditsGrantedV1` is one key. It is a counter and not a
+  ceiling on purpose — a ceiling protects nothing real and would block a tester mid-test,
+  which produces a bug report about the wrong thing.
+- Where it sits, and what it says. The panel takes the third slot of the tablet's second
+  row, which "MORE APPS COMING" holds in every other build: the home screen has no free
+  pixels between the tile rows, the cue strip at 545 and the footer rule at 572, so the
+  alternative was a fourth row existing in one build only. The slot held decoration and now
+  holds the only credit tap a beta player has, and when the define goes the decoration comes
+  back with nothing left behind. Both notices — *Credits have no real-world value.* and
+  *Beta only. This button goes at launch.* — sit above the button rather than in the footer
+  notice line, which the next thing that happens overwrites; a statement that credits have
+  no real-world value is not one that may scroll away. Wording and width are pinned in the
+  suite: both lines land in a 290-pixel rect at 11 point with wrapping off.
+- The grant goes in through `ClassifiedsMarket.Receive`, the one credit verb, and both the
+  balance and the counter are written through `ISimulationStore`, so the suite asks what a
+  press would do to a save without the owner's save being in the blast radius.
+- 51 assertions in a new `TESTER` suite, registered in the runner's roster so the gate
+  demands its marker without `agent-verify.ps1` being touched, and 35 added to
+  `BUILD_FLAVOUR`, 92 to 127.
+- Gate after the change: PASS on the first run, 125 seconds, **14 suites**, return code 0,
+  **798 assertions**. `DRIP_KINGS_TESTER_PASS` 51 (new),
+  `DRIP_KINGS_BUILD_FLAVOUR_PASS` 127 (was 92). The other twelve identical line for line:
+  CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 53, MVP_SMOKE 25,
+  TABLET 14, STORE 53, ALLOWANCE 24, CUES 66, TRACK 45.
+- In-game credits only. No token, no convertibility, no real-world value — which is now a
+  sentence on the screen as well as in the comments.
+
+Verdict: PASS. Commit `c07fe03`, which holds the change; the hash was written into this
+entry by the small commit behind it.
+
+**For the owner: the button goes at launch, but the credits do not.**
+
+The define controls the *button*, and that is all it can control. A save is a save: the
+balance and the new grant counter live under the same `PlayerPrefs` keys in a beta player
+and in a launch player, so a tester who installs the launch build over their beta opens it
+holding every credit they granted themselves, with no button in sight to explain where the
+money came from. The same is true of anything they bought with it. Nothing in this run
+could have prevented that — it is a property of a single-player save with no server behind
+it, which is the project's own stated position — and the counter is the only reason it is
+now detectable at all: a launch player can read `TesterCredits.GrantedTotal` and know that
+this save was topped up and by how much, even though it cannot offer the button.
+
+What to do about it is an owner decision, not a run's, and it is cheap at this point and
+expensive once testers have saves worth keeping. The options are roughly: leave it, and
+accept that beta saves carry granted credits into launch; ask beta testers to start a fresh
+save at launch; or have a launch player that finds a non-zero grant counter deduct it, or
+reset the save, once. The last is a behaviour change to the save and belongs on the queue as
+its own item rather than being smuggled into a button.
+
+Two smaller notes. The grant is 250 a press, which neither the beta scope doc nor the
+demand doc names; it is deliberately a few presses short of the 500-credit mechanic shop so
+that a tester's topping up shows up in the count rather than disappearing into one press.
+One const to turn. And one thing the gate genuinely cannot check: C# offers no way to read
+the define name inside an `#if`, so while the build plan and `TesterCredits.BetaDefine` are
+now provably the same string, nothing can prove that string is what the `#if` in
+`TesterCredits` is written against. A rename that changes the const and not the `#if` would
+produce a beta player with no button and no error. The two sit three lines apart for that
+reason.
+
 ## 2026-12-13 18:36 — cheap win 4: fitment field on parts
 
 Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.

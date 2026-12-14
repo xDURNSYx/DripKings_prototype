@@ -201,8 +201,25 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       catalogue index, and the items below grow the catalogue, so inserting or reordering an
       entry silently rewrites what every existing player owns. Parts need a stable id before
       the catalogue grows, not after. See the log entry.
-- [ ] **Free credits button for testers.** Beta only, with on-screen text saying
+- [x] **Free credits button for testers.** Beta only, with on-screen text saying
       credits have no real-world value and the button goes at launch.
+      Done on 2026-12-14. **The existing refill could not have served the beta**: it is
+      compiled out unless `UNITY_EDITOR` or `DEVELOPMENT_BUILD`, and a tester is handed a
+      release player, so the one credit tap in the game is absent from the only build that
+      needs it — the same dead end the cue run found from the other end. `TesterCredits` is a
+      second tap on its own channel: a `DRIPKINGS_BETA` define declared per build plan and
+      compiled in per build rather than written into ProjectSettings, carried by one new
+      release-flavoured `MVP-beta` plan and asserted absent from every other, so *beta only*
+      and *goes at launch* are facts about the build rather than things to remember. Both
+      notices sit beside the button on the tablet, in the slot "MORE APPS COMING" holds in
+      every other build, so the slot comes back with nothing left behind when the define
+      goes. The grant goes in through `Receive`, the one credit verb, and the save counts
+      what it has been handed — a counter, not a ceiling. 51 assertions in a new `TESTER`
+      suite and 35 more in `BUILD_FLAVOUR`.
+      **Two judgement calls for the owner.** 250 a press is a figure neither doc names. And
+      the button goes at launch but the credits do not: a save is a save, so a tester who
+      installs a launch build over a beta keeps whatever they granted themselves, and that
+      new counter is the only thing that can say so. See the log entry.
 - [ ] **Feedback button.** So bug reports arrive with context instead of scattered
       messages.
 
