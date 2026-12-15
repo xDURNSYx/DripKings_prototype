@@ -93,8 +93,9 @@ namespace DripKings.EditorTools
                     "and the car is no longer the player's", ref count);
                 Assert(!store.HasKey(CarOwnership.OwnedKeyPrefix + id) &&
                        !store.HasKey(CarOwnership.BodyKeyPrefix + id) &&
-                       !store.HasKey(CarOwnership.ConditionKeyPrefix + id),
-                    "with none of its three keys left behind: a car half-removed is a car " +
+                       !store.HasKey(CarOwnership.ConditionKeyPrefix + id) &&
+                       !store.HasKey(CarOwnership.BodyClassKeyPrefix + id),
+                    "with none of its four keys left behind: a car half-removed is a car " +
                     "the next valuation would price off whatever survived", ref count);
                 Assert(!store.HasKey(CarOwnership.RosterKey),
                     "a fleet sold down to nothing leaves no roster at all, so the save reads " +

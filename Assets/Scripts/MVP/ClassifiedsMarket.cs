@@ -31,13 +31,18 @@ namespace DripKings.MVP
         public const int MaxShopStockPerListing = 999;
 
         /// <summary>
-        /// What a listing will go on. One real value today: everything in the catalogue fits
-        /// every car, because there is one car and it has no attributes to match against.
+        /// What a listing will go on: every car, or only cars of one body.
         ///
-        /// Typed rather than a sentence, so the wrong-part items further down the queue compare
-        /// a value instead of parsing prose, and a second kind of fitment becomes a member here
-        /// rather than a new spelling of a string in however many entries the catalogue holds by
-        /// then. The player-facing wording lives in <see cref="FitmentLabel"/>, once.
+        /// Typed rather than a sentence, which is what the fitment item bought a run ago: a
+        /// second kind of fitment is a member here rather than a new spelling of a string in
+        /// however many entries the catalogue holds. The player-facing wording lives in
+        /// <see cref="FitmentLabel"/>, once.
+        ///
+        /// <para>A car's own body is <see cref="CarCatalog.BodyClass"/> and deliberately not
+        /// this type. A car must not be able to declare itself <see cref="Anything"/>, which
+        /// would quietly make every part in the game fit it; two types make that unsayable
+        /// rather than something a suite has to catch. The one mapping between them lives in
+        /// <see cref="PartFitting.Fits"/>.</para>
         ///
         /// <see cref="Unknown"/> is nought deliberately. <see cref="GetPart"/> hands back
         /// <c>default(Part)</c> for an index that is not a listing, and a zero value of
@@ -47,7 +52,9 @@ namespace DripKings.MVP
         public enum PartFitment
         {
             Unknown = 0,
-            Anything = 1
+            Anything = 1,
+            Coupe = 2,
+            Sedan = 3
         }
 
         public struct Part
@@ -68,15 +75,27 @@ namespace DripKings.MVP
             }
         }
 
-        // Fitment is stated by every entry rather than defaulted by the constructor, which is the
-        // whole cost of adding the field now: three call sites to edit today, against however many
-        // the catalogue holds once cars and their parts land. A default would also let a later
-        // entry say nothing and be read as fitting everything, which is the one wrong answer.
+        // Fitment is stated by every entry rather than defaulted by the constructor. A default
+        // would let a later entry say nothing and be read as fitting everything, which is the
+        // one wrong answer: a part that fits nothing is a visible bug, a part that silently
+        // fits everything is a wrong purchase nobody can see coming.
+        //
+        // THE CATALOGUE IS DELIBERATELY NOT GROWN HERE, and the wrong-part item is the one that
+        // would have grown it. Three reasons, in order of consequence. CustomerFlow.NeedFor is
+        // a modulus over PartCount, so a fourth listing changes what every simulated customer
+        // arrives wanting, and the 180-day sweep table two runs built the demand finding on
+        // would quietly become a different table. DripKingsTabletView.CatalogRowCapacity is
+        // three, pinned by the gate so a fourth row fails a suite instead of being found in a
+        // screenshot. And part ownership is still keyed off the index below, which five runs
+        // have flagged: inserting or reordering an entry rewrites what every existing save
+        // owns, and a resale price now makes that cost money. Fitment mattering needs two
+        // fitments among the listings that exist, not more listings; content is cheap to add
+        // once parts carry a stable id, and dear to add before.
         private static readonly Part[] Catalog =
         {
             new Part("Street Intake", "Entry-level engine airflow upgrade", 60, 20, PartFitment.Anything),
-            new Part("Sport Brake Kit", "Better stopping hardware", 85, 30, PartFitment.Anything),
-            new Part("Performance Tires", "Street-grip wheel package", 110, 25, PartFitment.Anything)
+            new Part("Sport Brake Kit", "Big-rotor stopping hardware, two-door spindles", 85, 30, PartFitment.Coupe),
+            new Part("Performance Tires", "Street-grip wheel package, four-door bolt pattern", 110, 25, PartFitment.Sedan)
         };
 
         /// <summary>
@@ -98,15 +117,18 @@ namespace DripKings.MVP
             IsValid(index) ? Catalog[index].Fitment : PartFitment.Unknown;
 
         /// <summary>
-        /// How a listing's fitment reads to a player. Nothing draws it yet - this item changes no
-        /// behaviour - but the words live here rather than in a screen, so the paper and the
-        /// tablet cannot end up spelling them two ways when they do.
+        /// How a listing's fitment reads to a player, in its own right. The words live here
+        /// rather than in a screen, so the paper and the service page cannot spell them two
+        /// ways. What a row says about this part against <i>this player's</i> car is
+        /// <see cref="PartFitting.LabelFor"/>, which falls back to this when it fits.
         /// </summary>
         public static string FitmentLabel(int index)
         {
             switch (FitmentOf(index))
             {
                 case PartFitment.Anything: return "Fits anything";
+                case PartFitment.Coupe: return "Coupes only";
+                case PartFitment.Sedan: return "Sedans only";
                 default: return string.Empty;
             }
         }
@@ -177,9 +199,26 @@ namespace DripKings.MVP
             return true;
         }
 
+        /// <summary>
+        /// Pays a mechanic to bolt an owned part to the car being driven.
+        ///
+        /// <para><b>A part that does not fit is refused here, and nowhere else.</b> That is the
+        /// line the wrong-part item draws: the <i>listing</i> is never filtered and the
+        /// purchase is never refused, because the mistake is meant to stay possible — but a
+        /// brake kit for a two-door does not go on a four-door, and pretending otherwise would
+        /// make fitment a label rather than a fact. So the money can be wasted and the part
+        /// cannot be fitted, which is exactly what makes <see cref="SellPart"/> the way out.</para>
+        ///
+        /// <para>The guard is in the model rather than in the screen that draws the button, so
+        /// a second caller cannot bypass it — the newspaper view, which no scene reaches,
+        /// installs parts too and would have been that caller. Screens still ask
+        /// <see cref="PartFitting.FitsDrivenCar"/> first, so a button that cannot work is not
+        /// drawn; a refusal here is the backstop, not the message.</para>
+        /// </summary>
         public static bool PayToInstall(int index)
         {
             if (!IsValid(index) || !OwnsPart(index) || InstalledPart(index)) return false;
+            if (!PartFitting.FitsDrivenCar(index)) return false;
             if (!TrySpend(LaborPrice(index))) return false;
             Store.SetInt(InstalledKey(index), 1);
             Store.Save();
@@ -271,10 +310,11 @@ namespace DripKings.MVP
         /// same way nothing outside this class touches the balance except through
         /// <see cref="Receive"/> and <see cref="TrySpend"/>.</para>
         ///
-        /// <para>Deliberately not a per-part verb. There is no way yet to sell one part on its
-        /// own — <see cref="CarValuation.PartResalePrice"/> prices that trade and no verb makes
-        /// it — and inventing a half of it here would be a second route out of part ownership
-        /// for the wrong-part item to find and have to honour.</para>
+        /// <para>Deliberately all-or-nothing rather than per-part: a car changing hands takes
+        /// everything bolted to it. Selling one part on its own is <see cref="SellPart"/>,
+        /// which the wrong-part item added, and the two are kept apart because they answer
+        /// different questions — this one is paid for by the car's price and pays nothing of
+        /// its own.</para>
         /// </summary>
         public static int ReleaseFittedParts()
         {
@@ -288,6 +328,58 @@ namespace DripKings.MVP
             }
             if (released > 0) Store.Save();
             return released;
+        }
+
+        /// <summary>
+        /// What a dealer would pay the player for a part they own, fitted or not. Nought for a
+        /// part they do not own, so a screen can ask without first asking whether there is
+        /// anything to ask about.
+        ///
+        /// The one place that decides whether this part counts as fitted. A screen working
+        /// that out for itself would be a second answer to the question that sets the price.
+        /// </summary>
+        public static int PartSellBackPrice(int index) =>
+            OwnsPart(index) ? CarValuation.PartResalePrice(index, InstalledPart(index)) : 0;
+
+        /// <summary>
+        /// Sells one part back. The recoverable half of the wrong-part item: a part bought for
+        /// a car it does not fit can be turned back into credits, at a loss.
+        ///
+        /// <para><b>The loss is the point and it is not a punishment.</b> A part resells at
+        /// half of the lowest price the game will ever sell it for — see
+        /// <see cref="CarValuation.PartResalePrice"/> — so buying and selling the same part in
+        /// a loop costs money every time round. One number used for both directions would be a
+        /// money printer with no car required, which is the thing this verb could most easily
+        /// have been. The fitment suite sweeps every listing against both discount states to
+        /// hold it.</para>
+        ///
+        /// <para><b>A fitted part can be sold, and takes the worse price.</b> Pulling a part
+        /// off a car does not make it new, so the fitted rate applies, and the car's value
+        /// falls by what left it — <see cref="CarValuation.FittedPartsValue"/> reads the same
+        /// flags this clears, so nothing has to be told. Refusing to sell a fitted part would
+        /// have meant inventing an unfit verb nobody asked for.</para>
+        ///
+        /// <para><b>Ownership goes, exactly as it does in
+        /// <see cref="ReleaseFittedParts"/>.</b> A part that has been paid for is gone: leaving
+        /// the owned flag behind would let a player sell the same part again, or refit it for
+        /// the labour charge having already been paid for it.</para>
+        ///
+        /// <para>Order mirrors <see cref="CarOwnership.TrySell"/>, and for the same reason. The
+        /// price is read before anything is cleared, since clearing changes it, and the money
+        /// arrives before the record is torn up: a <see cref="Receive"/> refused on overflow
+        /// leaves the player still owning their part rather than having given it away.</para>
+        /// </summary>
+        public static bool SellPart(int index)
+        {
+            if (!IsValid(index) || !OwnsPart(index)) return false;
+
+            int offer = PartSellBackPrice(index);
+            if (!Receive(offer)) return false;
+
+            Store.DeleteKey(InstalledKey(index));
+            Store.DeleteKey(PartKey(index));
+            Store.Save();
+            return true;
         }
 
         // Credits can now flow in as well as out, which is what makes anything downstream

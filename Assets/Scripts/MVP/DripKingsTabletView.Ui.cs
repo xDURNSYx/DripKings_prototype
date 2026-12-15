@@ -254,9 +254,13 @@ namespace DripKings.MVP
                 DripKingsUi.Label(root, "Car Note " + i, 171f, y + 34f, 620f, 22f,
                     listing.Description, 14, DripKingsUi.Muted,
                     TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+                // The body goes beside the condition because the parts page is now sorted by
+                // it: a player cannot be expected to match "Coupes only" against a car whose
+                // shape no screen ever told them.
                 DripKingsUi.Label(root, "Car Condition " + i, 742f, y + 34f, 160f, 22f,
-                    CarCatalog.ConditionLabel(i), 14, DripKingsUi.Muted,
-                    TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
+                    CarCatalog.BodyLabel(listing.Body) + " - " + CarCatalog.ConditionLabel(i),
+                    14, DripKingsUi.Muted, TextAlignmentOptions.MidlineRight, FontStyles.Normal,
+                    false);
                 if (owned)
                 {
                     // The row the player owns carries both halves of what they can do with
@@ -295,15 +299,32 @@ namespace DripKings.MVP
             DrawCatalog(root, false);
         }
 
+        /// <summary>
+        /// The parts list, drawn for the car the player is actually in: the ones that fit
+        /// first, the ones that do not still listed underneath and still buyable.
+        ///
+        /// <para><b>Weighted, not filtered, which is the item in one line.</b> Hiding a part
+        /// that will not fit would make the wrong purchase impossible and the resale counter
+        /// pointless. So the order leans and the row says so, and nothing stops the player
+        /// paying for a part that will not go on — the row marks it before they do, and D-BAY
+        /// buys it back after, at a loss.</para>
+        ///
+        /// <para>The order comes from <see cref="PartFitting.OrderForDrivenCar"/> and the row
+        /// names keep the part's own index, so a row is still named after the part it draws
+        /// rather than after the slot it landed in.</para>
+        /// </summary>
         private void DrawCatalog(RectTransform root, bool classifieds)
         {
-            for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+            int[] order = PartFitting.OrderForDrivenCar();
+            for (int row = 0; row < order.Length; row++)
             {
+                int i = order[row];
                 var part = ClassifiedsMarket.GetPart(i);
+                bool fits = PartFitting.FitsDrivenCar(i);
                 // Same geometry as the car rows, off the same two constants, so
                 // CatalogRowCapacity is a true statement about both lists rather than
                 // about whichever one it was written for.
-                float y = RowTop + i * RowStep;
+                float y = RowTop + row * RowStep;
                 int index = i;
                 DripKingsUi.Panel(root, "Part " + i, 154f, y, 970f, 61f, DripKingsUi.Tile);
                 DripKingsUi.Label(root, "Part Name " + i, 171f, y + 5f, 520f, 30f, part.Name, 21,
@@ -311,10 +332,25 @@ namespace DripKings.MVP
                 DripKingsUi.Label(root, "Part Note " + i, 171f, y + 34f, 620f, 22f,
                     part.Description, 14, DripKingsUi.Muted,
                     TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+                // The same slot the car rows put a condition in, and for the same job: the
+                // one fact about this row that decides whether buying it was a mistake.
+                DripKingsUi.Label(root, "Part Fit " + i, 742f, y + 34f, 160f, 22f,
+                    PartFitting.LabelForDrivenCar(i), 14,
+                    fits ? DripKingsUi.Muted : DripKingsUi.Gold,
+                    TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
 
                 if (ClassifiedsMarket.OwnsPart(i))
-                    DripKingsUi.Label(root, "Owned " + i, 934f, y + 11f, 164f, 39f, "OWNED", 17,
+                {
+                    // An owned row carries the way out, exactly as an owned car's does. SELL
+                    // is the recoverable half of the wrong-part item, and a player holding a
+                    // part they cannot fit has no other screen to take it to.
+                    DripKingsUi.SmallButton(root, "Sell Part " + i, 896f, y + 12f, 100f, 38f,
+                        "SELL " + ClassifiedsMarket.PartSellBackPrice(i) + " CR",
+                        () => SellPart(index, part.Name));
+                    DripKingsUi.Label(root, "Owned " + i, 1001f, y + 11f, 100f, 39f,
+                        ClassifiedsMarket.InstalledPart(i) ? "FITTED" : "OWNED", 15,
                         DripKingsUi.Gold, TextAlignmentOptions.Center, FontStyles.Bold, false);
+                }
                 else
                     DripKingsUi.SmallButton(root, "Buy " + i, 896f, y + 12f, 205f, 38f,
                         "BUY " + ClassifiedsMarket.PartPrice(i) + " CR",
@@ -384,11 +420,45 @@ namespace DripKings.MVP
                 : "Cannot drive " + carName + ": not yours.");
         }
 
+        /// <summary>
+        /// Buys a part, fitting or not. The notice is where a wrong purchase is owned up to:
+        /// telling a player to "install through DEP BOYS" a part that DEP BOYS will refuse is
+        /// the dead-end pattern the cue table exists to stop, so a part that will not go on
+        /// this car says what it needs and where it can be sold instead.
+        /// </summary>
         private void BuyPart(int index, string partName)
         {
-            SetNotice(ClassifiedsMarket.BuyPart(index)
+            if (!ClassifiedsMarket.BuyPart(index))
+            {
+                SetNotice("Cannot purchase " + partName + ": check credits or ownership.");
+                return;
+            }
+
+            SetNotice(PartFitting.FitsDrivenCar(index)
                 ? partName + " purchased. Install through DEP BOYS."
-                : "Cannot purchase " + partName + ": check credits or ownership.");
+                : partName + " purchased, but it will not fit " +
+                  CarOwnership.NameOf(CarOwnership.ActiveCarId) + ". " +
+                  ClassifiedsMarket.FitmentLabel(index) + "; SELL on its row buys it back.");
+        }
+
+        /// <summary>
+        /// Sells a part back. The notice carries what it fetched and, when it was fitted, that
+        /// it has come off the car — a figure the player would otherwise find by noticing their
+        /// car is worth less.
+        /// </summary>
+        private void SellPart(int index, string partName)
+        {
+            int offer = ClassifiedsMarket.PartSellBackPrice(index);
+            bool wasFitted = ClassifiedsMarket.InstalledPart(index);
+
+            if (!ClassifiedsMarket.SellPart(index))
+            {
+                SetNotice("Cannot sell " + partName + ": not yours to sell.");
+                return;
+            }
+
+            SetNotice(partName + " sold for " + offer + " CR" +
+                (wasFitted ? ", taken off the car." : "."));
         }
 
         // ----------------------------------------------------------------------- service
@@ -441,6 +511,14 @@ namespace DripKings.MVP
                 else if (!ClassifiedsMarket.OwnsPart(i))
                     DripKingsUi.Label(root, "Not Owned " + i, 810f, y + 8f, 285f, 30f,
                         "BUY PART FIRST", 16, DripKingsUi.Muted, TextAlignmentOptions.Center,
+                        FontStyles.Bold, false);
+                // A part this car cannot take gets a reason instead of a button.
+                // PayToInstall would refuse it, and a button that charges nothing and does
+                // nothing is the dead control two runs have already gone and removed from
+                // this project.
+                else if (!PartFitting.FitsDrivenCar(i))
+                    DripKingsUi.Label(root, "Wrong Fit " + i, 810f, y + 8f, 285f, 30f,
+                        "WON'T FIT THIS CAR", 16, DripKingsUi.Gold, TextAlignmentOptions.Center,
                         FontStyles.Bold, false);
                 else
                     DripKingsUi.SmallButton(root, "Install " + i, 875f, y + 7f, 220f, 35f,

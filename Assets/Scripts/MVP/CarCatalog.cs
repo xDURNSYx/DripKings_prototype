@@ -56,11 +56,36 @@ namespace DripKings.MVP
         public const int RoughCondition = 400;
 
         /// <summary>
+        /// What shape of car this is, which is the only thing about a car that decides whether
+        /// a part goes on it.
+        ///
+        /// <para>The wrong-part item is the one that gets to invent this. The cars item left it
+        /// out on purpose — "inventing car attributes before the wrong-part item needs them is
+        /// a guess that later code would have to honour" — so this is that attribute, and it is
+        /// deliberately the smallest one that makes a misfit possible. One axis, two bodies. A
+        /// car is not an engine size, a drivetrain or a year, because nothing yet would read
+        /// any of those and a field nothing reads is a field that drifts.</para>
+        ///
+        /// <para><b>There is no <c>Anything</c> here, and that absence is the design.</b> A car
+        /// that declared itself universal would make every part in the game fit it, silently,
+        /// and from the wrong side of the comparison. <see cref="ClassifiedsMarket.PartFitment"/>
+        /// is where universality can be said; keeping the two types apart means a car cannot
+        /// say it. <see cref="Unknown"/> is nought for the same reason the part side's is: a
+        /// defaulted car takes nothing but a universal part.</para>
+        /// </summary>
+        public enum BodyClass
+        {
+            Unknown = 0,
+            Coupe = 1,
+            Sedan = 2
+        }
+
+        /// <summary>
         /// One car offered for sale. Everything a row in the paper draws and everything the
         /// price is worked out from, and nothing else: no stock count, because a pre-built
-        /// car is one car rather than a shelf of them, and no fitment, because parts fit
-        /// anything in this build and inventing car attributes before the wrong-part item
-        /// needs them is a guess that later code would have to honour.
+        /// car is one car rather than a shelf of them, and now a <see cref="BodyClass"/>,
+        /// because the wrong-part item is the one that needed a car to have an attribute at
+        /// all and so is the one allowed to add it.
         /// </summary>
         public struct Listing
         {
@@ -88,8 +113,15 @@ namespace DripKings.MVP
             /// </summary>
             public readonly int AskingPermille;
 
+            /// <summary>
+            /// What shape of car it is, which is what decides whether a part goes on it.
+            /// Stated rather than defaulted, so a listing cannot say nothing and be read as
+            /// taking nothing but universal parts.
+            /// </summary>
+            public readonly BodyClass Body;
+
             public Listing(string id, string name, string description, int bodyValue,
-                int condition, int askingPermille)
+                int condition, int askingPermille, BodyClass body)
             {
                 Id = id;
                 Name = name;
@@ -97,6 +129,7 @@ namespace DripKings.MVP
                 BodyValue = bodyValue;
                 Condition = condition;
                 AskingPermille = askingPermille;
+                Body = body;
             }
         }
 
@@ -125,13 +158,14 @@ namespace DripKings.MVP
             // cost exactly the opening allowance by reference instead of by coincidence.
             new Listing("beater-coupe", "'88 Street Coupe",
                 "Nothing fancy, nothing wrong with it. Clean title, keys in hand.",
-                CarValuation.PrototypeCarValue, CarValuation.MintCondition, MinAskingPermille),
+                CarValuation.PrototypeCarValue, CarValuation.MintCondition, MinAskingPermille,
+                BodyClass.Coupe),
             new Listing("hauler-sedan", "'96 Four-Door Hauler",
                 "Daily driver with honest miles. Needs tyres before winter.",
-                420, 820, 1100),
+                420, 820, 1100, BodyClass.Sedan),
             new Listing("weekend-coupe", "'02 Weekend Coupe",
                 "Garage kept, second owner. Serious buyers only.",
-                900, 950, 1150)
+                900, 950, 1150, BodyClass.Coupe)
         };
 
         /// <summary>How many cars the paper is carrying.</summary>
@@ -246,6 +280,30 @@ namespace DripKings.MVP
             for (int i = 0; i < Listings.Length; i++)
                 if (AskingPrice(i) <= credits) count++;
             return count;
+        }
+
+        /// <summary>
+        /// What shape of car a listing is. <see cref="BodyClass.Unknown"/> for a position
+        /// that is not one, following the market's habit of answering a bad index with
+        /// nothing rather than throwing — and Unknown takes nothing but a universal part, so
+        /// a non-listing cannot claim to accept a specific one.
+        /// </summary>
+        public static BodyClass BodyClassOf(int index) =>
+            IsValid(index) ? Listings[index].Body : BodyClass.Unknown;
+
+        /// <summary>
+        /// How a body reads to a player. Here rather than in a screen for the same reason
+        /// <see cref="ConditionLabel"/> is: two screens now draw a car, and a car described
+        /// two ways is a car a player cannot match to a part.
+        /// </summary>
+        public static string BodyLabel(BodyClass body)
+        {
+            switch (body)
+            {
+                case BodyClass.Coupe: return "Coupe";
+                case BodyClass.Sedan: return "Sedan";
+                default: return string.Empty;
+            }
         }
 
         /// <summary>

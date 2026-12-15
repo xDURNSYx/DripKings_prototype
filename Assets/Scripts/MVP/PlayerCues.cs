@@ -95,6 +95,16 @@ namespace DripKings.MVP
                 () => ClassifiedsMarket.Credits < CheapestListing && CarOwnership.OwnsAnyCar,
                 Place.Hub, Place.Garage, Place.Tablet),
 
+            // Ahead of "broke" for the same reason the car hatch is: a wrong part is money the
+            // player can get back today, and a broke player holding one is better told that
+            // than told to go and race. Ahead of "unfitted-part" because a part that cannot be
+            // fitted must never be answered with the line that says where fitting is done -
+            // that is the dead-end pattern this table was built to stop.
+            new Cue("wrong-part",
+                "A part you own will not fit this car. D-BAY in the TABLET buys parts back.",
+                () => PartFitting.HasWrongPart,
+                Place.Hub, Place.Tablet),
+
             new Cue("broke",
                 "Nothing in the shops is within reach yet. A race finish pays.",
                 () => ClassifiedsMarket.Credits < CheapestListing,
@@ -159,16 +169,24 @@ namespace DripKings.MVP
         }
 
         /// <summary>
-        /// Whether the player has bought a part and never paid to have it fitted. A quiet
-        /// stall: the part is in the save, nothing on the car changed, and the labour charge
-        /// is a second step nothing announces.
+        /// Whether the player has bought a part that <i>can</i> be fitted and never paid to
+        /// have it fitted. A quiet stall: the part is in the save, nothing on the car changed,
+        /// and the labour charge is a second step nothing announces.
+        ///
+        /// <para>A part that will not go on the car being driven is excluded, and that is the
+        /// whole of why this read changed when fitment started meaning something. Counting it
+        /// would answer a player who bought the wrong thing with the line that says where
+        /// fitting is done, sending them to DEP BOYS to be refused — the same dead end the
+        /// garage's old hint was, reached from the other side. A wrong part has its own cue,
+        /// and that cue points at the counter that buys it back.</para>
         /// </summary>
         public static bool HasUnfittedPart
         {
             get
             {
                 for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
-                    if (ClassifiedsMarket.OwnsPart(i) && !ClassifiedsMarket.InstalledPart(i))
+                    if (ClassifiedsMarket.OwnsPart(i) && !ClassifiedsMarket.InstalledPart(i) &&
+                        PartFitting.FitsDrivenCar(i))
                         return true;
                 return false;
             }

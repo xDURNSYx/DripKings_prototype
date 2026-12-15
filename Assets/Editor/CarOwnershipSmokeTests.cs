@@ -76,10 +76,13 @@ namespace DripKings.EditorTools
             {
                 CarOwnership.OwnedKeyPrefix,
                 CarOwnership.BodyKeyPrefix,
-                CarOwnership.ConditionKeyPrefix
+                CarOwnership.ConditionKeyPrefix,
+                // Added by the wrong-part item, which gave a car a shape and had to write it
+                // down for the same reason the body value is written down.
+                CarOwnership.BodyClassKeyPrefix
             };
-            Assert(prefixes.Count == 3,
-                "the three per-car keys have three different prefixes, or two facts about a " +
+            Assert(prefixes.Count == 4,
+                "the four per-car keys have four different prefixes, or two facts about a " +
                 "car are being written over each other", ref count);
             Assert(!prefixes.Contains(CarOwnership.RosterKey) &&
                    CarOwnership.RosterKey != CarOwnership.ActiveKey,
@@ -175,7 +178,8 @@ namespace DripKings.EditorTools
                     "the car is on the roster, by its id", ref count);
                 Assert(store.HasKey(CarOwnership.OwnedKeyPrefix + id) &&
                        store.HasKey(CarOwnership.BodyKeyPrefix + id) &&
-                       store.HasKey(CarOwnership.ConditionKeyPrefix + id),
+                       store.HasKey(CarOwnership.ConditionKeyPrefix + id) &&
+                       store.HasKey(CarOwnership.BodyClassKeyPrefix + id),
                     "and is written down under keys carrying that id, not its position in " +
                     "the paper: this is the bug part ownership still has", ref count);
                 Assert(!store.HasKey(CarOwnership.OwnedKeyPrefix + cheapest),

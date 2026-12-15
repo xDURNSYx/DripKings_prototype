@@ -85,9 +85,16 @@ namespace DripKings.EditorTools
                     "shop unlocks wholesale prices and installation skill", ref assertions);
                 Assert(ClassifiedsMarket.BuyPart(2) && ClassifiedsMarket.Credits == 17,
                     "wholesale price applied", ref assertions);
-                Assert(ClassifiedsMarket.PayToInstall(2) &&
-                       ClassifiedsMarket.Credits == 17 && ClassifiedsMarket.InstalledPart(2),
-                    "owned shop installs for zero labor charge", ref assertions);
+                // Was "owned shop installs for zero labor charge" against this listing, which
+                // it can no longer be: listing 2 is for another body, and the wrong-part item
+                // made that a refusal rather than a label. The zero-labour property is still
+                // covered below, on the listing this car can actually take. What is asserted
+                // here instead is the half of the item that costs money: the purchase went
+                // through at the wholesale price and the fitting will not.
+                Assert(!ClassifiedsMarket.PayToInstall(2) &&
+                       ClassifiedsMarket.Credits == 17 && !ClassifiedsMarket.InstalledPart(2),
+                    "a part bought for another body cannot be fitted, and the refusal charges " +
+                    "nothing", ref assertions);
                 Assert(!ClassifiedsMarket.BuyPart(2) && ClassifiedsMarket.Credits == 17,
                     "discounted duplicate purchase rejected", ref assertions);
 
@@ -140,23 +147,38 @@ namespace DripKings.EditorTools
                 Assert(ClassifiedsMarket.PayToInstall(1) && ClassifiedsMarket.Credits == 65,
                     "the spend path still clears after a receipt", ref assertions);
 
-                // Fitment on the catalogue. Every listing fits every car, which is the whole of
-                // the field's content today; what it buys is that the value is typed and stated
-                // per entry, so the wrong-part items later compare it rather than invent it. The
-                // assertions that matter are the two that are not about "anything": that no entry
-                // may be Unknown, and that an index which is not a listing lands on Unknown
-                // instead of silently reporting that it fits every car.
+                // Fitment on the catalogue: that every entry states one, that the two reads
+                // agree, and that every stated value has words for a player. What a fitment
+                // means against a particular car - and the purchase, refusal and resale that
+                // follow from it - is the FITMENT suite's, not this one's.
+                //
+                // The two assertions that have always mattered are still the ones that are not
+                // about any particular value: that no entry may be Unknown, and that an index
+                // which is not a listing lands on Unknown instead of silently reporting that it
+                // fits every car.
                 int creditsBeforeFitment = ClassifiedsMarket.Credits;
+                bool anyUniversal = false;
+                bool anySpecific = false;
                 for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
                 {
-                    Assert(ClassifiedsMarket.GetPart(i).Fitment ==
-                           ClassifiedsMarket.PartFitment.Anything,
-                        "listing " + i + " states that it fits anything", ref assertions);
-                    Assert(ClassifiedsMarket.FitmentOf(i) == ClassifiedsMarket.GetPart(i).Fitment,
+                    ClassifiedsMarket.PartFitment fitment = ClassifiedsMarket.GetPart(i).Fitment;
+                    Assert(fitment != ClassifiedsMarket.PartFitment.Unknown,
+                        "listing " + i + " states a fitment", ref assertions);
+                    Assert(ClassifiedsMarket.FitmentOf(i) == fitment,
                         "listing " + i + " reports one fitment through both reads", ref assertions);
-                    Assert(ClassifiedsMarket.FitmentLabel(i) == "Fits anything",
-                        "listing " + i + " reads as fits anything", ref assertions);
+                    Assert(!string.IsNullOrEmpty(ClassifiedsMarket.FitmentLabel(i)),
+                        "listing " + i + " has words for what it fits", ref assertions);
+                    if (fitment == ClassifiedsMarket.PartFitment.Anything) anyUniversal = true;
+                    else anySpecific = true;
                 }
+                // The catalogue is not grown by the wrong-part item, so the only thing making
+                // a wrong purchase reachable at all is that these three listings do not all
+                // say the same thing. A catalogue that drifted back to all-universal would
+                // leave every assertion in the FITMENT suite passing against a game in which
+                // the mistake could not be made.
+                Assert(anyUniversal && anySpecific,
+                    "the catalogue carries both a universal listing and one for a single body, " +
+                    "or no wrong part can be bought in the game at all", ref assertions);
                 Assert(ClassifiedsMarket.FitmentOf(-1) == ClassifiedsMarket.PartFitment.Unknown &&
                        ClassifiedsMarket.FitmentOf(ClassifiedsMarket.PartCount) ==
                            ClassifiedsMarket.PartFitment.Unknown,

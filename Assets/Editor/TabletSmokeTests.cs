@@ -52,6 +52,12 @@ namespace DripKings.EditorTools
             ("SELLING",     CarSellBackSmokeTests.Run),
             ("ALLOWANCE",   StartingAllowanceSmokeTests.Run),
             ("CUES",        PlayerCueSmokeTests.Run),
+            // Then fitment, which is the two catalogues read against each other: a part that
+            // goes on one body and not another, the order the paper lists them in, the
+            // purchase that is allowed to be a mistake and the resale that undoes it. It runs
+            // after CUES because a wrong part earns a cue, so a cue table that broke should
+            // name itself above rather than surface here as a nudge pointing the wrong way.
+            ("FITMENT",     PartFitmentSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),

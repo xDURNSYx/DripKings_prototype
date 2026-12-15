@@ -34,6 +34,15 @@ namespace DripKings.MVP
     /// stable part id this project still lacks — the only assignment that invents no data is
     /// that the parts are on the car the player is in.</para>
     ///
+    /// <para><b>Which car that is now decides what can be fitted at all.</b> A car has a
+    /// <see cref="CarCatalog.BodyClass"/> from the wrong-part item, written down at purchase
+    /// like its body value, and <see cref="PartFitting"/> compares it against what a part
+    /// declares. One consequence falls straight out of parts being flags on the save rather
+    /// than on a car: changing cars can strand a fitted part on a body it does not suit. It
+    /// stays fitted and stays counted, because nothing is written when the player swaps and
+    /// taking a part off a car the player is no longer in would be a silent charge; what
+    /// changes is that the part reads as wrong until they swap back or sell it.</para>
+    ///
     /// In-game credits only. No token, no convertibility, no real-world value.
     /// </summary>
     public static class CarOwnership
@@ -48,6 +57,14 @@ namespace DripKings.MVP
 
         /// <summary>What state an owned car is in, suffixed with the id.</summary>
         public const string ConditionKeyPrefix = Prefix + "ConditionV1.";
+
+        /// <summary>
+        /// What shape of car an owned one is, suffixed with the id. Written down at purchase
+        /// for the same reason the body value is: a listing re-classed in the paper must not
+        /// be able to make a part somebody already bought fit, or stop fitting, a car they
+        /// already own.
+        /// </summary>
+        public const string BodyClassKeyPrefix = Prefix + "BodyClassV1.";
 
         /// <summary>The ids of every car owned, in the order they were bought.</summary>
         public const string RosterKey = Prefix + "RosterV1";
@@ -67,6 +84,20 @@ namespace DripKings.MVP
         /// and a save hand-edited to nothing read the same way.
         /// </summary>
         public const string StarterCar = "";
+
+        /// <summary>
+        /// What shape the starter car is. A coupe, which is a judgement call with a
+        /// consequence worth naming: a brand-new player driving it can fit the universal part
+        /// and the coupe part, so their very first purchase cannot be a mistake they have to
+        /// sell their way out of on a 150-credit balance. The wrong part becomes reachable the
+        /// day they own a second kind of car, which is the day they can afford to get it
+        /// wrong. Making the loaner a sedan would put the trap in the first ten minutes.
+        ///
+        /// <para>It is a constant rather than a saved key because the starter car is not
+        /// property: there is nothing to write it against, and a loaner nobody bought cannot
+        /// have been re-classed under them.</para>
+        /// </summary>
+        public const CarCatalog.BodyClass StarterCarBody = CarCatalog.BodyClass.Coupe;
 
         /// <summary>
         /// The store in force, read through a property for the same reason the market reads
@@ -126,6 +157,41 @@ namespace DripKings.MVP
         /// </summary>
         public static int BodyValueOf(string id) =>
             Owns(id) ? Mathf.Max(0, Store.GetInt(BodyKeyPrefix + id, 0)) : 0;
+
+        /// <summary>
+        /// What shape a car is, which is the only thing that decides whether a part goes on
+        /// it. <see cref="StarterCarBody"/> for the starter car and
+        /// <see cref="CarCatalog.BodyClass.Unknown"/> for a car the player does not own, which
+        /// takes nothing but a universal part.
+        ///
+        /// <para><b>Read from the save, with the catalogue as a fallback for one case only.</b>
+        /// A car bought by a build older than the body class has no key — it was paid for
+        /// before cars had a shape — so its listing is asked instead, which is the one reading
+        /// that cannot be wrong for it: nothing had re-classed anything, because nothing had
+        /// classed anything. From the first purchase after this, the save answers, and the
+        /// paper cannot reach back into a car somebody owns. A car whose listing has also gone
+        /// reads as Unknown rather than guessing, and the only cost of that is a universal
+        /// part being the only thing it takes.</para>
+        /// </summary>
+        public static CarCatalog.BodyClass BodyClassOf(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return StarterCarBody;
+            if (!Owns(id)) return CarCatalog.BodyClass.Unknown;
+
+            string key = BodyClassKeyPrefix + id;
+            if (Store.HasKey(key))
+            {
+                int stored = Store.GetInt(key, 0);
+                if (System.Enum.IsDefined(typeof(CarCatalog.BodyClass), stored))
+                    return (CarCatalog.BodyClass)stored;
+                return CarCatalog.BodyClass.Unknown;
+            }
+
+            return CarCatalog.BodyClassOf(CarCatalog.IndexOf(id));
+        }
+
+        /// <summary>What shape the car being driven is.</summary>
+        public static CarCatalog.BodyClass DrivenCarBodyClass => BodyClassOf(ActiveCarId);
 
         /// <summary>
         /// What state a car is in, nought to mint, exactly as the save holds it. Accepts
@@ -264,6 +330,7 @@ namespace DripKings.MVP
             Store.SetInt(BodyKeyPrefix + listing.Id, Mathf.Max(0, listing.BodyValue));
             Store.SetInt(ConditionKeyPrefix + listing.Id,
                 Mathf.Clamp(listing.Condition, 0, CarValuation.Permille));
+            Store.SetInt(BodyClassKeyPrefix + listing.Id, (int)listing.Body);
             AddToRoster(listing.Id);
 
             if (DrivingStarterCar) Store.SetString(ActiveKey, listing.Id);
@@ -327,6 +394,7 @@ namespace DripKings.MVP
             Store.DeleteKey(OwnedKeyPrefix + id);
             Store.DeleteKey(BodyKeyPrefix + id);
             Store.DeleteKey(ConditionKeyPrefix + id);
+            Store.DeleteKey(BodyClassKeyPrefix + id);
             RemoveFromRoster(id);
 
             // Written rather than left to ActiveCarId's read-time fallback: the save should
@@ -368,6 +436,7 @@ namespace DripKings.MVP
                 Store.DeleteKey(OwnedKeyPrefix + ids[i]);
                 Store.DeleteKey(BodyKeyPrefix + ids[i]);
                 Store.DeleteKey(ConditionKeyPrefix + ids[i]);
+                Store.DeleteKey(BodyClassKeyPrefix + ids[i]);
             }
             Store.DeleteKey(RosterKey);
             Store.DeleteKey(ActiveKey);
