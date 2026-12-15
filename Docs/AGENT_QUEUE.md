@@ -310,7 +310,26 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       same `CarValuation.SetCondition` the damage item will call. 98 assertions in a new
       `OWNERSHIP` suite. **Owning a different car does not yet change what you drive**: no
       handling, no stats, no visuals. See the log entry.
-- [ ] **Selling a car back.** The escape hatch when a player is broke and stuck.
+- [x] **Selling a car back.** The escape hatch when a player is broke and stuck.
+      Done on 2026-12-15. `CarOwnership.TrySell` pays `SellBackPriceOf` in through `Receive`,
+      tears up the car's three keys and its roster entry, and lands a player who sold the car
+      they were in into their newest remaining car, or the starter car when the fleet is empty.
+      Selling the last car is allowed — it is the case the item exists for — because the starter
+      car sits outside the record and catches them.
+      **The item's real content is the fitted parts.** Fitting is a flag on the save, not on a
+      car, so a sale of the car being driven is paid for the parts bolted to it; leaving those
+      flags alone pays for the same brake kit on the next car and the car after that. A sale
+      that was paid for parts now releases them, **ownership included** — clearing the fitting
+      alone would leave the part refittable for the labour charge and sellable again, a printer
+      with an extra click in it. Selling a car you are not sitting in is priced without parts and
+      takes none, so keeping a part costs 9 credits of offer: a choice, not a loophole.
+      116 assertions in a new `SELLING` suite, including the buy-and-sell-back round trip run as
+      a loop until the balance refuses the next purchase, rather than reasoned about once.
+      **Two judgement calls.** Landing in the newest remaining car rather than the loaner, where
+      the buying item deliberately moves nobody. And `SELL` lives on the D-BAY listing row,
+      because that row doubles as the only place a car appears — so a car whose listing left the
+      paper would have no row and no way out. Nothing withdraws a listing today; the day
+      something does, that screen needs a fleet of its own. See the log entry.
 - [ ] **Wrong-part purchase and resale.** Listings weighted toward what fits, not
       filtered to it, so the mistake stays possible and recoverable.
 

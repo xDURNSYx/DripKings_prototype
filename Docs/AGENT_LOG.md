@@ -3,6 +3,93 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-15 06:36 — cars as property 4: selling a car back
+
+Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in 125 seconds, 18 suites, return code 0, 1174
+  assertions. Nothing pre-existing to reveal.
+- **The hatch opens because the last run left the starter car outside the record.** Selling
+  the only car a player owns is the case this item exists for, and it is safe only because
+  there is something underneath to land in. `TrySell` therefore allows an empty fleet and the
+  starter car catches them; a save sold down to nothing deletes its roster key and reads
+  exactly like one that never bought a car. That was a decision made last run and flagged for
+  the owner to reverse — if it is reversed, this item is the one that needs rereading first,
+  because a sellable starter car is a fresh save that can be cashed in for 105 credits on top
+  of the allowance.
+- **The item's whole hazard is the fitted parts, and it is not the one the spread guards
+  against.** The 30% dealer spread stops a car being bought and sold back at a profit, and the
+  suite sweeps that across every listing and then runs it as a loop until the balance refuses
+  the next purchase. What the spread does nothing about is that part fitting is a flag on the
+  save rather than on a car: `Describe` counts fitted parts against whichever car is being
+  driven, so selling that car is paid for them, and leaving the flags alone pays for the same
+  brake kit on the next car and the car after that. Buy a cheap car, fit a part, sell the car,
+  repeat. The sale now releases what it paid for, through a new
+  `ClassifiedsMarket.ReleaseFittedParts`.
+- **The release takes ownership, not just the fitting.** Clearing `PartInstalled` alone would
+  leave the player still owning a part they have just been paid for, free to bolt it to the
+  next car for the labour charge and be paid again — the same printer with one more click in
+  it. A part sold with a car is gone. The suite asserts the part is neither owned nor fitted
+  afterwards, that `FittedPartsValue` is nought, that the next car bought is worth its bare
+  body, and that the unfitted-part cue is not left nudging a player about a part they no
+  longer have.
+- **Selling a car you are not sitting in is priced without parts and takes none.** That is the
+  other half of the same rule and it is deliberately a route a player can use: take the wheel
+  of something else first and keep the part, for 9 credits less on the offer. Strictly less
+  money, which is what makes it a choice rather than a way round the release. Asserted in both
+  directions.
+- The release verb lives in `ClassifiedsMarket` because the part keys are that class's to
+  spell. `CarOwnership` calls it and never touches them, the same way nothing outside the
+  market moves credits except through `Receive` and `TrySpend`. It is deliberately not a
+  per-part verb: there is no way yet to sell one part on its own, and inventing half of one
+  here would be a second route out of part ownership for the wrong-part item to find.
+- Order inside `TrySell` mirrors `TryBuy` and for the same reason. The price is worked out
+  before anything is released, since releasing the parts would change it, and the money
+  arrives before any record is torn up — a `Receive` refused on overflow leaves the player
+  still owning their car rather than having given it away for nothing.
+- `SELL <offer> CR` sits on the D-BAY row beside a shortened `DRIVE`, and the row's notice
+  says what the car fetched, how many fitted parts went with it, and which car the player is
+  in now: three things they would otherwise discover by looking for something that is gone.
+  Two stale lines went with it — the section notice still said "Nobody is taking an offer yet"
+  and the page comment still said cars could not be bought, which has been false since last
+  run.
+- A `sell-a-car` cue goes in ahead of `broke`, because an escape hatch nobody is told about is
+  not an escape hatch. A broke player who owns a car is now pointed at D-BAY; a broke player
+  who owns none still gets the race line, since selling is not something they can do. The two
+  rules overlap on purpose — order is the cue table's whole priority rule.
+
+Gate after the change: PASS, first attempt, no fixes. 19 suites, return code 0, no
+`error CS`, no `_FAIL`. `DRIP_KINGS_SELLING_PASS` 116 assertions (new); CUES 66 to 78, which
+is the per-cue loop walking one more row. CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57,
+TUNING 139, CLASSIFIEDS 53, STORE 53, VALUATION 78, CARS 115, OWNERSHIP 98, ALLOWANCE 24,
+TESTER 51, FEEDBACK 85, MVP_SMOKE 25, TRACK 45, BUILD_FLAVOUR 127 all unchanged. 1174
+assertions to 1302, none lost, none rewritten.
+
+Verdict: PASS. Commit `0ac2db6`.
+
+For the owner, three things.
+
+1. **`SELL` is on the listing row, which is the only place a car appears.** That row doubles
+   as the player's garage entry, so an owned car whose listing left the paper would have no
+   row and no way out — the escape hatch closed by an edit to a catalogue. Nothing withdraws a
+   listing today and the suite does not pretend otherwise; the day something does, D-BAY needs
+   a fleet page of its own rather than a borrowed one. Worth knowing before the wrong-part
+   item grows the catalogues.
+2. **Two numbers nobody has chosen.** A player who sells the car they are in lands in their
+   newest remaining car rather than the loaner, which is the opposite of what buying does
+   deliberately — a purchase moves nobody who already chose a car, a sale leaves them nowhere
+   to stay. And keeping a fitted part by swapping cars before selling costs 9 credits at
+   today's prices, which is small enough that it is really a convenience rather than a price.
+   Say if either should read the other way.
+3. **Parts are still keyed off the catalogue index, and this is the fifth run to say so.**
+   This item had to work around it a second time: the release is all-or-nothing across every
+   fitted part because there is no part id to release one by, and the parts count against the
+   car being driven because they are not attached to a car at all. A stable part id is still
+   small and is now load-bearing for ownership, value and this release. The wrong-part item
+   directly above it in the queue is the one that grows the parts catalogue, which is the edit
+   that silently rewrites what every existing save owns.
+
 ## 2026-12-15 00:36 — cars as property 3: buying a car
 
 Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
