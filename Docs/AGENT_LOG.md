@@ -69,7 +69,7 @@ unchanged. 1076 assertions to 1174, none lost, none rewritten — which is the c
 matters for a run that changed what `CurrentCar`, `RecordedCondition` and `SetCondition`
 mean underneath three existing suites.
 
-Verdict: PASS. Commit `b0e5ff1`.
+Verdict: PASS. Commit `188ee8c`.
 
 For the owner, four things.
 
