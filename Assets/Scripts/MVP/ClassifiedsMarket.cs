@@ -241,6 +241,55 @@ namespace DripKings.MVP
             Store.Save();
         }
 
+        /// <summary>
+        /// How many catalogue parts are fitted right now. The figure a screen needs to tell a
+        /// player what is about to leave with a car, and the one the selling suite holds the
+        /// release against.
+        /// </summary>
+        public static int FittedPartCount
+        {
+            get
+            {
+                int fitted = 0;
+                for (int i = 0; i < Catalog.Length; i++)
+                    if (Store.GetInt(InstalledKey(i), 0) == 1) fitted++;
+                return fitted;
+            }
+        }
+
+        /// <summary>
+        /// Hands over every fitted part, because the car they are bolted to has changed hands.
+        /// Returns how many were released.
+        ///
+        /// <para><b>Ownership goes, not just the fitting.</b> Clearing the installed flag
+        /// alone would leave the player still owning a part they have just been paid for, free
+        /// to bolt it to the next car for the labour charge and be paid for it again, which is
+        /// a money printer with an extra click in it. A part sold with a car is gone.</para>
+        ///
+        /// <para>Here rather than in <see cref="CarOwnership"/> because the part keys are this
+        /// class's to spell. The car record calls it; it does not reach into these keys, the
+        /// same way nothing outside this class touches the balance except through
+        /// <see cref="Receive"/> and <see cref="TrySpend"/>.</para>
+        ///
+        /// <para>Deliberately not a per-part verb. There is no way yet to sell one part on its
+        /// own — <see cref="CarValuation.PartResalePrice"/> prices that trade and no verb makes
+        /// it — and inventing a half of it here would be a second route out of part ownership
+        /// for the wrong-part item to find and have to honour.</para>
+        /// </summary>
+        public static int ReleaseFittedParts()
+        {
+            int released = 0;
+            for (int i = 0; i < Catalog.Length; i++)
+            {
+                if (Store.GetInt(InstalledKey(i), 0) != 1) continue;
+                Store.DeleteKey(InstalledKey(i));
+                Store.DeleteKey(PartKey(i));
+                released++;
+            }
+            if (released > 0) Store.Save();
+            return released;
+        }
+
         // Credits can now flow in as well as out, which is what makes anything downstream
         // measurable. Mirrors TrySpend: a bad amount is refused outright rather than clamped,
         // and nothing is written when it is refused. Public where TrySpend is private because

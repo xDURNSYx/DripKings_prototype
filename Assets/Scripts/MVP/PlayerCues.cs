@@ -86,6 +86,15 @@ namespace DripKings.MVP
         /// </summary>
         private static readonly Cue[] cues =
         {
+            // Ahead of "broke" because a player with a car has a way out that a player
+            // without one does not, and an escape hatch nobody can find is not an escape
+            // hatch. The two rules overlap on purpose: order is the priority rule, so a broke
+            // owner is told about the hatch and a broke non-owner about the race.
+            new Cue("sell-a-car",
+                "Low on credits. D-BAY in the TABLET buys a car back, for less than it cost.",
+                () => ClassifiedsMarket.Credits < CheapestListing && CarOwnership.OwnsAnyCar,
+                Place.Hub, Place.Garage, Place.Tablet),
+
             new Cue("broke",
                 "Nothing in the shops is within reach yet. A race finish pays.",
                 () => ClassifiedsMarket.Credits < CheapestListing,

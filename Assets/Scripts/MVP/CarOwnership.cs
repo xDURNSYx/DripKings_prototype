@@ -21,8 +21,9 @@ namespace DripKings.MVP
     /// <see cref="CarValuation.PrototypeCarValue"/>, outside this record, not sellable and
     /// not in <see cref="Count"/>. Making it the player's first asset would hand a fresh save
     /// the opening allowance <i>and</i> a car the dealer pays for, which breaks "enough to get
-    /// into a cheap car and no further" the moment the next item lets anybody sell. Owning no
-    /// car still means having something to drive, so this item strands nobody.</para>
+    /// into a cheap car and no further" now that <see cref="TrySell"/> exists. Owning no
+    /// car still means having something to drive, so neither item strands anybody: the starter
+    /// car is what a player lands in when they sell the last thing they own.</para>
     ///
     /// <para><b>Fitted parts belong to the car being driven, and to one car only.</b> Part
     /// fitting in <see cref="ClassifiedsMarket"/> is a flag on the save rather than on a car,
@@ -271,6 +272,71 @@ namespace DripKings.MVP
         }
 
         /// <summary>
+        /// Whether a dealer will take this car: a car the player owns, and never the starter
+        /// car. A screen asks this rather than working it out from a price, because
+        /// <see cref="SellBackPriceOf"/> answers what the starter car is worth — a pink slip
+        /// needs that number — and a price alone would have drawn a SELL button over the one
+        /// car in the game that cannot be sold.
+        /// </summary>
+        public static bool CanSell(string id) => !string.IsNullOrEmpty(id) && Owns(id);
+
+        /// <summary>
+        /// Sells a car back to a dealer at <see cref="SellBackPriceOf"/>: the escape hatch for
+        /// a player who is broke and stuck.
+        ///
+        /// <para><b>Nobody is stranded by using it.</b> Selling the last car is allowed, and is
+        /// the case the item exists for. The starter car catches the player — it is outside
+        /// this record, cannot be sold and is always there — so the hatch can be used down to
+        /// an empty fleet without producing a player who owns nothing and can drive nothing.
+        /// That is what the buying item's decision to leave the starter car out bought.</para>
+        ///
+        /// <para><b>The parts go with the car, and this is the whole hazard of the item.</b>
+        /// Part fitting is a flag on the save rather than on a car, so
+        /// <see cref="Describe"/> counts fitted parts against whichever car is being driven.
+        /// Selling that car therefore pays for them. Leaving the flags alone would pay for the
+        /// same brake kit on the next car and the car after that — buy a cheap car, fit a part,
+        /// sell the car, repeat — so a sale that was paid for fitted parts releases them
+        /// through <see cref="ClassifiedsMarket.ReleaseFittedParts"/>. Selling a car the player
+        /// is <i>not</i> in is priced without parts and takes none, so a player who wants to
+        /// keep a part can take the wheel of something else first and be paid less for the car.
+        /// Strictly less money, which is why that is a choice rather than a loophole.</para>
+        ///
+        /// <para><b>Order matters, as it does in <see cref="TryBuy"/>, and in the same
+        /// direction.</b> The price is worked out before anything is released, since releasing
+        /// the parts would change it. The money arrives before any record is torn up: a
+        /// <see cref="ClassifiedsMarket.Receive"/> refused on overflow leaves the player still
+        /// owning their car rather than having given it away for nothing.</para>
+        ///
+        /// <para>A player selling the car they are in lands in their newest remaining car, or
+        /// the starter car when the fleet is empty. Unlike a purchase — which deliberately does
+        /// not move a player who already has a car they chose — a sale leaves them nowhere to
+        /// stay, and putting an owner with a fleet into the loaner would be a worse guess than
+        /// putting them in the car they bought most recently.</para>
+        /// </summary>
+        public static bool TrySell(string id)
+        {
+            if (!CanSell(id)) return false;
+
+            // Before the release: the parts are part of what is being paid for.
+            int offer = SellBackPriceOf(id);
+            bool drivingIt = id == ActiveCarId;
+
+            if (!ClassifiedsMarket.Receive(offer)) return false;
+            if (drivingIt) ClassifiedsMarket.ReleaseFittedParts();
+
+            Store.DeleteKey(OwnedKeyPrefix + id);
+            Store.DeleteKey(BodyKeyPrefix + id);
+            Store.DeleteKey(ConditionKeyPrefix + id);
+            RemoveFromRoster(id);
+
+            // Written rather than left to ActiveCarId's read-time fallback: the save should
+            // say which car the player is in, not merely fail to name one that is gone.
+            if (drivingIt) Store.SetString(ActiveKey, NewestOwnedCar());
+            Store.Save();
+            return true;
+        }
+
+        /// <summary>
         /// Takes the wheel of a car the player owns, or hands the starter car back. Refuses a
         /// car they do not own and writes nothing, so a save cannot be pointed at a car that
         /// is not there.
@@ -328,6 +394,38 @@ namespace DripKings.MVP
             string raw = Store.GetString(RosterKey, string.Empty);
             Store.SetString(RosterKey,
                 string.IsNullOrEmpty(raw) ? id : raw + RosterSeparator + id);
+        }
+
+        /// <summary>
+        /// Takes one car off the roster and leaves the rest in the order they were bought.
+        /// The key is deleted rather than set to an empty string when the last car goes, so a
+        /// fleet sold down to nothing leaves a save indistinguishable from one that never
+        /// bought a car.
+        /// </summary>
+        private static void RemoveFromRoster(string id)
+        {
+            string[] ids = Roster();
+            var kept = new System.Text.StringBuilder();
+            for (int i = 0; i < ids.Length; i++)
+            {
+                if (ids[i] == id) continue;
+                if (kept.Length > 0) kept.Append(RosterSeparator);
+                kept.Append(ids[i]);
+            }
+
+            if (kept.Length == 0) Store.DeleteKey(RosterKey);
+            else Store.SetString(RosterKey, kept.ToString());
+        }
+
+        /// <summary>
+        /// The most recently bought car still owned, or <see cref="StarterCar"/> when none is.
+        /// Read after the roster has been updated, which is why it is the last thing
+        /// <see cref="TrySell"/> does.
+        /// </summary>
+        private static string NewestOwnedCar()
+        {
+            string[] ids = Roster();
+            return ids.Length == 0 ? StarterCar : ids[ids.Length - 1];
         }
 
         /// <summary>

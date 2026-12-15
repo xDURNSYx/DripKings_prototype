@@ -36,8 +36,9 @@ namespace DripKings.MVP
 
         /// <summary>
         /// Which D-BAY page is in view. Parts by default, which is the page this app has
-        /// always opened on: cars cannot be bought yet, and opening on a list of things a
-        /// player cannot act on would be a worse first screen than the one that works.
+        /// always opened on. The reason has changed: cars can now be bought and sold, so
+        /// opening here is no longer about hiding a page nobody can act on. It stays because
+        /// parts are what a player with no money can still afford to look at.
         /// </summary>
         public DBaySection CurrentSection { get; private set; } = DBaySection.Parts;
 
@@ -66,15 +67,16 @@ namespace DripKings.MVP
         /// some other page would hide it.
         ///
         /// The notice says what the page is for, because the notice line is the only place
-        /// the paper can say that a listed car cannot be bought yet without writing it into
-        /// a row that will outlive the fact.
+        /// the paper can say what the page can do without writing it into a row that will
+        /// outlive the fact. It said cars could not be bought until they could, and said
+        /// nobody would take an offer until the selling item made one.
         /// </summary>
         public void OpenDBaySection(DBaySection section)
         {
             if (!Enum.IsDefined(typeof(DBaySection), section)) return;
             CurrentSection = section;
             notice = section == DBaySection.Cars
-                ? "Pre-built cars from local sellers. Nobody is taking an offer yet."
+                ? "Pre-built cars from local sellers. A dealer buys yours back below asking."
                 : "Buy local classified parts; seller postings are coming later.";
             Changed?.Invoke();
         }

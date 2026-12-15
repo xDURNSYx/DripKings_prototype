@@ -45,6 +45,11 @@ namespace DripKings.EditorTools
             // one of the two suites above before it surfaces here as a car that can be
             // bought and sold back at a profit.
             ("OWNERSHIP",   CarOwnershipSmokeTests.Run),
+            // Then selling one back, which is the ownership record read backwards: a car
+            // leaving the save, the parts bolted to it, and the balance. It runs after
+            // OWNERSHIP because a purchase that broke should name itself there rather than
+            // surface here as a sale of a car that was never properly bought.
+            ("SELLING",     CarSellBackSmokeTests.Run),
             ("ALLOWANCE",   StartingAllowanceSmokeTests.Run),
             ("CUES",        PlayerCueSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),

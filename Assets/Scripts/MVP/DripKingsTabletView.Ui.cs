@@ -223,8 +223,15 @@ namespace DripKings.MVP
         /// <summary>
         /// The cars for sale, and the cars already bought. A row carries the seller's line,
         /// the car's condition in words, and either the asking price with a button that pays
-        /// it or, once the car is the player's, which of their cars it is and a button that
-        /// takes the wheel of it.
+        /// it or, once the car is the player's, the dealer's offer with a button that takes it
+        /// and either a button that takes the wheel or a mark saying they are already in it.
+        ///
+        /// <para>A row doubles as the player's own garage entry, which is why selling is here
+        /// rather than on a page of its own: it is the one screen in the game where a car
+        /// appears at all, and an escape hatch on a screen nobody opens is not a hatch. The
+        /// consequence worth naming is that a car whose listing left the paper would have no
+        /// row and so no way out; nothing withdraws a listing today, and the day something
+        /// does, this screen needs a fleet of its own rather than a borrowed one.</para>
         ///
         /// Every figure comes from <see cref="CarCatalog"/> — the price, the words for the
         /// condition, the count of rows — so the screen cannot price a car its own way or
@@ -250,13 +257,25 @@ namespace DripKings.MVP
                 DripKingsUi.Label(root, "Car Condition " + i, 742f, y + 34f, 160f, 22f,
                     CarCatalog.ConditionLabel(i), 14, DripKingsUi.Muted,
                     TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
-                if (driving)
-                    DripKingsUi.Label(root, "Car Owned " + i, 934f, y + 11f, 164f, 39f,
-                        "DRIVING", 17, DripKingsUi.Gold, TextAlignmentOptions.Center,
-                        FontStyles.Bold, false);
-                else if (owned)
-                    DripKingsUi.SmallButton(root, "Drive " + i, 896f, y + 12f, 205f, 38f,
-                        "DRIVE THIS ONE", () => DriveCar(listing.Id, listing.Name));
+                if (owned)
+                {
+                    // The row the player owns carries both halves of what they can do with
+                    // it, so the one button slot becomes two. SELL comes first because it is
+                    // the escape hatch: a player reading this row because they are broke is
+                    // looking for the thing that pays, not the thing that changes which car
+                    // they are sitting in.
+                    DripKingsUi.SmallButton(root, "Sell Car " + i, 896f, y + 12f, 100f, 38f,
+                        "SELL " + CarOwnership.SellBackPriceOf(listing.Id) + " CR",
+                        () => SellCar(listing.Id, listing.Name));
+
+                    if (driving)
+                        DripKingsUi.Label(root, "Car Owned " + i, 1001f, y + 11f, 100f, 39f,
+                            "DRIVING", 15, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                            FontStyles.Bold, false);
+                    else
+                        DripKingsUi.SmallButton(root, "Drive " + i, 1001f, y + 12f, 100f, 38f,
+                            "DRIVE", () => DriveCar(listing.Id, listing.Name));
+                }
                 else
                     DripKingsUi.SmallButton(root, "Buy Car " + i, 896f, y + 12f, 205f, 38f,
                         "BUY " + CarCatalog.AskingPrice(i) + " CR",
@@ -264,8 +283,8 @@ namespace DripKings.MVP
             }
 
             DripKingsUi.Label(root, "Cars Note", 168f, 543f, 850f, 23f,
-                "Each car is one car: a listing sells once. Game credits only, no real-world " +
-                "value.", 14,
+                "Each car is one car: a listing sells once, and a dealer buys back below " +
+                "asking. Game credits only, no real-world value.", 14,
                 DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
         }
 
@@ -327,7 +346,34 @@ namespace DripKings.MVP
             string id = CarCatalog.Get(index).Id;
             SetNotice(CarOwnership.ActiveCarId == id
                 ? carName + " bought. You are driving it."
-                : carName + " bought. DRIVE THIS ONE to take the wheel.");
+                : carName + " bought. DRIVE on its row takes the wheel.");
+        }
+
+        /// <summary>
+        /// Sells a car back to a dealer. The notice has three jobs, because all three are
+        /// things a player would otherwise discover by looking for something that is gone:
+        /// what the car fetched, that any fitted parts went with it, and which car they are
+        /// sitting in now.
+        /// </summary>
+        private void SellCar(string id, string carName)
+        {
+            int offer = CarOwnership.SellBackPriceOf(id);
+            bool wasDriving = CarOwnership.ActiveCarId == id;
+            int parts = wasDriving ? ClassifiedsMarket.FittedPartCount : 0;
+
+            if (!CarOwnership.TrySell(id))
+            {
+                SetNotice("Cannot sell " + carName + ": not yours to sell.");
+                return;
+            }
+
+            string note = carName + " sold for " + offer + " CR";
+            if (parts > 0)
+                note += ", with " + parts + " fitted part" + (parts == 1 ? "" : "s") + " on it";
+            note += ".";
+            if (wasDriving)
+                note += " Now driving " + CarOwnership.NameOf(CarOwnership.ActiveCarId) + ".";
+            SetNotice(note);
         }
 
         /// <summary>Takes the wheel of a car the player already owns.</summary>
