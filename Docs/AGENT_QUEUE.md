@@ -266,7 +266,28 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       defined as "enough to get into a cheap car" — turning one turns both.
       **The exposure the next three items walk into is unchanged and now costs money**: part
       ownership, and so part resale value, is keyed off the catalogue index. See the log entry.
-- [ ] **Cars listed in the paper.** Pre-built cars for sale in the classifieds.
+- [x] **Cars listed in the paper.** Pre-built cars for sale in the classifieds.
+      Done on 2026-12-14. Three cars in `CarCatalog`, drawn on a new CARS page in D-BAY.
+      **The paper a run would have reached for is dead code**: `DripKingsNewspaperView.cs`
+      is referenced by no script, scene or prefab — the live classifieds is the tablet's
+      D-BAY app — so listings written into the newspaper view would have been invisible in
+      the game, which is the fourth tester-facing feature this queue has found built into
+      something nobody reaches. Not deleted; it is not this item and not a run's call.
+      **An asking price is derived from the valuation, not typed beside it.** A listed price
+      and a valuation are two numbers for one car, and a listed price below the dealer's
+      offer makes the paper a money printer. What a seller declares is a markup that cannot
+      go below nought, so the loop cannot be written rather than merely being tested for;
+      the suite sweeps the property across cars no listing uses yet, because the listings
+      the next items add are the ones nobody will check.
+      **Listings carry a stable `Id` from birth** and `IndexOf` is the only bridge back to a
+      position. Part ownership is still keyed off the catalogue index, which three runs have
+      now flagged; cars become property in the very next item, so whatever records an owned
+      car must key off the id.
+      113 assertions in a new `CARS` suite. **Two judgement calls.** The cheapest car asks
+      exactly the opening allowance (150, by reference, not a second 150), which the gate
+      pins — a credit either way and "enough to get into a cheap car and no further" stops
+      being true. And D-BAY still opens on PARTS, because a page of cars nothing can buy yet
+      is a worse first screen than the one that works. See the log entry.
 - [ ] **Buying a car.** Ownership as a concept, not one fixed race car.
 - [ ] **Selling a car back.** The escape hatch when a player is broke and stuck.
 - [ ] **Wrong-part purchase and resale.** Listings weighted toward what fits, not

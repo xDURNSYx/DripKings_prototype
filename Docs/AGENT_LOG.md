@@ -3,6 +3,110 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-14 18:36 — cars as property 2: cars listed in the paper
+
+Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in 129 seconds, 16 suites, return code 0, 961
+  assertions. Nothing pre-existing to reveal.
+- **The paper this item is about was not the file called the paper.**
+  `DripKingsNewspaperView.cs` — 148 lines, a `PARTS FOR SALE` / `MECHANIC SERVICES` /
+  `JOBS + PROPERTY` nav and a full IMGUI classifieds — is referenced by nothing: no script,
+  no scene, no prefab, and nothing holds its meta GUID either. The live classifieds is the
+  tablet's D-BAY app in `DripKingsTabletView.Ui.cs`. A run that read the queue item, grepped
+  for "newspaper" and wrote three car listings into the obvious file would have passed the
+  gate and shipped a feature no player could reach, which is the fourth time this queue has
+  met a tester-facing feature built into something nobody opens — after DEV REFILL in the
+  garage, the tester top-up compiled out of the beta, and the stale premise behind track
+  selection. The cars went into D-BAY. The dead file was left alone: deleting a 148-line
+  file unattended is not this item, and the owner may want it as the design reference for
+  what the paper is meant to become.
+- **The substance is the price, and the price is derived rather than declared.** A listing
+  needs an asking price and `CarValuation` already says what a car is worth, so a listing
+  with its own price column is two numbers for one car — and the moment the typed one can
+  fall below `SellBackPrice`, the paper is a money printer: buy at the asking price, sell to
+  the dealer, repeat, which is the same hole the valuation run closed on parts, reopened one
+  layer up. What a seller declares here is a markup over the car's own worth, floored at
+  `MinAskingPermille`, and `AskingPrice` works the rest out. The loop cannot be written
+  rather than being something the suite has to notice somebody wrote.
+- Swept rather than sampled, for the same reason the valuation suite sweeps: the listings
+  that will break this property are the ones the next items add, which a suite written today
+  cannot name. `NoProfitAcrossTheRange` walks body values 2 to 4000 against seven
+  conditions, prices each one at the cheapest markup the catalogue would accept, and asserts
+  the dealer's offer never reaches it — and is strictly below it above a single credit, with
+  a companion assertion that no real listing is worth one credit, which is where the two
+  prices meet and the strict inequality would otherwise be vacuous.
+- **Listings carry a stable `Id` from birth.** Three runs have now flagged that part
+  ownership is keyed off the catalogue index, so inserting or reordering a part rewrites
+  what every existing player owns. That exposure is unchanged — fixing it is not this item
+  — but cars become property in the very next item, which is the identical bug with a
+  purchase price on it, and a catalogue born with ids cannot acquire the habit. `IndexOf` is
+  the one bridge from an id to a position, and the suite holds the ids to being non-empty,
+  unique, lower case, unspaced and not parseable as an integer, so a later edit cannot
+  quietly turn one back into a number.
+- **A page rather than a longer list.** D-BAY's part rows run 340 to 533 and the footer note
+  sits at 543, so there is no vertical room for a second list underneath; the app got a
+  CARS / PARTS switch in the gap right of its heading, and both lists now draw off the same
+  two geometry constants with `CatalogRowCapacity` stating what fits. That constant is read
+  by the gate: a fourth car or a fourth part fails the suite rather than being discovered by
+  looking at a screenshot, which matters because nearly every remaining queue item grows one
+  of these two catalogues.
+- `CurrentSection` is a property with `OpenDBaySection` as the only way to set it, refusing
+  a value outside the enum exactly as `OpenApp` does. This is the fourth run to find that a
+  player's choice living in a private field on a `MonoBehaviour` is a choice the batch gate
+  cannot reach; it is not persisted, because a section is where a player is standing this
+  minute rather than a decision about their game, and `TrackCatalog` is what exists for the
+  other kind.
+- Rows carry the name, the seller's line, the condition in words and `ASKING n CR`, and
+  deliberately no button. Buying is the next item, and a button that takes a press and does
+  nothing is the dead control the cue run went and removed from the garage.
+
+Gate after the change: PASS, first attempt, no fixes, then PASS again after a second edit
+described below. 17 suites, return code 0, no `error CS`, no `warning CS`, no `_FAIL`.
+`DRIP_KINGS_CARS_PASS` 115 assertions (new); CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57,
+TUNING 139, CLASSIFIEDS 53, STORE 53, VALUATION 78, ALLOWANCE 24, CUES 66, TESTER 51,
+FEEDBACK 85, MVP_SMOKE 25, TRACK 45, BUILD_FLAVOUR 127, TABLET 14 all unchanged. 961
+assertions to 1076, none lost, none rewritten — no existing test was touched, which is the
+check that matters for an item that edited the file every tablet screen goes through.
+
+The second edit, named because it changed a shipped string after a PASS: the cheapest car
+is listed at mint condition, so `ConditionLabel` reads "Showroom", and its advert had been
+written as a beater's — "runs, stops, no stories" against a showroom badge. The arithmetic
+is the thing worth keeping (mint condition is what makes the price
+`CarValuation.PrototypeCarValue` with no markup, and so exactly the opening allowance by
+reference rather than by coincidence), so the copy moved to meet it rather than the other
+way about. A comment naming the three asking prices went in with it, and because a comment
+with figures in it rots, the suite now pins the ladder's shape instead of its numbers: rungs
+strictly increasing, and the shop's 500 sitting inside the ladder rather than above or below
+the lot. Gate re-run before committing: PASS, 115 assertions in CARS.
+
+Verdict: PASS. Commit `6e3e470`.
+
+For the owner, four things.
+
+1. **The dead newspaper file is the finding, not the cars.** `DripKingsNewspaperView.cs`
+   draws a complete classifieds screen that no build can reach. Three reasonable outcomes:
+   delete it, keep it explicitly as the design reference for the paper, or wire it up and
+   retire D-BAY's catalogue pages. Say which and a run will do it; left as it is, the next
+   run to go looking for "the paper" has a coin flip to lose.
+2. **150 for the cheap car is the allowance, and the gate now insists on it.**
+   `CheapestAskingPrice == LocalGarage.StartingAllowance` is asserted both ways, so turning
+   the allowance turns the cheap car's price with it and turning either alone fails the gate
+   with a message saying why. If "enough to get into a cheap car and no further" is meant to
+   leave a player a few credits over, that is a different sentence and a one-line change
+   here.
+3. **Two of the three cars read "Showroom".** The condition bands work, and the hauler reads
+   "Clean" against them, but the cheap car being mint is a consequence of pricing it by
+   reference rather than a statement about the car. Flavour, not arithmetic; say the word
+   and the bands or the listings can be re-tuned without touching anything load-bearing.
+4. **Part ownership is still keyed off the catalogue index, and the next item is the one
+   that makes it expensive.** Cars carry ids now; parts do not. "Buying a car" writes the
+   first record of owned property, and if it is written before parts get a stable id the
+   project ends up with one catalogue that can be reordered safely and one that cannot.
+   A stable part id is still a small change today and stops being one the moment a beta
+   tester has a save.
+
 ## 2026-12-14 12:36 — cars as property 1: car valuation
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
