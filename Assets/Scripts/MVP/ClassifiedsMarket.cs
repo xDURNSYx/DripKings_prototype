@@ -260,7 +260,20 @@ namespace DripKings.MVP
             return true;
         }
 
-        private static bool TrySpend(int cost)
+        /// <summary>
+        /// Takes credits out of the balance, all or nothing. The one debit verb, mirroring
+        /// <see cref="Receive"/>: a negative cost or a balance that will not cover it is
+        /// refused outright and nothing is written.
+        ///
+        /// Public since cars became property. <see cref="CarOwnership.TryBuy"/> pays for a
+        /// car from outside this class, the same way the demand simulation pays the shop from
+        /// outside it, and the alternative was a <c>BuyCar</c> verb here — which would have
+        /// made the parts market the owner of the car record, a worse place for it than a
+        /// class of its own. Every credit in the game still moves through this pair of verbs,
+        /// which is the property worth keeping; what is behind them is the catalogue's own
+        /// purchases, not spending in general.
+        /// </summary>
+        public static bool TrySpend(int cost)
         {
             if (cost < 0 || Credits < cost) return false;
             int remaining = Credits - cost;

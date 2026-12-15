@@ -221,11 +221,10 @@ namespace DripKings.MVP
         }
 
         /// <summary>
-        /// The cars for sale. Rows carry the seller's line, the car's condition in words and
-        /// the asking price, and no button: buying a car is the next item on the queue and
-        /// this one is the paper carrying the advertisement. A button that took a press and
-        /// did nothing would be the dead control the cue run went and removed from the
-        /// garage, put back by hand.
+        /// The cars for sale, and the cars already bought. A row carries the seller's line,
+        /// the car's condition in words, and either the asking price with a button that pays
+        /// it or, once the car is the player's, which of their cars it is and a button that
+        /// takes the wheel of it.
         ///
         /// Every figure comes from <see cref="CarCatalog"/> — the price, the words for the
         /// condition, the count of rows — so the screen cannot price a car its own way or
@@ -237,6 +236,9 @@ namespace DripKings.MVP
             for (int i = 0; i < rows; i++)
             {
                 CarCatalog.Listing listing = CarCatalog.Get(i);
+                int index = i;
+                bool owned = CarOwnership.Owns(listing.Id);
+                bool driving = owned && CarOwnership.ActiveCarId == listing.Id;
                 float y = RowTop + i * RowStep;
                 DripKingsUi.Panel(root, "Car " + i, 154f, y, 970f, 61f, DripKingsUi.Tile);
                 DripKingsUi.Label(root, "Car Name " + i, 171f, y + 5f, 520f, 30f, listing.Name,
@@ -248,16 +250,22 @@ namespace DripKings.MVP
                 DripKingsUi.Label(root, "Car Condition " + i, 742f, y + 34f, 160f, 22f,
                     CarCatalog.ConditionLabel(i), 14, DripKingsUi.Muted,
                     TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
-                DripKingsUi.Label(root, "Car Price " + i, 896f, y + 8f, 205f, 28f,
-                    "ASKING " + CarCatalog.AskingPrice(i) + " CR", 17, DripKingsUi.Gold,
-                    TextAlignmentOptions.MidlineRight, FontStyles.Bold, false);
-                DripKingsUi.Label(root, "Car Status " + i, 896f, y + 34f, 205f, 20f,
-                    "ENQUIRIES ONLY", 12, DripKingsUi.Muted,
-                    TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
+                if (driving)
+                    DripKingsUi.Label(root, "Car Owned " + i, 934f, y + 11f, 164f, 39f,
+                        "DRIVING", 17, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                        FontStyles.Bold, false);
+                else if (owned)
+                    DripKingsUi.SmallButton(root, "Drive " + i, 896f, y + 12f, 205f, 38f,
+                        "DRIVE THIS ONE", () => DriveCar(listing.Id, listing.Name));
+                else
+                    DripKingsUi.SmallButton(root, "Buy Car " + i, 896f, y + 12f, 205f, 38f,
+                        "BUY " + CarCatalog.AskingPrice(i) + " CR",
+                        () => BuyCar(index, listing.Name));
             }
 
             DripKingsUi.Label(root, "Cars Note", 168f, 543f, 850f, 23f,
-                "Prototype listings only. Buying a car is not wired up yet.", 14,
+                "Each car is one car: a listing sells once. Game credits only, no real-world " +
+                "value.", 14,
                 DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
         }
 
@@ -299,6 +307,35 @@ namespace DripKings.MVP
                     "Prototype listings only. Player-created advertisements are not connected.",
                     14, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
                     false);
+        }
+
+        /// <summary>
+        /// Pays the asking price for a car. The notice says which car is now the player's and
+        /// whether they are in it, because a purchase that changes nothing visible is the one
+        /// thing a button must not do.
+        /// </summary>
+        private void BuyCar(int index, string carName)
+        {
+            if (!CarOwnership.TryBuy(index))
+            {
+                SetNotice("Cannot buy " + carName + ": " +
+                    CarCatalog.AskingPrice(index) + " CR asked, " +
+                    ClassifiedsMarket.Credits + " CR in hand.");
+                return;
+            }
+
+            string id = CarCatalog.Get(index).Id;
+            SetNotice(CarOwnership.ActiveCarId == id
+                ? carName + " bought. You are driving it."
+                : carName + " bought. DRIVE THIS ONE to take the wheel.");
+        }
+
+        /// <summary>Takes the wheel of a car the player already owns.</summary>
+        private void DriveCar(string id, string carName)
+        {
+            SetNotice(CarOwnership.TryDrive(id)
+                ? "Now driving " + carName + "."
+                : "Cannot drive " + carName + ": not yours.");
         }
 
         private void BuyPart(int index, string partName)

@@ -177,6 +177,11 @@ namespace DripKings.MVP
             get
             {
                 if (ClassifiedsMarket.OwnsShop) return false;
+                // A bought car counts, or the first-launch line would still be telling a
+                // player who has just spent their allowance on a car where to find the shops.
+                // The starter car does not count: everybody has that, so counting it would
+                // mean nobody was ever new.
+                if (CarOwnership.OwnsAnyCar) return false;
                 for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
                     if (ClassifiedsMarket.OwnsPart(i)) return false;
                 return true;

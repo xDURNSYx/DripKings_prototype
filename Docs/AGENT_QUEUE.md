@@ -288,7 +288,28 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       pins — a credit either way and "enough to get into a cheap car and no further" stops
       being true. And D-BAY still opens on PARTS, because a page of cars nothing can buy yet
       is a worse first screen than the one that works. See the log entry.
-- [ ] **Buying a car.** Ownership as a concept, not one fixed race car.
+- [x] **Buying a car.** Ownership as a concept, not one fixed race car.
+      Done on 2026-12-15. `CarOwnership` holds the record: cars keyed by their listing id,
+      a roster in purchase order, a car being driven, and `TryBuy` paying the paper's asking
+      price out through `ClassifiedsMarket.TrySpend`, which is now public as the one debit
+      verb beside `Receive`. **A bought car is written down, not looked up** — body value and
+      condition are copied into the save at purchase, so the catalogue is an advertisement
+      from that moment and a listing re-priced, re-ordered or withdrawn cannot reach back
+      into what somebody already owns. That is the catalogue-index exposure four runs have
+      flagged on parts, met rather than inherited; parts still have it.
+      **The item creates a money printer if fitted parts are left alone.** Part fitting is a
+      flag on the save, not on a car, which cost nothing while there was one car: with two,
+      `FittedPartsValue` counted against every car values one brake kit once per car and
+      pays for it again on every sale. Until parts are keyed per car, the parts go on the
+      car being driven and the suite prices the whole fleet to hold it.
+      **Two judgement calls.** The starter car stayed outside the record — not property,
+      not sellable, still there for a player who owns nothing — because granting it would
+      open a fresh save with the allowance *and* a car the dealer pays for, which is more
+      than "enough to get into a cheap car and no further". And a first purchase takes the
+      wheel while a later one only joins the fleet. Condition is now per car, through the
+      same `CarValuation.SetCondition` the damage item will call. 98 assertions in a new
+      `OWNERSHIP` suite. **Owning a different car does not yet change what you drive**: no
+      handling, no stats, no visuals. See the log entry.
 - [ ] **Selling a car back.** The escape hatch when a player is broke and stuck.
 - [ ] **Wrong-part purchase and resale.** Listings weighted toward what fits, not
       filtered to it, so the mistake stays possible and recoverable.

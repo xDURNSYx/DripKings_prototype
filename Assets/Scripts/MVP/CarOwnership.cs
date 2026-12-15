@@ -1,0 +1,342 @@
+using UnityEngine;
+
+namespace DripKings.MVP
+{
+    /// <summary>
+    /// Which cars the player owns, which one they are driving, and what each of them is
+    /// worth. <see cref="CarCatalog"/> is the shop window; this is the record of property.
+    ///
+    /// <para><b>A bought car is written down, not looked up.</b> An owned car keeps its own
+    /// body value and condition in the save, copied from the listing at the moment it is
+    /// paid for. The catalogue is then only an advertisement: a listing edited, reordered or
+    /// withdrawn cannot change what a player already owns or what it is worth. This is the
+    /// same exposure three runs have flagged on parts — part ownership is keyed off the
+    /// catalogue index, so inserting an entry rewrites what every save owns — met head-on
+    /// rather than inherited, because this is the item where the catalogue starts costing
+    /// money. Ids are the only names used, positions are never written down, and the roster
+    /// is a list of ids so a car survives its listing disappearing entirely.</para>
+    ///
+    /// <para><b>The starter car is not property.</b> The car the player has always driven
+    /// stays what it was: a car they can race without owning one, worth
+    /// <see cref="CarValuation.PrototypeCarValue"/>, outside this record, not sellable and
+    /// not in <see cref="Count"/>. Making it the player's first asset would hand a fresh save
+    /// the opening allowance <i>and</i> a car the dealer pays for, which breaks "enough to get
+    /// into a cheap car and no further" the moment the next item lets anybody sell. Owning no
+    /// car still means having something to drive, so this item strands nobody.</para>
+    ///
+    /// <para><b>Fitted parts belong to the car being driven, and to one car only.</b> Part
+    /// fitting in <see cref="ClassifiedsMarket"/> is a flag on the save rather than on a car,
+    /// which was harmless while there was one car and is a money printer the moment there are
+    /// two: <see cref="CarValuation.FittedPartsValue"/> added to every car would value one
+    /// brake kit once per car owned, and selling one car would be paid for parts still bolted
+    /// to another. Until parts are keyed per car — a bigger item, and one that needs the
+    /// stable part id this project still lacks — the only assignment that invents no data is
+    /// that the parts are on the car the player is in.</para>
+    ///
+    /// In-game credits only. No token, no convertibility, no real-world value.
+    /// </summary>
+    public static class CarOwnership
+    {
+        private const string Prefix = "DripKings.Cars.";
+
+        /// <summary>Flag per owned car, suffixed with the car's id. Public so a test can restore a save.</summary>
+        public const string OwnedKeyPrefix = Prefix + "OwnedV1.";
+
+        /// <summary>What the car's body was worth when it was bought, suffixed with the id.</summary>
+        public const string BodyKeyPrefix = Prefix + "BodyV1.";
+
+        /// <summary>What state an owned car is in, suffixed with the id.</summary>
+        public const string ConditionKeyPrefix = Prefix + "ConditionV1.";
+
+        /// <summary>The ids of every car owned, in the order they were bought.</summary>
+        public const string RosterKey = Prefix + "RosterV1";
+
+        /// <summary>Which car is being driven. Empty, or absent, means the starter car.</summary>
+        public const string ActiveKey = Prefix + "ActiveV1";
+
+        /// <summary>
+        /// What separates ids in the roster. An id carrying one would split one car into two
+        /// on the way back out, which is why the ownership suite refuses any id that does.
+        /// </summary>
+        public const char RosterSeparator = ',';
+
+        /// <summary>
+        /// The id of no owned car: what <see cref="ActiveCarId"/> reads while the player is in
+        /// the starter car. Empty rather than a name, so a save that has never bought a car
+        /// and a save hand-edited to nothing read the same way.
+        /// </summary>
+        public const string StarterCar = "";
+
+        /// <summary>
+        /// The store in force, read through a property for the same reason the market reads
+        /// it that way: an isolated run takes effect on the next call rather than on the next
+        /// domain reload.
+        /// </summary>
+        private static ISimulationStore Store => SimulationStore.Current;
+
+        /// <summary>How many cars the player owns. The starter car is not one of them.</summary>
+        public static int Count => Roster().Length;
+
+        /// <summary>Whether the player has bought a car at all.</summary>
+        public static bool OwnsAnyCar => Count > 0;
+
+        /// <summary>
+        /// The id of the car at that place in the roster, oldest purchase first, or
+        /// <see cref="StarterCar"/> for a place that is not one. A position in this list is a
+        /// thing to draw a row at and never a thing to write down.
+        /// </summary>
+        public static string IdAt(int index)
+        {
+            string[] ids = Roster();
+            return index >= 0 && index < ids.Length ? ids[index] : StarterCar;
+        }
+
+        /// <summary>Whether this car is the player's.</summary>
+        public static bool Owns(string id) =>
+            !string.IsNullOrEmpty(id) && Store.GetInt(OwnedKeyPrefix + id, 0) == 1;
+
+        /// <summary>
+        /// The car being driven: an owned car's id, or <see cref="StarterCar"/>.
+        ///
+        /// An id that names no owned car reads as the starter car rather than throwing or
+        /// pricing a car that is not there, which is how a corrupt save, or one written by a
+        /// build whose catalogue has since changed, recovers forward. Same habit as
+        /// <see cref="TrackCatalog"/> reading an unknown track as the default.
+        /// </summary>
+        public static string ActiveCarId
+        {
+            get
+            {
+                string id = Store.GetString(ActiveKey, StarterCar);
+                return Owns(id) ? id : StarterCar;
+            }
+        }
+
+        /// <summary>Whether the player is in the car they started with rather than one they bought.</summary>
+        public static bool DrivingStarterCar => string.IsNullOrEmpty(ActiveCarId);
+
+        /// <summary>
+        /// What an owned car's body was worth when it was bought, before condition and before
+        /// parts. Nought for a car the player does not own.
+        ///
+        /// Read from the save rather than from the listing on purpose: this is the number the
+        /// catalogue must not be able to move. A listing re-priced, re-ordered or taken out of
+        /// the paper leaves an owned car worth exactly what it was worth yesterday.
+        /// </summary>
+        public static int BodyValueOf(string id) =>
+            Owns(id) ? Mathf.Max(0, Store.GetInt(BodyKeyPrefix + id, 0)) : 0;
+
+        /// <summary>
+        /// What state a car is in, nought to mint, exactly as the save holds it. Accepts
+        /// <see cref="StarterCar"/>, whose condition is still kept under
+        /// <see cref="CarValuation.ConditionKey"/> — byte for byte the key it has always used,
+        /// so an existing save reads unchanged.
+        /// </summary>
+        public static int ConditionOf(string id)
+        {
+            if (!string.IsNullOrEmpty(id) && !Owns(id)) return 0;
+            return Mathf.Clamp(
+                Store.GetInt(ConditionKey(id), CarValuation.MintCondition),
+                0, CarValuation.Permille);
+        }
+
+        /// <summary>
+        /// Records what state a car is in. Refuses a condition outside nought to mint, and a
+        /// car the player does not own, and writes nothing when it refuses — the market's
+        /// habit, because a caller recording a condition that cannot exist has a bug and
+        /// silently storing a different one would hide it. The valuation's floor is applied
+        /// when the car is priced, not when the damage is written down.
+        /// </summary>
+        public static bool SetConditionOf(string id, int permille)
+        {
+            if (permille < 0 || permille > CarValuation.Permille) return false;
+            if (!string.IsNullOrEmpty(id) && !Owns(id)) return false;
+            Store.SetInt(ConditionKey(id), permille);
+            Store.Save();
+            return true;
+        }
+
+        /// <summary>Forgets a car's condition, so it reads as mint again.</summary>
+        public static void ResetConditionOf(string id)
+        {
+            if (!string.IsNullOrEmpty(id) && !Owns(id)) return;
+            Store.DeleteKey(ConditionKey(id));
+            Store.Save();
+        }
+
+        /// <summary>
+        /// What the paper calls a car, or the id itself when the listing it was bought from
+        /// is no longer in the paper. A name is flavour, so it is read from the catalogue
+        /// rather than copied into the save; the id is the fallback precisely because a car
+        /// whose advertisement is gone is still the player's car.
+        /// </summary>
+        public static string NameOf(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return StarterCarName;
+            int index = CarCatalog.IndexOf(id);
+            return index < 0 ? id : CarCatalog.Get(index).Name;
+        }
+
+        /// <summary>What a screen calls the car nobody bought.</summary>
+        public const string StarterCarName = "Starter Car";
+
+        /// <summary>
+        /// A car described for pricing: its own body value, its own condition, and the fitted
+        /// parts only when it is the car being driven. A car the player does not own prices
+        /// to nothing, rather than to whatever a listing of the same name happens to say.
+        ///
+        /// See the class note on why the parts go on one car: they are a flag on the save and
+        /// not on a car, so counting them against every car owned would value one brake kit
+        /// once per car and pay for it again on every sale.
+        /// </summary>
+        public static CarValuation.Car Describe(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+                return new CarValuation.Car(CarValuation.PrototypeCarValue,
+                    ConditionOf(StarterCar), CarValuation.FittedPartsValue());
+
+            if (!Owns(id)) return new CarValuation.Car(0, CarValuation.MintCondition, 0);
+
+            int fitted = id == ActiveCarId ? CarValuation.FittedPartsValue() : 0;
+            return new CarValuation.Car(BodyValueOf(id), ConditionOf(id), fitted);
+        }
+
+        /// <summary>The car the player is driving, described for pricing.</summary>
+        public static CarValuation.Car DrivenCar() => Describe(ActiveCarId);
+
+        /// <summary>What a car is worth, by the one valuation every system shares.</summary>
+        public static int ValueOf(string id) => CarValuation.Value(Describe(id));
+
+        /// <summary>What a dealer would pay for it. The selling-back item's whole question.</summary>
+        public static int SellBackPriceOf(string id) => CarValuation.SellBackPrice(ValueOf(id));
+
+        /// <summary>
+        /// What everything the player owns is worth together. Here because it is the figure
+        /// that catches the parts being counted twice: a fleet worth more than the sum of its
+        /// bodies plus one set of parts has valued something that does not exist.
+        /// </summary>
+        public static int FleetValue
+        {
+            get
+            {
+                string[] ids = Roster();
+                long total = 0;
+                for (int i = 0; i < ids.Length; i++) total += ValueOf(ids[i]);
+                return total > int.MaxValue ? int.MaxValue : (int)total;
+            }
+        }
+
+        /// <summary>
+        /// Buys the car at that place in the paper, at the price the paper is asking.
+        ///
+        /// Refuses, and writes nothing, when the position is not a listing, when the listing
+        /// carries no id, when the player already owns that car — a pre-built car is one car,
+        /// not a shelf of them, so a listing sells once — or when the balance will not cover
+        /// the asking price. Credits leave through <see cref="ClassifiedsMarket.TrySpend"/>,
+        /// the one debit verb, so a car cannot be paid for by a route the rest of the economy
+        /// does not see.
+        ///
+        /// The order matters: the money moves first, and the record is written only once it
+        /// has. The reverse would hand out a car and then discover the balance was short.
+        ///
+        /// A first purchase is also the car the player then drives. Buying something and
+        /// having nothing happen is the dead control two earlier runs went and removed from
+        /// this project; a later purchase joins the fleet without taking the wheel, because
+        /// quietly moving a player into a cheaper car they just bought as a second one is a
+        /// decision no verb should make for them. <see cref="TryDrive"/> is how they choose.
+        /// </summary>
+        public static bool TryBuy(int listingIndex)
+        {
+            if (!CarCatalog.IsValid(listingIndex)) return false;
+
+            CarCatalog.Listing listing = CarCatalog.Get(listingIndex);
+            if (string.IsNullOrEmpty(listing.Id)) return false;
+            if (listing.Id.IndexOf(RosterSeparator) >= 0) return false;
+            if (Owns(listing.Id)) return false;
+
+            int price = CarCatalog.AskingPrice(listingIndex);
+            if (price <= 0) return false;
+            if (!ClassifiedsMarket.TrySpend(price)) return false;
+
+            // What was bought, written down: the catalogue is an advertisement from here on.
+            Store.SetInt(OwnedKeyPrefix + listing.Id, 1);
+            Store.SetInt(BodyKeyPrefix + listing.Id, Mathf.Max(0, listing.BodyValue));
+            Store.SetInt(ConditionKeyPrefix + listing.Id,
+                Mathf.Clamp(listing.Condition, 0, CarValuation.Permille));
+            AddToRoster(listing.Id);
+
+            if (DrivingStarterCar) Store.SetString(ActiveKey, listing.Id);
+            Store.Save();
+            return true;
+        }
+
+        /// <summary>
+        /// Takes the wheel of a car the player owns, or hands the starter car back. Refuses a
+        /// car they do not own and writes nothing, so a save cannot be pointed at a car that
+        /// is not there.
+        /// </summary>
+        public static bool TryDrive(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                Store.SetString(ActiveKey, StarterCar);
+                Store.Save();
+                return true;
+            }
+
+            if (!Owns(id)) return false;
+            Store.SetString(ActiveKey, id);
+            Store.Save();
+            return true;
+        }
+
+        /// <summary>
+        /// Forgets every car the player owns and puts them back in the starter car. For a
+        /// fresh run or a test putting a save back; nothing in the game calls it.
+        /// </summary>
+        public static void Forget()
+        {
+            string[] ids = Roster();
+            for (int i = 0; i < ids.Length; i++)
+            {
+                Store.DeleteKey(OwnedKeyPrefix + ids[i]);
+                Store.DeleteKey(BodyKeyPrefix + ids[i]);
+                Store.DeleteKey(ConditionKeyPrefix + ids[i]);
+            }
+            Store.DeleteKey(RosterKey);
+            Store.DeleteKey(ActiveKey);
+            Store.Save();
+        }
+
+        /// <summary>
+        /// The ids on the roster. Empty rather than null, and empty entries are dropped, so a
+        /// roster hand-edited to a stray separator reads as the cars either side of it rather
+        /// than as a car with no name.
+        /// </summary>
+        private static string[] Roster()
+        {
+            string raw = Store.GetString(RosterKey, string.Empty);
+            if (string.IsNullOrEmpty(raw)) return EmptyRoster;
+            return raw.Split(new[] { RosterSeparator },
+                System.StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        private static readonly string[] EmptyRoster = new string[0];
+
+        private static void AddToRoster(string id)
+        {
+            string raw = Store.GetString(RosterKey, string.Empty);
+            Store.SetString(RosterKey,
+                string.IsNullOrEmpty(raw) ? id : raw + RosterSeparator + id);
+        }
+
+        /// <summary>
+        /// Where a car's condition is written. The starter car keeps the key it has always
+        /// had, so no existing save has to be migrated and
+        /// <see cref="CarValuation.RecordedCondition"/> reads exactly what it read before any
+        /// car could be bought.
+        /// </summary>
+        private static string ConditionKey(string id) =>
+            string.IsNullOrEmpty(id) ? CarValuation.ConditionKey : ConditionKeyPrefix + id;
+    }
+}

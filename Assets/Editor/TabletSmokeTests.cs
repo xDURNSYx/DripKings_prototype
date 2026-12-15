@@ -40,6 +40,11 @@ namespace DripKings.EditorTools
             // valuation failure before it surfaces here as a car that can be bought from
             // the paper and sold to a dealer at a profit.
             ("CARS",        CarCatalogSmokeTests.Run),
+            // Then the cars the player owns, because a purchase is priced by the paper and
+            // valued by the valuation: a price or a markup that moved should name itself in
+            // one of the two suites above before it surfaces here as a car that can be
+            // bought and sold back at a profit.
+            ("OWNERSHIP",   CarOwnershipSmokeTests.Run),
             ("ALLOWANCE",   StartingAllowanceSmokeTests.Run),
             ("CUES",        PlayerCueSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),

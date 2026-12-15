@@ -94,13 +94,14 @@ namespace DripKings.MVP
         /// around. Written as a reference rather than as a repeated 150 so the two cannot
         /// drift into disagreeing about what a cheap car costs.
         ///
-        /// It is also a placeholder for a field that does not exist yet. There is one car in
-        /// this build and it is not property: nothing is bought, nothing is sold, and
-        /// <see cref="CurrentCar"/> describes the fixed race car. When cars become things a
-        /// player owns, body value becomes a column on a car record and this constant becomes
-        /// that record's default, which is a change to <see cref="CurrentCar"/> and to
-        /// nothing else here — the arithmetic already takes the whole description as an
-        /// argument.
+        /// It is now the body value of the starter car specifically. Cars became property in
+        /// the buying item, and a bought car carries its own body value in the save, written
+        /// down at the moment it was paid for; this is what the car a player has without
+        /// buying one is worth. That is deliberately not an asset — it is outside
+        /// <see cref="CarOwnership"/>, cannot be sold, and exists so that owning no car still
+        /// means having something to drive. Granting it as the player's first property would
+        /// open a fresh save with the allowance and a car a dealer would pay for, which is
+        /// more than "enough to get into a cheap car and no further".
         /// </summary>
         public const int PrototypeCarValue = LocalGarage.StartingAllowance;
 
@@ -233,9 +234,13 @@ namespace DripKings.MVP
         /// <see cref="ClampCondition"/> is the floor under the price. A save hand-edited out
         /// of range reads as the nearest legal condition rather than throwing on the way into
         /// a wager.
+        ///
+        /// <para>Since cars became property this is the condition of the car being driven,
+        /// which <see cref="CarOwnership"/> keeps per car. For a save that has bought no car
+        /// that is the starter car, under this same key and with this same default, so an
+        /// existing save reads exactly what it read before.</para>
         /// </summary>
-        public static int RecordedCondition =>
-            Mathf.Clamp(SimulationStore.Current.GetInt(ConditionKey, MintCondition), 0, Permille);
+        public static int RecordedCondition => CarOwnership.ConditionOf(CarOwnership.ActiveCarId);
 
         /// <summary>
         /// Records the car's condition. Refuses anything outside nought to mint and writes
@@ -244,29 +249,25 @@ namespace DripKings.MVP
         /// different one would hide it. The valuation's own floor is applied when the car is
         /// priced, not when the damage is written down.
         /// </summary>
-        public static bool SetCondition(int permille)
-        {
-            if (permille < 0 || permille > Permille) return false;
-            SimulationStore.Current.SetInt(ConditionKey, permille);
-            SimulationStore.Current.Save();
-            return true;
-        }
+        public static bool SetCondition(int permille) =>
+            CarOwnership.SetConditionOf(CarOwnership.ActiveCarId, permille);
 
         /// <summary>Forgets the condition, so the car reads as mint again.</summary>
-        public static void ResetCondition()
-        {
-            SimulationStore.Current.DeleteKey(ConditionKey);
-            SimulationStore.Current.Save();
-        }
+        public static void ResetCondition() =>
+            CarOwnership.ResetConditionOf(CarOwnership.ActiveCarId);
 
         /// <summary>
         /// The car the player is driving, described for pricing. The one place in this class
-        /// that reads state, and the one place the car items below will have to change: when
-        /// a player can own more than one car this becomes the car at an index, and
-        /// everything above it stays as it is.
+        /// that reads which car that is, and the place the car items changed: it used to be
+        /// this build's one fixed car, and is now whichever car <see cref="CarOwnership"/>
+        /// says the player is in. Everything above it is untouched, which is what taking the
+        /// whole description as an argument was for.
+        ///
+        /// A save that has bought no car still has a car to drive — the starter car, worth
+        /// <see cref="PrototypeCarValue"/> — so this answers the same number it always did
+        /// until a player buys something.
         /// </summary>
-        public static Car CurrentCar() =>
-            new Car(PrototypeCarValue, RecordedCondition, FittedPartsValue());
+        public static Car CurrentCar() => CarOwnership.DrivenCar();
 
         /// <summary>What the player's car is worth.</summary>
         public static int CurrentCarValue => Value(CurrentCar());

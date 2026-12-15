@@ -3,6 +3,102 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-15 00:36 — cars as property 3: buying a car
+
+Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in 118 seconds, 17 suites, return code 0, 1076
+  assertions. Nothing pre-existing to reveal.
+- **The item is a record, and the hard part is which name the record uses.** Four runs have
+  now flagged that part ownership is saved under the catalogue index, so inserting or
+  reordering a part rewrites what every existing player owns. A car is the same bug with a
+  purchase price on it, so `CarOwnership` keys everything off the listing's `Id` and keeps a
+  roster of ids in purchase order. Nothing is written under a position, and the suite checks
+  that directly: after buying the cheapest car it asserts the keys carrying the id exist and
+  the key carrying the index does not.
+- **A bought car is written down rather than looked up.** `BodyValueOf` and `ConditionOf`
+  read the save, not the listing: the purchase copies both out of `CarCatalog` at the moment
+  the money moves, and from then on the catalogue is an advertisement. The alternative —
+  looking the body value up by id on every valuation — leaves the paper able to re-price a
+  car somebody already owns, and leaves a car worth nothing the day its listing is withdrawn,
+  which is the half of the index bug that ids alone do not fix. An id survives a reorder; a
+  record survives a deletion.
+- **The item mints money if the fitted parts are left where they are.** `InstalledPart` is a
+  flag on the save rather than on a car, which was harmless while there was one car and is a
+  loop the moment there are two: `CarValuation.FittedPartsValue` added to every owned car
+  values one brake kit once per car, and the very next queue item pays a dealer for each of
+  them. This is the valuation run's part-resale hole reopened one layer up, and it arrives
+  with this item rather than with the selling one. Parts now count toward the car being
+  driven and no other, which is the only assignment that invents no data while fitting is a
+  property of the save. `FleetValue` exists to be asserted against: the fleet is worth its
+  bodies plus exactly one set of parts, before a swap and after one.
+- **The starter car was deliberately not made property.** Making the car the player has
+  always driven their first asset is the obvious reading of "ownership as a concept, not one
+  fixed race car", and it breaks the opening: a fresh save would hold the 150-credit
+  allowance *and* a car the dealer pays 105 for, so "enough to get into a cheap car and no
+  further" stops being true the moment the next item lands, and a new player's best first
+  move is to sell the car they were given. It stays outside the record, unsellable, and is
+  what `CarValuation.CurrentCar` falls back to — so a save that has bought nothing is worth
+  exactly what it was worth before this run, which is what kept the VALUATION suite's 78
+  assertions untouched. **This is the owner's call to reverse, not a run's.**
+- **Condition became per car, through the verb that already existed.** One condition key
+  for "the car" would have had damage to the cheap car coming off the price of the good one.
+  `CarValuation.SetCondition` and `RecordedCondition` now read and write whichever car is
+  being driven, with the starter car still on the key it has always used, byte for byte, so
+  no save needs migrating. The damage item calls the same verb it would have called.
+- `ClassifiedsMarket.TrySpend` is now public, mirroring the already-public `Receive`. The
+  alternative was a `BuyCar` verb on the parts market, which would have made the market the
+  owner of the car record. Every credit in the game still moves through that one pair of
+  verbs.
+- D-BAY's car rows got the button the listings run deliberately left off: BUY at the asking
+  price, DRIVE THIS ONE once a car is owned, DRIVING for the one in use. The footer note no
+  longer says buying is not wired up. A first purchase takes the wheel and the notice says
+  so; a later one joins the fleet and the notice says that instead, because a purchase that
+  changes nothing visible is the dead control two earlier runs went and removed.
+- `PlayerCues.OwnsNothing` now counts a bought car, or the first-launch line would still be
+  telling a player who has just spent their whole allowance on a car where to find the
+  paper. The starter car is not counted: everybody has one, so counting it would mean nobody
+  was ever new.
+
+Gate after the change: PASS, first attempt, no fixes. 18 suites, return code 0, no
+`error CS`, no `_FAIL`. `DRIP_KINGS_OWNERSHIP_PASS` 98 assertions (new); CLOCK 13, CUSTOMERS
+61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 53, STORE 53, VALUATION 78, CARS 115,
+ALLOWANCE 24, CUES 66, TESTER 51, FEEDBACK 85, MVP_SMOKE 25, TRACK 45, BUILD_FLAVOUR 127 all
+unchanged. 1076 assertions to 1174, none lost, none rewritten — which is the check that
+matters for a run that changed what `CurrentCar`, `RecordedCondition` and `SetCondition`
+mean underneath three existing suites.
+
+Verdict: PASS. Commit `b0e5ff1`.
+
+For the owner, four things.
+
+1. **The starter car is a design decision this run made and can unmake.** It is currently a
+   loaner: always there, worth 150, not in the fleet, not sellable. The other reading is that
+   it becomes the player's first owned car, in which case the opening allowance arithmetic
+   needs revisiting before the selling item lands, because a sellable free car is an opening
+   grant of 255 rather than 150. Say which and a run will do it; the switch is small today
+   and stops being small once a tester has a save with cars in it.
+2. **Owning a different car does not yet change what you drive.** The record, the money and
+   the valuation are real; handling, stats and visuals are not, because the car is still
+   `CarBodyMesh` procedural geometry for every car in the paper. That is honest for an item
+   about ownership as a concept, but it means a tester who buys the 983-credit coupe gets
+   exactly the car they had. Per-car handling is not on the queue at all and probably should
+   be, and it sits behind the car art decision in the owner section.
+3. **Parts are still keyed off the catalogue index, and this run had to work around it
+   rather than through it.** Fitted parts going on the car being driven is a stopgap: the
+   correct model is a part fitted *to* a car, which needs a stable part id first — the same
+   small change four runs have now flagged, still small, and now load-bearing for value as
+   well as ownership. The wrong-part item two rows down grows the parts catalogue, which is
+   the edit that breaks existing saves.
+4. **Two compiler warnings appeared in this run's log and neither is new code.** Both are
+   `TesterCredits.cs(137,35): warning CS0162: Unreachable code detected`, from a defensive
+   `if (GrantAmount <= 0)` on a positive const. Worth naming because of what it says about
+   the gate: the baseline run printed no warnings at all, since Unity only emits them when it
+   actually compiles, and a warm run that compiles nothing prints a clean sheet. Earlier log
+   entries reporting "no `warning CS`" were therefore reporting on runs that may not have
+   compiled anything. The gate does not fail on warnings and this run did not change that.
+
 ## 2026-12-14 18:36 — cars as property 2: cars listed in the paper
 
 Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
