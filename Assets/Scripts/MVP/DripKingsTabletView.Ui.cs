@@ -179,10 +179,86 @@ namespace DripKings.MVP
 
         // ---------------------------------------------------------------------- catalogs
 
+        /// <summary>
+        /// How many rows the classifieds can draw before a listing falls past the footer
+        /// note. The rows start at <c>RowTop</c> and step by <c>RowStep</c>, and the note
+        /// sits at 543, so four of them would run to 599 and draw over the footer rule.
+        ///
+        /// Stated as a number the gate can read rather than left as an arithmetic property
+        /// of three literals, because the catalogues this screen draws are the ones the
+        /// queue's remaining items grow: a fourth car added without a second page should
+        /// fail the gate here rather than be discovered by looking at the screen.
+        /// </summary>
+        public const int CatalogRowCapacity = 3;
+
+        private const float RowTop = 340f;
+        private const float RowStep = 66f;
+
         private void DrawMarket(RectTransform root)
         {
-            Header(root, "D-BAY", "Buy local classified parts; seller postings are coming later.");
-            DrawCatalog(root, true);
+            Header(root, "D-BAY", CurrentSection == DBaySection.Cars
+                ? "Pre-built cars listed by local sellers. Prices are asking prices."
+                : "Buy local classified parts; seller postings are coming later.");
+            SectionTab(root, "Cars Tab", 905f, 262f, DBaySection.Cars, "CARS");
+            SectionTab(root, "Parts Tab", 1017f, 262f, DBaySection.Parts, "PARTS");
+
+            if (CurrentSection == DBaySection.Cars) DrawCarListings(root);
+            else DrawCatalog(root, true);
+        }
+
+        /// <summary>
+        /// One of D-BAY's two page buttons, in the gap to the right of the app heading. The
+        /// page in view is drawn in gold and still pressable, so a tap that changes nothing
+        /// is harmless rather than a dead control.
+        /// </summary>
+        private void SectionTab(RectTransform root, string name, float x, float y,
+            DBaySection section, string label)
+        {
+            DripKingsUi.Panel(root, name + " Marker", x, y + 34f, 100f, 3f,
+                CurrentSection == section ? DripKingsUi.Gold : DripKingsUi.Hairline);
+            DripKingsUi.SmallButton(root, name, x, y, 100f, 32f, label,
+                () => OpenDBaySection(section));
+        }
+
+        /// <summary>
+        /// The cars for sale. Rows carry the seller's line, the car's condition in words and
+        /// the asking price, and no button: buying a car is the next item on the queue and
+        /// this one is the paper carrying the advertisement. A button that took a press and
+        /// did nothing would be the dead control the cue run went and removed from the
+        /// garage, put back by hand.
+        ///
+        /// Every figure comes from <see cref="CarCatalog"/> — the price, the words for the
+        /// condition, the count of rows — so the screen cannot price a car its own way or
+        /// describe the same condition differently from whatever shows an owned car later.
+        /// </summary>
+        private void DrawCarListings(RectTransform root)
+        {
+            int rows = Mathf.Min(CarCatalog.Count, CatalogRowCapacity);
+            for (int i = 0; i < rows; i++)
+            {
+                CarCatalog.Listing listing = CarCatalog.Get(i);
+                float y = RowTop + i * RowStep;
+                DripKingsUi.Panel(root, "Car " + i, 154f, y, 970f, 61f, DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Car Name " + i, 171f, y + 5f, 520f, 30f, listing.Name,
+                    21, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold,
+                    false);
+                DripKingsUi.Label(root, "Car Note " + i, 171f, y + 34f, 620f, 22f,
+                    listing.Description, 14, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+                DripKingsUi.Label(root, "Car Condition " + i, 742f, y + 34f, 160f, 22f,
+                    CarCatalog.ConditionLabel(i), 14, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
+                DripKingsUi.Label(root, "Car Price " + i, 896f, y + 8f, 205f, 28f,
+                    "ASKING " + CarCatalog.AskingPrice(i) + " CR", 17, DripKingsUi.Gold,
+                    TextAlignmentOptions.MidlineRight, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Car Status " + i, 896f, y + 34f, 205f, 20f,
+                    "ENQUIRIES ONLY", 12, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
+            }
+
+            DripKingsUi.Label(root, "Cars Note", 168f, 543f, 850f, 23f,
+                "Prototype listings only. Buying a car is not wired up yet.", 14,
+                DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
         }
 
         private void DrawPartsStore(RectTransform root)
@@ -197,7 +273,10 @@ namespace DripKings.MVP
             for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
             {
                 var part = ClassifiedsMarket.GetPart(i);
-                int y = 340 + i * 66;
+                // Same geometry as the car rows, off the same two constants, so
+                // CatalogRowCapacity is a true statement about both lists rather than
+                // about whichever one it was written for.
+                float y = RowTop + i * RowStep;
                 int index = i;
                 DripKingsUi.Panel(root, "Part " + i, 154f, y, 970f, 61f, DripKingsUi.Tile);
                 DripKingsUi.Label(root, "Part Name " + i, 171f, y + 5f, 520f, 30f, part.Name, 21,

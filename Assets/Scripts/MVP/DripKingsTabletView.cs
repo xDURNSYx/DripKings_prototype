@@ -14,8 +14,32 @@ namespace DripKings.MVP
     {
         public enum App { Home, DBay, DepBoys, DAutoZone, Jobs, Gazette }
 
+        /// <summary>
+        /// What D-BAY is showing. The paper now carries cars as well as parts and the screen
+        /// has room for one list at a time, so the app has two pages rather than a longer
+        /// one: the part rows run from 340 to 533 and the footer note sits at 543, which
+        /// leaves no vertical space for a second list underneath.
+        ///
+        /// A property rather than a private field, deliberately. Every run on this queue that
+        /// went looking for a player's choice found it in a private field on a
+        /// <see cref="MonoBehaviour"/> — unreachable by the batch gate, so nothing had ever
+        /// covered it. This one is readable, and <see cref="OpenDBaySection"/> is the only way
+        /// to set it, which is what lets the suite drive it headless.
+        ///
+        /// Not saved. A section is where a player is standing this minute, not a decision
+        /// about their game, and <see cref="TrackCatalog"/> exists for the kind that is.
+        /// </summary>
+        public enum DBaySection { Parts, Cars }
+
         public App CurrentApp { get; private set; } = App.Home;
         public bool AtHome => CurrentApp == App.Home;
+
+        /// <summary>
+        /// Which D-BAY page is in view. Parts by default, which is the page this app has
+        /// always opened on: cars cannot be bought yet, and opening on a list of things a
+        /// player cannot act on would be a worse first screen than the one that works.
+        /// </summary>
+        public DBaySection CurrentSection { get; private set; } = DBaySection.Parts;
 
         /// <summary>Raised whenever the visible app changes, so the view can rebuild.</summary>
         public event Action Changed;
@@ -34,6 +58,26 @@ namespace DripKings.MVP
         }
 
         public void GoHome() => OpenApp(App.Home);
+
+        /// <summary>
+        /// Turns D-BAY to one of its pages. Refuses a section that is not one and changes
+        /// nothing, the same way <see cref="OpenApp"/> refuses an app that is not one: a
+        /// caller handing over a value outside the enum has a bug, and quietly showing it
+        /// some other page would hide it.
+        ///
+        /// The notice says what the page is for, because the notice line is the only place
+        /// the paper can say that a listed car cannot be bought yet without writing it into
+        /// a row that will outlive the fact.
+        /// </summary>
+        public void OpenDBaySection(DBaySection section)
+        {
+            if (!Enum.IsDefined(typeof(DBaySection), section)) return;
+            CurrentSection = section;
+            notice = section == DBaySection.Cars
+                ? "Pre-built cars from local sellers. Nobody is taking an offer yet."
+                : "Buy local classified parts; seller postings are coming later.";
+            Changed?.Invoke();
+        }
 
         private void SetNotice(string message)
         {

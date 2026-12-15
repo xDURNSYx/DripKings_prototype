@@ -35,6 +35,11 @@ namespace DripKings.EditorTools
             // market's own wholesale figure: a catalogue or discount that moved should
             // name itself there before it surfaces here as a resale above a buy price.
             ("VALUATION",   CarValuationSmokeTests.Run),
+            // Then the cars the paper lists, because every asking price is derived from the
+            // valuation above: a markup or a spread that moved should name itself as a
+            // valuation failure before it surfaces here as a car that can be bought from
+            // the paper and sold to a dealer at a profit.
+            ("CARS",        CarCatalogSmokeTests.Run),
             ("ALLOWANCE",   StartingAllowanceSmokeTests.Run),
             ("CUES",        PlayerCueSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
