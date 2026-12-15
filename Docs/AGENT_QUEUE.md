@@ -330,8 +330,26 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       because that row doubles as the only place a car appears — so a car whose listing left the
       paper would have no row and no way out. Nothing withdraws a listing today; the day
       something does, that screen needs a fleet of its own. See the log entry.
-- [ ] **Wrong-part purchase and resale.** Listings weighted toward what fits, not
+- [x] **Wrong-part purchase and resale.** Listings weighted toward what fits, not
       filtered to it, so the mistake stays possible and recoverable.
+      Done on 2026-12-15. Parts declare a body, cars declare the body they are, and
+      `PartFitting` is the join above both catalogues: one mapping, a drawing order that is
+      always a permutation of every listing, never a subset. Buying a wrong part is allowed
+      and costs full price; **fitting it is refused**, which is where fitment stops being a
+      label; `ClassifiedsMarket.SellPart` is the way out, priced so no buyer in the game can
+      sell a part back for more than the cheapest the game sells it for.
+      **The parts catalogue was deliberately not grown, and that is this run's main judgement
+      call.** `CustomerFlow.NeedFor` is a modulus over `PartCount`, so a fourth listing would
+      have quietly turned the 180-day sweep into a different table and taken the demand
+      finding with it; `CatalogRowCapacity` is three and pinned by the gate; and part
+      ownership is still keyed off the catalogue index, which this is the item that would
+      have detonated. Fitment mattering needs two fitments among the listings that exist, not
+      more listings. **A car's body is written into the save at purchase**, like its body
+      value, so a re-classed listing cannot reach into a car somebody already owns. 193
+      assertions in a new `FITMENT` suite.
+      **Three judgement calls for the owner.** The starter car is a coupe, so a new player's
+      first purchase cannot be the mistake. A part stranded by changing cars stays fitted and
+      merely reads as wrong. And the haircut is steep: 110 out, 41 back. See the log entry.
 
 ## The clock and earning
 

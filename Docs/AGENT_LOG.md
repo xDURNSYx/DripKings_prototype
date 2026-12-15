@@ -3,6 +3,102 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-15 12:36 — cars as property 5: wrong-part purchase and resale
+
+Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in about 60 seconds, 19 suites, return code 0, 1302
+  assertions. Nothing pre-existing to reveal.
+- **The item names the one thing it must not do, and the temptation was to do it anyway.**
+  "Weighted toward what fits, not filtered to it" is a rule about the listings, so
+  `PartFitting.OrderFor` returns a permutation of every index and never a subset, and the
+  suite holds that as a property rather than against one expected array. A filtered list
+  would make the wrong purchase impossible, which would also make the resale counter
+  pointless and leave every other assertion here passing against a game that had lost the
+  feature. Nothing hides a row and nothing refuses a purchase.
+- **The parts catalogue was deliberately not grown, and that is the decision this run turns
+  on.** Three listings with two fitments make a misfit reachable; a fourth listing buys
+  content and costs three things. `CustomerFlow.NeedFor` is a modulus over
+  `ClassifiedsMarket.PartCount`, so a fourth entry changes what every simulated customer
+  arrives wanting, and the 180-day sweep table that two runs built the demand finding on
+  would quietly have become a different table — a change to the finding, not to the feature.
+  `DripKingsTabletView.CatalogRowCapacity` is three and is pinned by the CARS suite
+  precisely so a fourth row fails a gate instead of being found in a screenshot. And part
+  ownership is still keyed off the catalogue index, which six runs have now flagged: this is
+  the item that grows the parts catalogue, so this is the item that would have detonated it.
+  So listing 1 became coupes-only and listing 2 sedans-only, which reorders nothing and
+  rewrites nobody's save.
+- **A car needed an attribute, and the cars item deliberately left that to this one.**
+  `CarCatalog.BodyClass` is the smallest one that makes a misfit possible: one axis, two
+  bodies. It is a second enum rather than a reuse of `PartFitment`, because a car that could
+  declare itself `Anything` would make every part in the game fit it, silently and from the
+  wrong side of the comparison. Two types make that unsayable rather than something a suite
+  has to catch. `Unknown` is nought on both sides and takes nothing but a universal part.
+- **The body is written down at purchase, like the body value.** Otherwise a listing
+  re-classed in the paper would reach back and make a part somebody already bought right or
+  wrong behind them — the same exposure the buying item met head-on for value and condition.
+  A car bought by an older build has no key, so its listing is read instead, which is the
+  one reading that cannot be wrong for it: nothing had re-classed anything, because nothing
+  had classed anything.
+- **The purchase is allowed; the fitting is not.** That line is where fitment stops being a
+  label: a brake kit for a two-door does not go on a four-door, and `PayToInstall` refuses
+  it in the model rather than in the screen that draws the button, so a second caller cannot
+  bypass it — `DripKingsNewspaperView`, which no scene reaches, installs parts too and would
+  have been that caller. Screens ask first, so no button that cannot work is drawn; the
+  refusal is the backstop, not the message.
+- **`SellPart` is the recoverable half, and the thing it could most easily have been is a
+  money printer with no car in it.** It is priced off
+  `CarValuation.PartResalePrice`, whose basis is the wholesale figure — the cheapest the game
+  will ever sell that part for — so no buyer, present or future, can sell one back for more
+  than they paid, whatever discounts they hold. The suite sweeps every listing against both
+  discount states and then runs buy-and-sell-back as a loop until the balance refuses the
+  next purchase, asserting the balance strictly falls every round, rather than reasoning
+  about it once. A fitted part can be sold and takes the worse rate; ownership goes with it,
+  as it does when a car takes its parts away, because a part still owned could be sold again.
+- **Wrongness is a comparison, not a flag somebody set.** Nothing is written when a player
+  changes cars, so a part stranded by a swap stays fitted, stays counted in the car's value,
+  and simply reads as wrong until they swap back or sell it. Taking it off would be a charge
+  the player never asked for.
+- A `wrong-part` cue goes in above `broke` and above `unfitted-part`, and the second of those
+  is the one that matters: `PlayerCues.HasUnfittedPart` now excludes a part that cannot be
+  fitted. Counting it would have answered a player who bought the wrong thing with the line
+  that points at the fitting counter, sending them to DEP BOYS to be refused — the same dead
+  end the garage's old DEV REFILL hint was, reached from the other side. The D-BAY row, the
+  purchase notice and the DEP BOYS row all say which way out there is instead.
+- The car rows now print the body beside the condition. A player cannot be expected to match
+  "Coupes only" against a car whose shape no screen ever told them.
+
+Gate after the change: PASS, first attempt, no fixes. 20 suites, return code 0, no
+`error CS`, no `_FAIL`. `DRIP_KINGS_FITMENT_PASS` 193 assertions (new); CUES 78 to 91, which
+is the per-cue loop walking one more row; CLASSIFIEDS 53 to 54; OWNERSHIP 98 to 99, the
+fourth per-car key prefix. CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139,
+STORE 53, VALUATION 78, CARS 115, SELLING 116, ALLOWANCE 24, TESTER 51, FEEDBACK 85,
+MVP_SMOKE 25, TRACK 45, BUILD_FLAVOUR 127 all unchanged — TUNING unchanged is the one worth
+reading twice, since it is what says the demand sweep was not perturbed. 1302 assertions to
+1510, none lost, none rewritten.
+
+Verdict: PASS. Commit `5eded04`.
+
+For the owner, three things.
+
+1. **The haircut is steep and nobody has chosen it.** A wrong Performance Tires costs 110 and
+   sells back for 41, on an opening balance of 150. That is the resale rate the valuation
+   item set and sweeps, not a number this run invented, but this is the first run where a
+   player can walk into it by accident. If a first mistake should cost less than two thirds
+   of itself, the figure to turn is `CarValuation.PartResalePermille`, and turning it moves
+   what a car's fitted parts are worth too.
+2. **The starter car is a coupe on purpose.** That means a brand-new player cannot buy a
+   wrong part until they own a second kind of car, which is the day they can afford to get it
+   wrong. Making the loaner a sedan would put the trap in the first ten minutes. Say if the
+   mistake should be reachable sooner.
+3. **Parts still have no stable id, and this is the sixth run to say so.** This run had to
+   work around it a third way: the catalogue could not be grown, which is why fitment is
+   carried by re-stating two existing listings rather than by adding parts for each body. The
+   next item that wants more parts — or any item that wants to insert or reorder one — pays
+   for it, and now pays in money as well as in ownership, because a resale price is keyed off
+   the same index.
+
 ## 2026-12-15 06:36 — cars as property 4: selling a car back
 
 Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
