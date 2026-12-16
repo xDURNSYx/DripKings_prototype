@@ -70,7 +70,7 @@ unchanged — CLOCK and TUNING unchanged are again the two worth reading twice, 
 them they say the day counter still means what it meant and the 180-day sweep still reads the
 same table. 2944 assertions to 4273, none lost.
 
-Verdict: PASS. Commit `239a449`.
+Verdict: PASS. Commit `b0599ab`.
 
 For the owner, four things.
 
