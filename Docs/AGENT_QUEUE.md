@@ -353,8 +353,27 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
 
 ## The clock and earning
 
-- [ ] **Day/night cycle.** Drive what is available rather than just the lighting.
+- [x] **Day/night cycle.** Drive what is available rather than just the lighting.
       `SimulationClock` already ticks days.
+      Done on 2026-12-15. Three parts, because the item is not a cycle without all three.
+      `SimulationClock` gains a phase on its own key — **one clock, not two**: the rollover is
+      the only verb that moves the date as time passes, and `AdvanceDay` leaves the phase
+      exactly where it was, which is the property that keeps the 180-day sweep's table
+      identical (TUNING unchanged at 139). `DayNightCycle` is the rule table: a row per
+      activity, the hours it keeps, and whether this build reaches it. And the hub got the
+      only thing in the game that moves the day on — **nothing did**, so a phase that gated
+      anything would have locked a save into whichever half it was in, permanently.
+      **Today's checkpoint race is deliberately not a row**: it is neither the legal circuit
+      nor a street wager, and declaring it night-only to make the table look busy would have
+      stranded every save sitting in daytime. The two rows that exist keep no hours, the
+      tablet's because D-BAY is where a broke player sells a car or a wrong part back and an
+      escape hatch with opening hours is not one. The hub offers every reachable row and no
+      planned one, asserted **both ways**, which is the bug class this project has now met
+      five times. 562 assertions in a new `CYCLE` suite.
+      **Two judgement calls.** A player passes time by pressing a button rather than by a
+      timer, which follows the clock's own design but means a night costs nothing and earns
+      nothing until the next four items land. And no activity that exists keeps hours, so the
+      table governs nothing yet — this is the mechanism, not a behaviour change. See the log.
 - [ ] **Daytime jobs from the paper.** Errands and deliveries. This is the floor
       under the economy: always available, covers fuel and repairs, never funds a
       shop. Keep it generous for beginners.

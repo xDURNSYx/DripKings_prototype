@@ -3,6 +3,104 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-15 18:36 — the clock and earning 1: day/night cycle
+
+Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in 135 seconds, 20 suites, return code 0, 1510
+  assertions. Nothing pre-existing to reveal.
+- **The item is three things, and it is not a cycle without all three.** A half of the day,
+  something that makes it pass, and the rule it governs. Shipping only the first would have
+  been the failure the item names from the other side: a phase a player can read and never
+  change is the lighting with a number on it.
+- **One clock, not two, and that is the decision the run turns on.** The phase lives inside
+  the day on its own key, and `AdvanceToNextPhase` is the only verb that moves the date as a
+  consequence of time passing — daytime becomes that same night, night becomes the next
+  morning. `AdvanceDay` and `AdvanceDays` leave the phase exactly where they found it. That
+  second property is the load-bearing one: the 180-day demand sweep steps whole days and
+  reads nothing but `Day`, so a day step that also flipped the phase would have been a second
+  clock inside the first and would quietly have produced a different table from the one two
+  runs built the demand finding on. Folding the phase into the day counter — half-days, so
+  `Day` means something new — was the obvious implementation and would have done exactly
+  that. The gate pins it from both phases, across a 200-cycle run, and across a 180-day
+  stretch shaped like the sweep itself. **TUNING is unchanged at 139**, which is what says
+  the sweep was not perturbed.
+- The rollover is all or nothing. The date is advanced first and the phase written only if
+  that succeeded, so the overflow case leaves a save at the end of its last night rather
+  than at the start of a morning that never came.
+- **Nothing in the game moved the day on, and that is the finding.** `SimulationClock` has
+  ticked days since 2026-12-10 and every caller of it has been the demand harness; a player
+  has never been able to advance it. So a phase that gated anything would, today, have locked
+  a save into whichever half it was in for good — the fifth way this project has found to
+  build a dead end. The hub now carries the only thing in the game that lets time pass, next
+  to a readout of the date and the half. It is an explicit press rather than a timer, which
+  follows the clock's own design: no real-time tick, no coroutine, no `Update`, so a run
+  stays reproducible and the verb a player presses is the verb the gate calls.
+- **`DayNightCycle` is the rule, not a light.** A row per activity: the hours it keeps, and
+  whether this build reaches it. It is a table for the same reason `PlayerCues` is one — the
+  beta one spec's split is a row per activity, not an `if` written into whichever screen
+  noticed the time — and the next four queue items are each a row in it.
+- **Today's checkpoint race is deliberately not a row.** It is neither the legal circuit nor
+  a street wager, so declaring it night-only would have been a fiction, and a fiction that
+  stranded every save sitting in daytime. `TrackCatalog` owns it and the TRACK suite covers
+  it. The two rows that do exist keep no hours: a garage and a tablet that shut at night
+  would be a rule nothing asked for, and shutting the tablet would close D-BAY, which is
+  where a broke player sells a car or a wrong part back. **An escape hatch with opening hours
+  is not an escape hatch**, and the selling item exists to provide one.
+- **The hub and the table are held to each other, both ways.** Every reachable row has a
+  button on the hub and no planned row does, and either direction fails the gate. That is
+  this project's recurring bug class — DEV REFILL in a release player, the newspaper view no
+  scene opens, the tester refill compiled out of the only build that needed it, the paper
+  the cars item nearly wrote into — and it has been caught four times by somebody reading
+  code. Now it is a gate. `HubLaneNames` exists for that, derived from the same sources the
+  row is drawn from rather than typed a second time; the two literal button captions became
+  consts in the same change, because spelling them in both places would have had the gate
+  compare one copy against the other and pass while the screen said something else.
+- **A window is not a phase, and they are two types so that cannot be said.** `PhaseWindow`
+  is a set and `DayPhase` a position. One type for both would let a row declare itself the
+  position "daytime" and be compared from the wrong side, or let the live phase be read as
+  the set "any hour", which is true of nothing — the call the fitment item made, for the same
+  reason. `Admits` is swept across every pair of the two against an expectation written out
+  independently, and every new enum fails safe at nought: an unrecorded phase is `Unknown`,
+  a window stating nothing is `Never`, a row nobody finished is `Planned`.
+- **A hermeticity leak was introduced and fixed on the way past.** `Reset` now writes two
+  keys, and four suites that reset the clock against the player's own save named the day key
+  as a literal and restored that one key — each would have left the new key behind in a real
+  save. Harmless while nothing keeps hours, and a gate run quietly putting a player back to
+  morning the day something does. `SimulationClock.Keys` is the fix for the class of it: the
+  suites ask for the list, so the next key the clock gains is restored without any of them
+  being edited again.
+
+Gate after the change: PASS, first attempt, no fixes. 21 suites, return code 0, no
+`error CS`, no `_FAIL`. `DRIP_KINGS_CYCLE_PASS` 562 assertions (new); STORE 53 to 54.
+CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 54, VALUATION 78,
+CARS 115, OWNERSHIP 99, SELLING 116, ALLOWANCE 24, CUES 91, FITMENT 193, TESTER 51,
+FEEDBACK 85, MVP_SMOKE 25, TRACK 45, BUILD_FLAVOUR 127 all unchanged — CLOCK and TUNING
+unchanged are the two worth reading twice, since between them they say the day counter
+still means what it meant. 1510 assertions to 2073, none lost, none rewritten.
+
+Verdict: PASS. Commit `3b248b9`.
+
+For the owner, three things.
+
+1. **The table governs nothing yet, and that is on purpose.** Every activity that exists is
+   open at every hour. The alternative was to invent a rule — shop opening hours were the
+   tempting one, since a shop plausibly shuts at night — but neither doc asks for it, it
+   would have put a refusal inside `PayToInstall`, the most depended-on verb in the codebase,
+   and it would have stranded a player holding a part at 3am. What landed is the mechanism
+   and the hours the next four items will keep, written down and ready to be switched on. If
+   you would rather something shut tonight, say which.
+2. **Time is free.** A night costs nothing and earns nothing, because jobs and races are the
+   next four items. That makes the button safe but also pointless to press more than once,
+   and it stays that way until day work lands. Worth knowing before you look at the hub and
+   wonder what it is for.
+3. **The hub is getting crowded.** This run put a clock row and a still-to-come line on a
+   screen that already carries four buttons, their captions, a route line, a cue and a race
+   status. It fits at 1280×720 and nothing overlaps, but the next item that wants a line
+   there should probably be the one that gives the hub a layout instead of a list of
+   coordinates. Nothing in the gate can see this; it is a judgement from reading the numbers.
+
 ## 2026-12-15 12:36 — cars as property 5: wrong-part purchase and resale
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
