@@ -74,6 +74,12 @@ namespace DripKings.EditorTools
             // before MVP_SMOKE, because a finish now settles through the circuit, and a
             // settlement that broke should say so here rather than as a race that pays.
             ("CIRCUIT",     CircuitRacingSmokeTests.Run),
+            // Then the yard, which is the night side of the same cycle table the two above are
+            // the day side of, and the first lane that opens after dark. A lane or an hour that
+            // moved should name itself as a cycle failure before it surfaces here as a yard
+            // that is open at noon, and the yard's own sweeps come last of the three because it
+            // is the only one of them that moves no credits.
+            ("HANGOUT",     StreetHangoutSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),

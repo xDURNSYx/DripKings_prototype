@@ -49,7 +49,7 @@ namespace DripKings.MVP
 
         /// <summary>
         /// Every destination the hub draws a button for, by the name printed on it: one per
-        /// track, then the circuit card, the garage and the tablet.
+        /// track, then the circuit card, the yard, the garage and the tablet.
         ///
         /// <para>Exists so the batch gate can hold <see cref="DayNightCycle"/> and this screen
         /// to each other - every open lane has a button here, and no planned lane does. A
@@ -60,26 +60,50 @@ namespace DripKings.MVP
         /// </summary>
         public static string[] HubLaneNames()
         {
-            var names = new string[TrackCatalog.Count + 3];
+            var names = new string[TrackCatalog.Count + 4];
             for (int i = 0; i < TrackCatalog.Count; i++)
                 names[i] = TrackCatalog.TrackAt(i).DisplayName;
             names[TrackCatalog.Count] = CircuitLaneName;
-            names[TrackCatalog.Count + 1] = GarageLaneName;
-            names[TrackCatalog.Count + 2] = TabletLaneName;
+            names[TrackCatalog.Count + 1] = HangoutLaneName;
+            names[TrackCatalog.Count + 2] = GarageLaneName;
+            names[TrackCatalog.Count + 3] = TabletLaneName;
             return names;
         }
 
-        // The three non-track buttons, named once. Spelling them here and again in the row the
+        // The four non-track buttons, named once. Spelling them here and again in the row the
         // hub draws would be exactly the drift this list exists to catch, with the gate
         // comparing one copy against the other and passing while the screen said something
         // else. The track names already come from the catalogue for the same reason.
         //
-        // CIRCUIT must read exactly as the legal-circuit lane in DayNightCycle names itself:
-        // that is the string the gate matches a lane against, and a lane with no matching
-        // route is either a feature with no door or a door onto nothing.
+        // CIRCUIT and THE HANGOUT must read exactly as their lanes in DayNightCycle name
+        // themselves: that is the string the gate matches a lane against, and a lane with no
+        // matching route is either a feature with no door or a door onto nothing.
         private const string CircuitLaneName = "CIRCUIT";
+        private const string HangoutLaneName = "THE HANGOUT";
         private const string GarageLaneName = "GARAGE";
         private const string TabletLaneName = "TABLET";
+
+        /// <summary>
+        /// A lane button's font size, shrunk to whatever the caption needs to fit in the width
+        /// the row has left.
+        ///
+        /// <para>The row learned to shrink its button widths last run, when five fixed 250-wide
+        /// buttons came to 1354 against a 1280 frame. A sixth makes each one 167 wide, and the
+        /// caption is the same bug one level down: THE HANGOUT at 27 point overruns 167 and the
+        /// label does not wrap, so it would be clipped on both ends. Derived per caption rather
+        /// than lowered for everyone, so short names keep the size they have always had and the
+        /// next lane added costs no layout edit either.</para>
+        /// </summary>
+        private static int LaneFontSize(string caption, float width)
+        {
+            const int preferred = 27;
+            const int smallest = 14;
+            if (string.IsNullOrEmpty(caption)) return preferred;
+            // 20 is Decorate's horizontal padding; 0.58 is the bold face's average advance as a
+            // fraction of its point size, which is close enough for a cap-height caption.
+            int fits = Mathf.FloorToInt((width - 20f) / (caption.Length * 0.58f));
+            return Mathf.Clamp(fits, smallest, preferred);
+        }
 
         /// <summary>Ask for a rebuild at end of frame; safe to call from a button handler.</summary>
         private void MarkUiDirty()
@@ -112,6 +136,7 @@ namespace DripKings.MVP
                 case Page.Hub: BuildHubPage(); break;
                 case Page.Garage: BuildGaragePage(); break;
                 case Page.Circuit: BuildCircuitPage(); break;
+                case Page.Hangout: BuildHangoutPage(); break;
                 case Page.Newspaper: BuildTabletPage(); break;
                 case Page.Race: BuildRaceOverlay(); break;
             }
@@ -240,13 +265,15 @@ namespace DripKings.MVP
             const float gap = 26f;
             const float top = 278f;
             const float margin = 74f;
-            // One button per track, then the circuit card, the garage and the tablet. The row
-            // is measured from the catalogue rather than from a hardcoded four, so adding a
-            // track moves the row back into the centre instead of pushing it off the right
-            // edge - and the width now shrinks to fit as well, because five buttons at the old
-            // fixed 250 came to 1354 against a 1280-wide frame and hung off both ends.
+            // One button per track, then the circuit card, the yard, the garage and the tablet.
+            // The row is measured from the catalogue rather than from a hardcoded four, so
+            // adding a track moves the row back into the centre instead of pushing it off the
+            // right edge - and the width shrinks to fit as well, because five buttons at the
+            // old fixed 250 came to 1354 against a 1280-wide frame and hung off both ends. At
+            // six the width is 167, which is where LaneFontSize comes in: the caption has to
+            // shrink with the button or THE HANGOUT is clipped at both ends.
             int tracks = TrackCatalog.Count;
-            int buttons = tracks + 3;
+            int buttons = tracks + 4;
             float width = Mathf.Min(250f,
                 (DesignWidth - margin * 2f - gap * (buttons - 1)) / buttons);
             float left = (DesignWidth - (width * buttons + gap * (buttons - 1))) * 0.5f;
@@ -261,7 +288,8 @@ namespace DripKings.MVP
                 // RESTART will load instead of leaving the choice invisible until a race
                 // starts.
                 DripKingsUi.TextButton(pageRoot, track.DisplayName, left + step * i, top, width,
-                    104f, track.DisplayName, i == chosen, 27, () => StartTrack(index));
+                    104f, track.DisplayName, i == chosen,
+                    LaneFontSize(track.DisplayName, width), () => StartTrack(index));
                 // The caption says what a track button is for now that finishing one pays
                 // nothing unless an entry is open: a player who presses it and crosses the
                 // line used to be handed 50 credits, and saying nothing here would leave the
@@ -276,11 +304,13 @@ namespace DripKings.MVP
             }
 
             DripKingsUi.TextButton(pageRoot, "Circuit", left + step * tracks, top, width, 104f,
-                CircuitLaneName, false, 27, OpenCircuit);
-            DripKingsUi.TextButton(pageRoot, "Garage", left + step * (tracks + 1f), top, width,
-                104f, GarageLaneName, false, 27, OpenGarage);
-            DripKingsUi.TextButton(pageRoot, "Tablet", left + step * (tracks + 2f), top, width,
-                104f, TabletLaneName, false, 27, OpenNewspaper);
+                CircuitLaneName, false, LaneFontSize(CircuitLaneName, width), OpenCircuit);
+            DripKingsUi.TextButton(pageRoot, "Hangout", left + step * (tracks + 1f), top, width,
+                104f, HangoutLaneName, false, LaneFontSize(HangoutLaneName, width), OpenHangout);
+            DripKingsUi.TextButton(pageRoot, "Garage", left + step * (tracks + 2f), top, width,
+                104f, GarageLaneName, false, LaneFontSize(GarageLaneName, width), OpenGarage);
+            DripKingsUi.TextButton(pageRoot, "Tablet", left + step * (tracks + 3f), top, width,
+                104f, TabletLaneName, false, LaneFontSize(TabletLaneName, width), OpenNewspaper);
             // The circuit caption carries the hours as well as the purse. A player who reads
             // "RACE FOR A PURSE" at three in the morning and presses it finds a shut card,
             // which is the dead end this project has met from five directions; the line is
@@ -289,10 +319,18 @@ namespace DripKings.MVP
                 width, 40f, "SANCTIONED RACES, BY DAY", 14,
                 CircuitRacing.OpenNow ? DripKingsUi.Gold : DripKingsUi.Muted,
                 TextAlignmentOptions.Center);
-            DripKingsUi.Label(pageRoot, "Caption Garage", left + step * (tracks + 1f),
+            // The hangout caption carries its hours the same way, and for the same reason from
+            // the other side: this is the first lane that is open at night and shut by day, so
+            // a player reading it at noon needs to be told it is an after-dark place rather
+            // than left to press it and be refused.
+            DripKingsUi.Label(pageRoot, "Caption Hangout", left + step * (tracks + 1f),
+                top + 114f, width, 40f, "STREET MEET, AFTER DARK", 14,
+                StreetHangout.OpenNow ? DripKingsUi.Gold : DripKingsUi.Muted,
+                TextAlignmentOptions.Center);
+            DripKingsUi.Label(pageRoot, "Caption Garage", left + step * (tracks + 2f),
                 top + 114f, width, 40f, "CUSTOMIZE YOUR RIDE", 14, DripKingsUi.Muted,
                 TextAlignmentOptions.Center);
-            DripKingsUi.Label(pageRoot, "Caption Tablet", left + step * (tracks + 2f),
+            DripKingsUi.Label(pageRoot, "Caption Tablet", left + step * (tracks + 3f),
                 top + 114f, width, 40f, "APPS / SHOPS / CLASSIFIEDS", 14, DripKingsUi.Muted,
                 TextAlignmentOptions.Center);
 
@@ -466,6 +504,77 @@ namespace DripKings.MVP
             DripKingsUi.Label(pageRoot, "Notice", 190f, 500f, 890f, 56f,
                 circuitNotice.Length > 0 ? circuitNotice : CircuitRacing.CardNotice, 14,
                 circuitNotice.Length > 0 ? DripKingsUi.Gold : DripKingsUi.Muted);
+
+            DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO MENU",
+                false, 20, OpenHub);
+        }
+
+        /// <summary>
+        /// The yard's page: where it is, who is parked up tonight, who the player has met, and
+        /// the way out to it.
+        ///
+        /// <para>Every racer the yard knows is listed, not only tonight's crowd, because the
+        /// content of a hangout before wagers exist is learning who the regulars are: a page
+        /// that showed only who was present would make BIG MIKE and ORTIZ look like the same
+        /// kind of face. A row the player has never seen says so rather than naming them, so
+        /// the list is a thing that fills in.</para>
+        ///
+        /// <para>There is no RACE button, and the notice says why rather than leaving the
+        /// absence to be discovered: a wager needs a number to haggle over and that is the
+        /// next queue item. A control that refused would be the dead end this project has met
+        /// from six directions.</para>
+        /// </summary>
+        private void BuildHangoutPage()
+        {
+            DripKingsUi.Panel(pageRoot, "Panel", 160f, 185f, 960f, 382f, DripKingsUi.PanelBack);
+            DripKingsUi.Panel(pageRoot, "Panel Rule", 160f, 185f, 960f, 4f, DripKingsUi.Gold);
+            DripKingsUi.Label(pageRoot, "Heading", 198f, 203f, 880f, 72f, StreetHangout.VenueName,
+                40, DripKingsUi.Cream, TextAlignmentOptions.Center, FontStyles.Bold);
+
+            // The clock, and either the reason the yard is shut or how many cars are in it.
+            // Both from one place, so the hours are worded once.
+            string shut = StreetHangout.WhyShut();
+            DripKingsUi.Label(pageRoot, "Subheading", 198f, 269f, 880f, 32f,
+                DayNightCycle.ClockLine() + "  ·  " +
+                (shut == null ? StreetHangout.CrowdLine() : shut.ToUpperInvariant()), 18,
+                shut == null ? DripKingsUi.Gold : DripKingsUi.Muted,
+                TextAlignmentOptions.Center);
+            DripKingsUi.Panel(pageRoot, "Panel Hairline", 196f, 298f, 885f, 1f,
+                DripKingsUi.Hairline);
+
+            const float rowTop = 309f;
+            const float rowStep = 38f;
+            for (int i = 0; i < StreetHangout.Count; i++)
+            {
+                StreetHangout.Racer racer = StreetHangout.At(i);
+                float y = rowTop + rowStep * i;
+                bool here = StreetHangout.OpenNow && StreetHangout.IsHereTonight(i);
+                bool known = StreetHangout.HasMet(i);
+
+                DripKingsUi.Label(pageRoot, "Racer " + i, 190f, y, 150f, 28f,
+                    known ? racer.Name : "- - -", 19,
+                    here ? DripKingsUi.Cream : DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+                DripKingsUi.Label(pageRoot, "Racer Line " + i, 344f, y, 530f, 28f,
+                    known ? racer.Line : "Nobody you have met yet.", 14, DripKingsUi.Muted);
+                DripKingsUi.Label(pageRoot, "Racer Ride " + i, 344f, y + 16f, 530f, 24f,
+                    known ? racer.Ride : "", 12, DripKingsUi.Muted);
+                DripKingsUi.Label(pageRoot, "Racer Badge " + i, 886f, y, 196f, 28f,
+                    StreetHangout.StatusLabel(i), 13,
+                    here ? DripKingsUi.Gold : DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineRight);
+            }
+
+            // One control, and only while there is somewhere to go. A shut yard gets the
+            // reason in the notice line instead of a button that refuses.
+            if (shut == null && StreetHangout.TrackLoadable)
+                DripKingsUi.TextButton(pageRoot, "Drive Out", 886f, 497f, 196f, 52f,
+                    StreetHangout.VisitedTonight ? "BACK OUT THERE" : "DRIVE OUT", true, 17,
+                    DriveOutToHangout);
+
+            DripKingsUi.Label(pageRoot, "Notice", 190f, 500f, 680f, 60f,
+                hangoutNotice.Length > 0 ? hangoutNotice : StreetHangout.VenueNotice, 14,
+                hangoutNotice.Length > 0 ? DripKingsUi.Gold : DripKingsUi.Muted);
 
             DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO MENU",
                 false, 20, OpenHub);

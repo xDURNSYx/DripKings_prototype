@@ -423,9 +423,10 @@ namespace DripKings.EditorTools
         {
             // The garage and the tablet keep no hours, and the tablet is the reason why: it
             // carries D-BAY, which is where a broke player sells a car or a wrong part back.
-            // An escape hatch with opening hours is not an escape hatch. Day work and the legal
-            // circuit, which the last two queue items opened, are the lanes that answer to the
-            // clock.
+            // An escape hatch with opening hours is not an escape hatch. Day work, the legal
+            // circuit and the yard, which the last three queue items opened, are the lanes that
+            // answer to the clock - and the yard is the first of them that answers the other
+            // way round.
             foreach (DayPhase phase in new[] { DayPhase.Daytime, DayPhase.Night })
             {
                 Assert(SimulationClock.SetPhase(phase), "stand the clock at " + phase, ref count);
@@ -438,16 +439,10 @@ namespace DripKings.EditorTools
                 Assert(DayNightCycle.WhyShut(DayNightCycle.Activity.Tablet) == null,
                     "an open lane has no reason to give at " + phase, ref count);
 
-                // A planned lane is never open, whatever the hour, and says so by naming the
-                // build rather than the clock: a player told "after dark only" would come back
-                // after dark to find nothing there.
-                Assert(!DayNightCycle.OpenNow(DayNightCycle.Activity.StreetHangout),
-                    "the hangout is not reachable at " + phase, ref count);
-
-                // The two lanes the clock actually governs, and the only ones that answer
+                // The three lanes the clock actually governs, and the only ones that answer
                 // differently in the two halves of the day. Both directions matter for each:
-                // a lane open at night would make the phase decorative, and a lane shut by day
-                // would be a floor nobody can stand on and a card nobody can race.
+                // a daylight lane open at night would make the phase decorative, and a lane
+                // shut by day would be a floor nobody can stand on and a card nobody can race.
                 bool byDay = phase == DayPhase.Daytime;
                 Assert(DayNightCycle.OpenNow(DayNightCycle.Activity.LegalCircuitRace) == byDay,
                     "the circuit is open at " + phase + ": " + byDay, ref count);
@@ -471,11 +466,20 @@ namespace DripKings.EditorTools
                         "a shut board blames the hour rather than the build, because the " +
                         "build does carry it now", ref count);
 
-                string why = DayNightCycle.WhyShut(DayNightCycle.Activity.StreetHangout);
-                Assert(why != null && why.Contains("Not in this build yet"),
-                    "a planned lane blames the build, not the hour, at " + phase, ref count);
-                Assert(why.Contains("hangout"),
-                    "and names the queue item behind it at " + phase, ref count);
+                // The hangout is the mirror image, and the reason the phase is worth moving in
+                // both directions: it is the first lane that is open at night and shut by day.
+                // Before it landed, every lane the clock governed was a daylight one, so
+                // waiting for nightfall opened nothing and the hub's own caption said so.
+                Assert(DayNightCycle.OpenNow(DayNightCycle.Activity.StreetHangout) == !byDay,
+                    "the hangout is open at " + phase + ": " + !byDay, ref count);
+                string yard = DayNightCycle.WhyShut(DayNightCycle.Activity.StreetHangout);
+                if (byDay)
+                    Assert(yard != null && yard.Contains("After dark"),
+                        "a shut yard blames the hour rather than the build, because the " +
+                        "build does carry it now", ref count);
+                else
+                    Assert(yard == null,
+                        "an open yard has no reason to give after dark", ref count);
             }
 
             Assert(DayNightCycle.WhyShut(DayNightCycle.Activity.Unknown) != null,
@@ -483,8 +487,9 @@ namespace DripKings.EditorTools
             Assert(!DayNightCycle.OpenNow(DayNightCycle.Activity.Unknown),
                 "and is not open", ref count);
 
-            // The hours a planned lane will keep are still stated, so the row is ready to be
-            // opened rather than rewritten when its queue item lands.
+            // The hours each governed lane keeps, read without the build in the way. The
+            // hangout's pair is the one that says the two halves of the day are not the same
+            // shape: one lane that shuts at sunset and one that opens there.
             Assert(DayNightCycle.KeepsHours(DayNightCycle.Activity.StreetHangout, DayPhase.Night) &&
                    !DayNightCycle.KeepsHours(DayNightCycle.Activity.StreetHangout, DayPhase.Daytime),
                 "the hangout is written down as an after-dark lane", ref count);
@@ -530,13 +535,37 @@ namespace DripKings.EditorTools
             // Every planned lane is named somewhere a player can read it. A row that exists
             // only in the source is a plan, not a cycle.
             string planned = DayNightCycle.PlannedLine();
+            int stillToCome = 0;
             for (int i = 0; i < DayNightCycle.Count; i++)
             {
                 DayNightCycle.Lane lane = DayNightCycle.At(i);
                 if (lane.Reach == DayNightCycle.Reach.Open) continue;
+                stillToCome++;
                 Assert(planned.Contains(lane.DisplayName),
                     lane.DisplayName + " is named in the line the hub prints", ref count);
             }
+
+            // And the line disappears entirely when there is nothing left to promise. With the
+            // hangout open every row in the table is now reachable, so a "STILL TO COME:" with
+            // nothing after it is exactly what the hub would print if this were left to a
+            // length check on the array rather than on its contents.
+            Assert((planned.Length > 0) == (stillToCome > 0),
+                "the hub promises something later only while a lane is still planned", ref count);
+
+            // Waiting for nightfall opens something now, which it did not before the yard
+            // landed: every lane the clock governed was a daylight one, so the caption under
+            // the hub's clock button read "NIGHT OPENS NOTHING NEW YET" and a night cost and
+            // earned nothing at either end.
+            SimulationClock.Reset();
+            Assert(DayNightCycle.NextPhaseCaption().Contains(
+                       DayNightCycle.For(DayNightCycle.Activity.StreetHangout).DisplayName),
+                "the coming night is advertised by the lane that opens in it", ref count);
+            Assert(SimulationClock.SetPhase(DayPhase.Night), "stand at night again", ref count);
+            Assert(DayNightCycle.NextPhaseCaption().Contains(
+                       DayNightCycle.For(DayNightCycle.Activity.LegalCircuitRace).DisplayName) ||
+                   DayNightCycle.NextPhaseCaption().Contains(
+                       DayNightCycle.For(DayNightCycle.Activity.PaperJobs).DisplayName),
+                "and the coming morning by one of the lanes that opens in it", ref count);
         }
 
         private static void Assert(bool condition, string message, ref int total)

@@ -186,8 +186,14 @@ namespace DripKings.MVP
             // paid, which is the "known payout" half of the queue item, and the hours here
             // are the "daytime" half.
             new Lane(Activity.LegalCircuitRace, "CIRCUIT", PhaseWindow.DaytimeOnly, Reach.Open, ""),
-            new Lane(Activity.StreetHangout, "THE HANGOUT", PhaseWindow.NightOnly, Reach.Planned,
-                "the hangout")
+
+            // The first lane that is open at night rather than shut by it, which is what makes
+            // the phase worth moving in both directions: before this row opened, waiting for
+            // nightfall opened nothing and the caption on the hub's clock button said so. Its
+            // route is a hub button, like the circuit's, because arriving is a course being
+            // loaded. See StreetHangout: the hours are this row, the place is a spot in the
+            // test district, and the crowd is a cadence per racer.
+            new Lane(Activity.StreetHangout, "THE HANGOUT", PhaseWindow.NightOnly, Reach.Open, "")
         };
 
         /// <summary>How many lanes exist. For a test that walks the table.</summary>

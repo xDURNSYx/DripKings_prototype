@@ -9,7 +9,7 @@ namespace DripKings.MVP
     {
         public const string StartupScene = "DripKings_StartMenu";
 
-        private enum Page { Title, Hub, Race, Garage, Newspaper, Circuit }
+        private enum Page { Title, Hub, Race, Garage, Newspaper, Circuit, Hangout }
 
         private static DripKingsMenuController instance;
         private Page page = Page.Title;
@@ -22,6 +22,11 @@ namespace DripKings.MVP
         // A field rather than a read, because a refusal is an answer to something the player
         // just pressed; what is true of the save is read from CircuitRacing every rebuild.
         private string circuitNotice = "";
+
+        // The same, for the yard: what it said back when the player last pressed something
+        // there. Its own field rather than one shared with the circuit, because a refusal from
+        // one card must not surface on the other after a page change.
+        private string hangoutNotice = "";
 
         // Other MVP components can keep their existing HUD and controls while a race is running.
         public static bool IsGameplayActive => instance == null || instance.page == Page.Race;
@@ -82,6 +87,15 @@ namespace DripKings.MVP
                 FindFirstObjectByType<RaceDistrictStreets>() == null)
                 new GameObject("DRIP KINGS Test Commercial District")
                     .AddComponent<RaceDistrictStreets>();
+
+            // The yard is a fixed spot on one course, so it is built wherever that course is
+            // loaded - driven out to deliberately or raced through on the way past - rather
+            // than only when the hub sent the player there. A place that exists only when you
+            // arrive by the front door is not a place.
+            if (scene.name == StreetHangout.SceneName &&
+                FindFirstObjectByType<HangoutGathering>() == null)
+                new GameObject("DRIP KINGS " + StreetHangout.VenueName)
+                    .AddComponent<HangoutGathering>();
             ArcadeCarController car = FindFirstObjectByType<ArcadeCarController>();
             if (car != null)
             {
@@ -110,7 +124,8 @@ namespace DripKings.MVP
             {
                 if (page == Page.Race) OpenHub();
                 else if (page == Page.Newspaper && tabletView != null && !tabletView.AtHome) tabletView.GoHome();
-                else if (page == Page.Garage || page == Page.Newspaper || page == Page.Circuit) OpenHub();
+                else if (page == Page.Garage || page == Page.Newspaper || page == Page.Circuit ||
+                         page == Page.Hangout) OpenHub();
                 else if (page == Page.Hub && raceLoaded) OpenRace();
             }
             else if (page == Page.Title && keyboard.enterKey.wasPressedThisFrame)
@@ -263,6 +278,53 @@ namespace DripKings.MVP
             StartTrack(track);
         }
 
+        /// <summary>
+        /// Opens the yard's page: who is out there tonight, who the player has met, and the
+        /// way out to it. On the hub rather than the tablet for the circuit's reason - arriving
+        /// ends with a course being loaded, and the hub is the only screen that loads one.
+        /// </summary>
+        private void OpenHangout()
+        {
+            if (raceLoaded) Time.timeScale = 0f;
+            hangoutNotice = "";
+            page = Page.Hangout;
+        }
+
+        /// <summary>
+        /// Drives out to the yard: records the night and then loads its course.
+        ///
+        /// <para>The build check comes before the record, which is the whole reason this is a
+        /// method rather than a call straight to <see cref="StreetHangout.Visit"/>. A course
+        /// missing from this build would otherwise have the player written down as having
+        /// stood in a yard they never reached, and then handed to
+        /// <see cref="EnsureSelectedTrackIsInThisBuild"/>, which would fall back to a different
+        /// course entirely. Nothing trims the scene list today, which is exactly why this is
+        /// cheap to leave in - the same guard the circuit entry takes before it charges
+        /// anybody.</para>
+        /// </summary>
+        private void DriveOutToHangout()
+        {
+            string shut = StreetHangout.WhyShut();
+            if (shut != null)
+            {
+                hangoutNotice = shut;
+                MarkUiDirty();
+                return;
+            }
+
+            int track = StreetHangout.TrackIndex;
+            if (track < 0 || !TrackCatalog.IsAvailable(track))
+            {
+                hangoutNotice = "That course is not in this build, so there is no way out there.";
+                MarkUiDirty();
+                return;
+            }
+
+            StreetHangout.Visit();
+            hangoutNotice = StreetHangout.ArrivedNotice();
+            StartTrack(track);
+        }
+
         private void OpenNewspaper()
         {
             if (raceLoaded) Time.timeScale = 0f;
@@ -288,6 +350,10 @@ namespace DripKings.MVP
         private void AdvanceClock()
         {
             SimulationClock.AdvanceToNextPhase();
+            // The yard answers to the hour, and the course it sits on may be loaded behind this
+            // menu, so the cars come out or go home with the phase rather than at the next
+            // scene load. The clock has no tick by design, so this is the moment it moved.
+            HangoutGathering.RefreshLive();
             MarkUiDirty();
         }
 
