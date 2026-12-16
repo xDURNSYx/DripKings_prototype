@@ -26,9 +26,9 @@ namespace DripKings.EditorTools
     /// swept across every pair of the two rather than sampled, against an expectation written
     /// out independently of the implementation.</para>
     ///
-    /// <para><b>The hub and the table are held to each other.</b> Every lane this build can
-    /// reach has a button on the hub, and no lane that is only on the queue has one. Both
-    /// directions fail. That is this project's recurring bug - DEV REFILL in a release player,
+    /// <para><b>The screens and the table are held to each other.</b> Every lane this build
+    /// can reach has a route a player can press - a hub button or a tablet tile - and no lane
+    /// that is only on the queue has one. Both directions fail. That is this project's recurring bug - DEV REFILL in a release player,
     /// a newspaper view no scene opens, a tester refill compiled out of the only build that
     /// needed it - and it has been found four times by reading code rather than by a gate, so
     /// here it is a gate.
@@ -357,15 +357,40 @@ namespace DripKings.EditorTools
         }
 
         /// <summary>
+        /// Every name a player can press, wherever it lives: the hub's lane buttons and the
+        /// tablet's app tiles. Day work is read off the paper rather than driven to, so its
+        /// route is a tile and not a button, and a rule that only knew about the hub would
+        /// have forced a second door onto one screen to satisfy a gate. Both lists are
+        /// derived from the same sources the screens draw from, so neither can be a copy the
+        /// gate compares against itself.
+        /// </summary>
+        private static string[] PlayerRoutes()
+        {
+            string[] hub = DripKingsMenuController.HubLaneNames();
+            var apps = (DripKingsTabletView.App[])
+                Enum.GetValues(typeof(DripKingsTabletView.App));
+            var routes = new string[hub.Length + apps.Length];
+            Array.Copy(hub, routes, hub.Length);
+            for (int i = 0; i < apps.Length; i++)
+                routes[hub.Length + i] = DripKingsTabletView.AppTitle(apps[i]);
+            return routes;
+        }
+
+        /// <summary>
         /// The assertion with teeth, and it bites both ways. A lane this build can reach must
-        /// have a button on the hub, and a lane that is only on the queue must not. The first
-        /// catches a row opened before its screen exists; the second catches a button that
-        /// goes nowhere, which is the failure this project has met four times.
+        /// have a route a player can press - a hub button or a tablet tile - and a lane that
+        /// is only on the queue must have none. The first catches a row opened before its
+        /// screen exists; the second catches a control that goes nowhere, which is the failure
+        /// this project has met five times.
         /// </summary>
         private static void HubAndTableAgree(ref int count)
         {
-            string[] hub = DripKingsMenuController.HubLaneNames();
+            string[] hub = PlayerRoutes();
             Assert(hub != null && hub.Length > 0, "the hub offers something", ref count);
+            Assert(Array.IndexOf(hub, DripKingsTabletView.AppTitle(
+                       DripKingsTabletView.App.Jobs)) >= 0,
+                "the tablet's own app names are among the routes, or the day-work lane would " +
+                "be held to a hub button it deliberately does not have", ref count);
 
             DayNightCycle.Lane[] open = DayNightCycle.OpenLanes();
             int expectedOpen = 0;
@@ -385,19 +410,21 @@ namespace DripKings.EditorTools
 
                 if (lane.Reach == DayNightCycle.Reach.Open)
                     Assert(onTheHub,
-                        lane.DisplayName + " is reachable, so the hub offers it", ref count);
+                        lane.DisplayName + " is reachable, so a screen offers a way in",
+                        ref count);
                 else
                     Assert(!onTheHub,
-                        lane.DisplayName + " is only on the queue, so the hub must not offer " +
-                        "a button for it", ref count);
+                        lane.DisplayName + " is only on the queue, so no screen may offer a " +
+                        "control for it", ref count);
             }
         }
 
         private static void OpenAndShut(ref int count)
         {
-            // The two lanes that exist keep no hours, and the tablet one is the reason why: it
+            // The garage and the tablet keep no hours, and the tablet is the reason why: it
             // carries D-BAY, which is where a broke player sells a car or a wrong part back.
-            // An escape hatch with opening hours is not an escape hatch.
+            // An escape hatch with opening hours is not an escape hatch. Day work, which the
+            // board item opened, is the one lane that answers to the clock.
             foreach (DayPhase phase in new[] { DayPhase.Daytime, DayPhase.Night })
             {
                 Assert(SimulationClock.SetPhase(phase), "stand the clock at " + phase, ref count);
@@ -415,10 +442,24 @@ namespace DripKings.EditorTools
                 // after dark to find nothing there.
                 Assert(!DayNightCycle.OpenNow(DayNightCycle.Activity.StreetHangout),
                     "the hangout is not reachable at " + phase, ref count);
-                Assert(!DayNightCycle.OpenNow(DayNightCycle.Activity.PaperJobs),
-                    "day work is not reachable at " + phase, ref count);
                 Assert(!DayNightCycle.OpenNow(DayNightCycle.Activity.LegalCircuitRace),
                     "the circuit is not reachable at " + phase, ref count);
+
+                // The first lane the clock actually governs, and the only one so far that
+                // answers differently in the two halves of the day. Both directions matter:
+                // a board open at night would make the phase decorative, and a board shut by
+                // day would be a floor nobody can stand on.
+                bool byDay = phase == DayPhase.Daytime;
+                Assert(DayNightCycle.OpenNow(DayNightCycle.Activity.PaperJobs) == byDay,
+                    "day work is open at " + phase + ": " + byDay, ref count);
+                string dayWork = DayNightCycle.WhyShut(DayNightCycle.Activity.PaperJobs);
+                if (byDay)
+                    Assert(dayWork == null,
+                        "an open board has no reason to give in daylight", ref count);
+                else
+                    Assert(dayWork != null && dayWork.Contains("Daylight"),
+                        "a shut board blames the hour rather than the build, because the " +
+                        "build does carry it now", ref count);
 
                 string why = DayNightCycle.WhyShut(DayNightCycle.Activity.StreetHangout);
                 Assert(why != null && why.Contains("Not in this build yet"),

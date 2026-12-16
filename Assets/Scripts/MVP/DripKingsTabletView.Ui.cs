@@ -73,16 +73,14 @@ namespace DripKings.MVP
                 "YOUR STREET. YOUR BUSINESS. YOUR APPS.", 23, DripKingsUi.Cream,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
 
-            AppTile(root, 155f, 308f, App.DBay, "D-BAY", "Classifieds & marketplace",
-                new Color32(59, 107, 153, 255));
-            AppTile(root, 491f, 308f, App.DepBoys, "DEP BOYS", "Mechanic service & paint",
-                new Color32(161, 91, 62, 255));
-            AppTile(root, 827f, 308f, App.DAutoZone, "DAUTO ZONE", "Auto parts & upgrades",
-                new Color32(85, 132, 96, 255));
-            AppTile(root, 155f, 434f, App.Jobs, "DK JOBS", "Employment & shops for sale",
-                new Color32(99, 82, 149, 255));
-            AppTile(root, 491f, 434f, App.Gazette, "DK GAZETTE", "Community news & events",
-                new Color32(139, 108, 58, 255));
+            // Every tile is named from AppTitle and AppSubtitle rather than from a literal
+            // here, so the launcher and the day/night table cannot disagree about what a
+            // player can press. See DripKingsTabletView.AppTitle.
+            AppTile(root, 155f, 308f, App.DBay, new Color32(59, 107, 153, 255));
+            AppTile(root, 491f, 308f, App.DepBoys, new Color32(161, 91, 62, 255));
+            AppTile(root, 827f, 308f, App.DAutoZone, new Color32(85, 132, 96, 255));
+            AppTile(root, 155f, 434f, App.Jobs, new Color32(99, 82, 149, 255));
+            AppTile(root, 491f, 434f, App.Gazette, new Color32(139, 108, 58, 255));
 
             // The third slot of the second row is the tester top-up in a beta player and
             // "MORE APPS COMING" in every other build. Taking this slot rather than finding
@@ -164,9 +162,10 @@ namespace DripKings.MVP
         private void FileBugReport() =>
             SetNotice(FeedbackReport.Submit(FeedbackPlace).Notice);
 
-        private void AppTile(RectTransform root, float x, float y, App app, string title,
-            string subtitle, Color tint)
+        private void AppTile(RectTransform root, float x, float y, App app, Color tint)
         {
+            string title = AppTitle(app);
+            string subtitle = AppSubtitle(app);
             DripKingsUi.Panel(root, title + " Tile", x, y, 316f, 108f, DripKingsUi.Tile);
             DripKingsUi.Panel(root, title + " Accent", x, y, 9f, 108f, tint);
             DripKingsUi.Label(root, title + " Title", x + 21f, y + 13f, 277f, 44f, title, 28,
@@ -212,12 +211,21 @@ namespace DripKings.MVP
         /// is harmless rather than a dead control.
         /// </summary>
         private void SectionTab(RectTransform root, string name, float x, float y,
-            DBaySection section, string label)
+            DBaySection section, string label) =>
+            PageTab(root, name, x, y, CurrentSection == section, label,
+                () => OpenDBaySection(section));
+
+        /// <summary>
+        /// One page button, in the gap to the right of an app heading. Shared by D-BAY and
+        /// DK JOBS rather than written twice: the second app to grow a second page is where a
+        /// copied tab row starts drifting from the first.
+        /// </summary>
+        private static void PageTab(RectTransform root, string name, float x, float y,
+            bool selected, string label, UnityEngine.Events.UnityAction onClick)
         {
             DripKingsUi.Panel(root, name + " Marker", x, y + 34f, 100f, 3f,
-                CurrentSection == section ? DripKingsUi.Gold : DripKingsUi.Hairline);
-            DripKingsUi.SmallButton(root, name, x, y, 100f, 32f, label,
-                () => OpenDBaySection(section));
+                selected ? DripKingsUi.Gold : DripKingsUi.Hairline);
+            DripKingsUi.SmallButton(root, name, x, y, 100f, 32f, label, onClick);
         }
 
         /// <summary>
@@ -551,15 +559,104 @@ namespace DripKings.MVP
 
         // -------------------------------------------------------------------------- jobs
 
+        /// <summary>
+        /// DK JOBS, on one of its two pages: the day-work board that pays today, or the
+        /// standing positions that do not.
+        /// </summary>
         private void DrawJobs(RectTransform root)
         {
-            Header(root, "DK JOBS", "Employment and business opportunities across the district.");
+            bool board = CurrentJobsSection == JobsSection.DayWork;
+            Header(root, AppTitle(App.Jobs), board
+                ? "Errands and deliveries off the paper. Daylight hours, one round each a day."
+                : "Employment and business opportunities across the district.");
+            PageTab(root, "Day Work Tab", 905f, 262f, board, "DAY WORK",
+                () => OpenJobsSection(JobsSection.DayWork));
+            PageTab(root, "Careers Tab", 1017f, 262f, !board, "CAREERS",
+                () => OpenJobsSection(JobsSection.Careers));
 
+            if (board) DrawDayWork(root);
+            else DrawCareers(root);
+        }
+
+        /// <summary>
+        /// The day-work board: a row per round, each with what it pays and either a button
+        /// that works it or the reason it is not going.
+        ///
+        /// <para><b>A round that cannot be taken gets a badge and no button.</b> That is the
+        /// rule three runs of this queue have now applied to the same bug class — DEV REFILL
+        /// in a release player, a button that charges nothing, a part DEP BOYS would refuse —
+        /// and the reason itself goes in the notice line, where there is room for a sentence.
+        /// Both come from <see cref="DayWork"/>, so the screen cannot word the clock or the
+        /// ceiling its own way.</para>
+        ///
+        /// <para>Same geometry as the parts and cars lists, off the same two constants, so
+        /// <see cref="CatalogRowCapacity"/> is a true statement about this list too — a fourth
+        /// round added without a second page fails the gate rather than being found in a
+        /// screenshot.</para>
+        /// </summary>
+        private void DrawDayWork(RectTransform root)
+        {
+            int rows = Mathf.Min(DayWork.Count, CatalogRowCapacity);
+            for (int i = 0; i < rows; i++)
+            {
+                DayWork.Job job = DayWork.At(i);
+                int index = i;
+                float y = RowTop + i * RowStep;
+                bool going = DayWork.CanTake(i);
+
+                DripKingsUi.Panel(root, "Round " + i, 154f, y, 970f, 61f, DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Round Name " + i, 171f, y + 5f, 520f, 30f, job.Name, 21,
+                    DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Round Note " + i, 171f, y + 34f, 620f, 22f,
+                    job.Description, 14, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft,
+                    FontStyles.Normal, false);
+                DripKingsUi.Label(root, "Round Pay " + i, 742f, y + 34f, 160f, 22f,
+                    "PAYS " + job.Pay + " CR", 14, going ? DripKingsUi.Muted : DripKingsUi.Gold,
+                    TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
+
+                if (going)
+                    DripKingsUi.SmallButton(root, "Work " + i, 896f, y + 12f, 205f, 38f,
+                        "WORK  +" + job.Pay + " CR", () => TakeRound(index));
+                else
+                    DripKingsUi.Label(root, "Round Status " + i, 896f, y + 11f, 205f, 39f,
+                        DayWork.StatusLabel(i), 15, DripKingsUi.Muted,
+                        TextAlignmentOptions.Center, FontStyles.Bold, false);
+            }
+
+            DripKingsUi.Label(root, "Day Work Note", 168f, 543f, 950f, 23f, DayWork.BoardNotice,
+                13, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
+                false);
+        }
+
+        /// <summary>
+        /// Works one round. The notice carries the pay and the running total, because a press
+        /// that changes one number in a header is the kind of feedback a player misses; a
+        /// refused press says why, in the model's own words.
+        /// </summary>
+        private void TakeRound(int index)
+        {
+            DayWork.Job job = DayWork.At(index);
+            if (job == null) return;
+
+            if (!DayWork.Take(index))
+            {
+                SetNotice(job.Name + ": " +
+                    (DayWork.WhyUnavailable(index) ?? "that round is not going."));
+                return;
+            }
+
+            SetNotice(DayWork.PaidNotice(index));
+        }
+
+        /// <summary>The standing positions: an application, and the shop the queue is aimed at.</summary>
+        private void DrawCareers(RectTransform root)
+        {
             DripKingsUi.Panel(root, "Job Row", 154f, 330f, 970f, 91f, DripKingsUi.Tile);
             DripKingsUi.Label(root, "Job Title", 170f, 340f, 601f, 30f, "MECHANIC WANTED", 21,
                 DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
             DripKingsUi.Label(root, "Job Note", 170f, 374f, 620f, 24f,
-                "Local application only; wages and shifts arrive later.", 15, DripKingsUi.Muted,
+                "An application, not a wage. Paid rounds are on the DAY WORK page.", 15,
+                DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
             if (ClassifiedsMarket.MechanicApplicationSent)
                 DripKingsUi.Label(root, "Job Applied", 886f, 349f, 219f, 49f, "APPLICATION SENT",

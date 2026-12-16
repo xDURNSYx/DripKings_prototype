@@ -168,8 +168,13 @@ namespace DripKings.MVP
             new Lane(Activity.Garage, "GARAGE", PhaseWindow.AnyHour, Reach.Open, ""),
             new Lane(Activity.Tablet, "TABLET", PhaseWindow.AnyHour, Reach.Open, ""),
 
-            new Lane(Activity.PaperJobs, "DAY WORK", PhaseWindow.DaytimeOnly, Reach.Planned,
-                "daytime jobs from the paper"),
+            // The first lane the clock actually governs. Named after the app a player presses
+            // rather than after the activity, because that is what DisplayName is for: the
+            // board is read off the paper, so its front door is the tablet's DK JOBS tile and
+            // not a button on the hub. A hub button would be a second route to one screen,
+            // and the gate holds every open lane to a route a player can press, wherever that
+            // route lives. See DayWork.
+            new Lane(Activity.PaperJobs, "DK JOBS", PhaseWindow.DaytimeOnly, Reach.Open, ""),
             new Lane(Activity.LegalCircuitRace, "CIRCUIT", PhaseWindow.DaytimeOnly, Reach.Planned,
                 "legal circuit races"),
             new Lane(Activity.StreetHangout, "THE HANGOUT", PhaseWindow.NightOnly, Reach.Planned,

@@ -31,6 +31,17 @@ namespace DripKings.MVP
         /// </summary>
         public enum DBaySection { Parts, Cars }
 
+        /// <summary>
+        /// What DK JOBS is showing. The app now carries two unrelated things — the day-work
+        /// board, which pays today, and the standing positions, which are an application and
+        /// a shop for sale — and the page has room for three rows, not five. Two pages rather
+        /// than a longer one, exactly as D-BAY split when the paper took on cars.
+        ///
+        /// Not saved, for the same reason a D-BAY section is not: it is where a player is
+        /// standing this minute, not a decision about their game.
+        /// </summary>
+        public enum JobsSection { DayWork, Careers }
+
         public App CurrentApp { get; private set; } = App.Home;
         public bool AtHome => CurrentApp == App.Home;
 
@@ -41,6 +52,13 @@ namespace DripKings.MVP
         /// parts are what a player with no money can still afford to look at.
         /// </summary>
         public DBaySection CurrentSection { get; private set; } = DBaySection.Parts;
+
+        /// <summary>
+        /// Which DK JOBS page is in view. The day-work board, because it is the page that
+        /// pays today: a broke player sent here by a cue is looking for a round, not for a
+        /// shop they cannot afford.
+        /// </summary>
+        public JobsSection CurrentJobsSection { get; private set; } = JobsSection.DayWork;
 
         /// <summary>Raised whenever the visible app changes, so the view can rebuild.</summary>
         public event Action Changed;
@@ -79,6 +97,64 @@ namespace DripKings.MVP
                 ? "Pre-built cars from local sellers. A dealer buys yours back below asking."
                 : "Buy local classified parts; seller postings are coming later.";
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Turns DK JOBS to one of its pages. Refuses a section that is not one and changes
+        /// nothing, exactly as <see cref="OpenDBaySection"/> does: a caller handing over a
+        /// value outside the enum has a bug, and quietly showing some other page would hide
+        /// it. The notice says what the page is for, which is the only place the app can say
+        /// it without writing it into a row that will outlive the fact.
+        /// </summary>
+        public void OpenJobsSection(JobsSection section)
+        {
+            if (!Enum.IsDefined(typeof(JobsSection), section)) return;
+            CurrentJobsSection = section;
+            notice = section == JobsSection.DayWork
+                ? DayWork.BoardNotice
+                : "Standing positions and businesses for sale. These do not pay today.";
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// How an app is named on its tile and in its own header.
+        ///
+        /// <para>Exists so the batch gate can hold <see cref="DayNightCycle"/> and this
+        /// launcher to each other, the same way <c>DripKingsMenuController.HubLaneNames</c>
+        /// does for the hub: a lane this build can reach has a route a player can press, and
+        /// a lane that is only on the queue has none. Day work is read off the paper rather
+        /// than driven to, so its route is a tile here, and the gate can now see that — a
+        /// screen cannot be walked in batch mode, but the names it draws from can.</para>
+        ///
+        /// <para>Spelled once. These were four literals inside the launcher and would have
+        /// been compared against a copy of themselves, with the gate passing while the screen
+        /// said something else — the drift the hub's own name list was written to stop.</para>
+        /// </summary>
+        public static string AppTitle(App app)
+        {
+            switch (app)
+            {
+                case App.DBay: return "D-BAY";
+                case App.DepBoys: return "DEP BOYS";
+                case App.DAutoZone: return "DAUTO ZONE";
+                case App.Jobs: return "DK JOBS";
+                case App.Gazette: return "DK GAZETTE";
+                default: return "HOME";
+            }
+        }
+
+        /// <summary>The line under an app's name on its tile.</summary>
+        public static string AppSubtitle(App app)
+        {
+            switch (app)
+            {
+                case App.DBay: return "Classifieds & marketplace";
+                case App.DepBoys: return "Mechanic service & paint";
+                case App.DAutoZone: return "Auto parts & upgrades";
+                case App.Jobs: return "Day work, jobs & shops for sale";
+                case App.Gazette: return "Community news & events";
+                default: return "Your apps";
+            }
         }
 
         private void SetNotice(string message)

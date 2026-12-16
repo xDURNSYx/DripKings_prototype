@@ -63,6 +63,11 @@ namespace DripKings.EditorTools
             // after CUES because a wrong part earns a cue, so a cue table that broke should
             // name itself above rather than surface here as a nudge pointing the wrong way.
             ("FITMENT",     PartFitmentSmokeTests.Run),
+            // Then the day-work board, which is priced off the parts catalogue and the
+            // cheapest car and gated by the cycle table: a price, a discount or a lane that
+            // moved should name itself in one of the suites above before it surfaces here as
+            // a floor that funds a shop or a board that is shut all day.
+            ("DAYWORK",     DayWorkSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),

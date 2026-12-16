@@ -105,8 +105,12 @@ namespace DripKings.MVP
                 () => PartFitting.HasWrongPart,
                 Place.Hub, Place.Tablet),
 
+            // Day work is the answer to this one now, and the line names the hours as well as
+            // the route. A cue that said only "DK JOBS pays" would be a dead end at night -
+            // the board keeps daylight hours - and sending a stalled player to a shut counter
+            // is the exact failure this table exists to prevent, met from a new direction.
             new Cue("broke",
-                "Nothing in the shops is within reach yet. A race finish pays.",
+                "Short of credits. DK JOBS in the TABLET pays for a day's work, in daylight.",
                 () => ClassifiedsMarket.Credits < CheapestListing,
                 Place.Hub, Place.Garage, Place.Tablet),
 
@@ -116,7 +120,7 @@ namespace DripKings.MVP
                 Place.Hub, Place.Tablet),
 
             new Cue("first-steps",
-                "New here? The TABLET is the paper: parts, shops and work. A race finish pays.",
+                "New here? The TABLET is the paper: cars, parts, shops, and DK JOBS for work.",
                 () => OwnsNothing &&
                       ClassifiedsMarket.Credits <= LocalGarage.StartingAllowance,
                 Place.Hub, Place.Tablet)
