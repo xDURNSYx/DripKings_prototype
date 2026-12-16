@@ -26,6 +26,11 @@ namespace DripKings.EditorTools
             // surface as seven suites disagreeing about the save.
             ("STORE",       SimulationStoreSmokeTests.Run),
             ("CLOCK",       SimulationClockSmokeTests.Run),
+            // Straight after the clock, and before anything that steps days. The cycle suite's
+            // load-bearing assertion is that a day step leaves the phase alone, which is what
+            // keeps the demand sweep's table identical; a clock that broke should name itself
+            // here rather than surface four suites later as a sweep that quietly moved.
+            ("CYCLE",       DayNightCycleSmokeTests.Run),
             ("CUSTOMERS",   CustomerFlowSmokeTests.Run),
             ("DEMAND",      ShopDemandSmokeTests.Run),
             ("METRICS",     DemandMetricsSmokeTests.Run),

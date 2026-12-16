@@ -44,7 +44,10 @@ namespace DripKings.EditorTools
         private static readonly string[] SaveKeys =
         {
             ClassifiedsMarket.CreditsKey,
-            DayKey, TrafficKey, ReturnChanceKey, JobsKey,
+            // PhaseKey joined DayKey when the clock gained a half of the day. This suite
+            // resets the clock outside an isolation on purpose - it is comparing a real save
+            // against an isolated one - so both of the clock's keys have to be put back.
+            DayKey, SimulationClock.PhaseKey, TrafficKey, ReturnChanceKey, JobsKey,
             CounterKey, LastDayKey, RosterCountKey, RosterNextKey
         };
 

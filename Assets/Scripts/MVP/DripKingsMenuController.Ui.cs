@@ -47,6 +47,34 @@ namespace DripKings.MVP
             renderedPage = int.MinValue;
         }
 
+        /// <summary>
+        /// Every destination the hub draws a button for, by the name printed on it: one per
+        /// track, then the garage and the tablet.
+        ///
+        /// <para>Exists so the batch gate can hold <see cref="DayNightCycle"/> and this screen
+        /// to each other - every open lane has a button here, and no planned lane does. A
+        /// screen cannot be walked in batch mode, but the list it builds its buttons from can,
+        /// so this is the same trick the track suite uses to prove the hub never offers a
+        /// course missing from the build. Derived from the same sources the row itself is
+        /// built from, not typed out a second time.</para>
+        /// </summary>
+        public static string[] HubLaneNames()
+        {
+            var names = new string[TrackCatalog.Count + 2];
+            for (int i = 0; i < TrackCatalog.Count; i++)
+                names[i] = TrackCatalog.TrackAt(i).DisplayName;
+            names[TrackCatalog.Count] = GarageLaneName;
+            names[TrackCatalog.Count + 1] = TabletLaneName;
+            return names;
+        }
+
+        // The two non-track buttons, named once. Spelling them here and again in the row the
+        // hub draws would be exactly the drift this list exists to catch, with the gate
+        // comparing one copy against the other and passing while the screen said something
+        // else. The track names already come from the catalogue for the same reason.
+        private const string GarageLaneName = "GARAGE";
+        private const string TabletLaneName = "TABLET";
+
         /// <summary>Ask for a rebuild at end of frame; safe to call from a button handler.</summary>
         private void MarkUiDirty()
         {
@@ -231,9 +259,9 @@ namespace DripKings.MVP
             }
 
             DripKingsUi.TextButton(pageRoot, "Garage", left + step * tracks, top, width, 104f,
-                "GARAGE", false, 27, OpenGarage);
+                GarageLaneName, false, 27, OpenGarage);
             DripKingsUi.TextButton(pageRoot, "Tablet", left + step * (tracks + 1f), top, width,
-                104f, "TABLET", false, 27, OpenNewspaper);
+                104f, TabletLaneName, false, 27, OpenNewspaper);
             DripKingsUi.Label(pageRoot, "Caption Garage", left + step * tracks, top + 114f,
                 width, 40f, "CUSTOMIZE YOUR RIDE", 14, DripKingsUi.Muted,
                 TextAlignmentOptions.Center);
@@ -244,6 +272,24 @@ namespace DripKings.MVP
             DripKingsUi.Label(pageRoot, "Route", 74f, top + 158f, 1132f, 30f,
                 "PANAMA CITY BEACH COAST RUN  ·  FRONT BEACH ROAD FROM THE WEST END TO THE HATHAWAY BRIDGE",
                 15, DripKingsUi.Gold, TextAlignmentOptions.Center);
+
+            // What the clock will open later, named where a player can read it and nowhere
+            // they can press it. See DayNightCycle: a planned lane drawn as a button is the
+            // bug this project has met four times, so the gate holds these two apart.
+            string planned = DayNightCycle.PlannedLine();
+            if (planned.Length > 0)
+                DripKingsUi.Label(pageRoot, "Planned", 74f, top + 190f, 1132f, 22f, planned, 13,
+                    DripKingsUi.Muted, TextAlignmentOptions.Center);
+
+            // The clock row. Nothing else in the game moves the day on, so without this the
+            // phase would be a number a player could read and never change - a cycle that
+            // does not cycle, which is the failure the queue item names from the other side.
+            DripKingsUi.Label(pageRoot, "Clock", left, 554f, 300f, 36f, DayNightCycle.ClockLine(),
+                19, DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            DripKingsUi.TextButton(pageRoot, "Advance Clock", left + 320f, 552f, 300f, 42f,
+                DayNightCycle.NextPhaseLabel(), false, 17, AdvanceClock);
+            DripKingsUi.Label(pageRoot, "Clock Caption", left + 640f, 554f, 440f, 36f,
+                DayNightCycle.NextPhaseCaption(), 13, DripKingsUi.Muted);
 
             if (!raceLoaded) return;
 

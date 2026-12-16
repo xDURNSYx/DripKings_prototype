@@ -9,13 +9,26 @@ namespace DripKings.EditorTools
     /// <summary>Exercises the in-game day counter while restoring the player's own save key.</summary>
     public static class SimulationClockSmokeTests
     {
-        private const string DayKey = "DripKings.Simulation.Day";
+        private const string DayKey = SimulationClock.DayKey;
+
+        /// <summary>
+        /// Every key the clock writes, asked for rather than listed. This suite named the day
+        /// key as a literal and restored that one key; when the clock gained a phase, a reset
+        /// here started writing a second key that nothing put back. Reading the clock's own
+        /// list means the next key it gains is restored without this file being touched.
+        /// </summary>
+        private static readonly string[] ClockKeys = SimulationClock.Keys;
 
         [MenuItem("Drip Kings/MVP/Run Simulation Clock Tests")]
         public static void Run()
         {
-            bool existed = PlayerPrefs.HasKey(DayKey);
-            int saved = PlayerPrefs.GetInt(DayKey, 0);
+            var had = new bool[ClockKeys.Length];
+            var saved = new int[ClockKeys.Length];
+            for (int i = 0; i < ClockKeys.Length; i++)
+            {
+                had[i] = PlayerPrefs.HasKey(ClockKeys[i]);
+                saved[i] = PlayerPrefs.GetInt(ClockKeys[i], 0);
+            }
 
             int assertions = 0;
             try
@@ -73,8 +86,11 @@ namespace DripKings.EditorTools
             }
             finally
             {
-                if (existed) PlayerPrefs.SetInt(DayKey, saved);
-                else PlayerPrefs.DeleteKey(DayKey);
+                for (int i = 0; i < ClockKeys.Length; i++)
+                {
+                    if (had[i]) PlayerPrefs.SetInt(ClockKeys[i], saved[i]);
+                    else PlayerPrefs.DeleteKey(ClockKeys[i]);
+                }
                 PlayerPrefs.Save();
             }
         }

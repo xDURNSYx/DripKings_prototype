@@ -29,6 +29,9 @@ namespace DripKings.EditorTools
         {
             CreditsKey,
             Prefix + "Day",
+            // Added with the clock's phase: this suite resets the clock against the player's
+            // own save, and a reset writes both keys. See SimulationClock.Keys.
+            Prefix + "Phase",
             Prefix + "CustomerCounter",
             Prefix + "CustomerLastDay",
             Prefix + "RosterCount",

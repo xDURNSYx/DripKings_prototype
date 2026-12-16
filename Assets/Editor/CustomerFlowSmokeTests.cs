@@ -33,6 +33,11 @@ namespace DripKings.EditorTools
             Prefix + "RosterCount",
             Prefix + "RosterNext",
             Prefix + "Day",
+            // The half of the day, added when the clock gained a phase. This suite steps days
+            // against the player's own save, and SimulationClock.Reset writes both keys, so
+            // without this line a gate run would leave the new key behind in a real save.
+            // SimulationClock.Keys is the list to read when the clock gains another.
+            Prefix + "Phase",
             TrafficKey,
             ReturnChanceKey
         };

@@ -212,6 +212,27 @@ namespace DripKings.MVP
             if (tabletView != null) tabletView.GoHome();
         }
 
+        /// <summary>
+        /// Lets the clock run on to the next half of the day: daytime to that night, night to
+        /// the next morning. The only thing in the game that moves the day on - the demand
+        /// simulation steps days of its own accord, but a player has never been able to.
+        ///
+        /// <para>An explicit choice rather than a timer, which is the clock's whole design:
+        /// <see cref="SimulationClock"/> has no real-time tick, no coroutine and no
+        /// <c>Update</c>, so a run stays reproducible and a batch gate can step a hundred days
+        /// without waiting a hundred frames. A player pressing a button is the same verb the
+        /// gate calls, which is why what the hub does here is covered rather than merely
+        /// plausible.</para>
+        ///
+        /// <para>Nothing is spent and nothing is earned by time passing. Income arrives with
+        /// the jobs and races the next queue items add; until then a night is a night.</para>
+        /// </summary>
+        private void AdvanceClock()
+        {
+            SimulationClock.AdvanceToNextPhase();
+            MarkUiDirty();
+        }
+
         private bool BuySelectedPaint(int index)
         {
             if (!LocalGarage.BuySavedPaint(index)) return false;
