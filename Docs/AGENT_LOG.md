@@ -3,6 +3,106 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-16 12:36 — the clock and earning 4: the hangout
+
+Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in 122 seconds, 23 suites, return code 0, 4273
+  assertions. Nothing pre-existing to reveal.
+- **Half the item was already written down, which is the first thing worth saying.**
+  `DayNightCycle` has carried a `StreetHangout` row since the cycle item landed: named THE
+  HANGOUT, night-only, `Reach.Planned`, waiting on "the hangout". So this run did not invent
+  the lane; it filled it and flipped it. That is the cycle table working exactly as its own
+  note claimed it would — "the next four queue items are each a row here" — and it is the
+  first time this project has met a prepared seam rather than a stale premise.
+- **The place is a spot in a scene, not a screen that calls itself one.** "A place to drive
+  to" is a location or it is nothing, so the yard sits in the test district at a stated
+  position: the 7.5-metre gap between the south connector's asphalt, which stops at z = -35,
+  and the warehouse's north face, which stands at z = -42.5. Both numbers come from
+  `RaceDistrictStreets`, which builds both, and the gate holds the yard inside them rather
+  than trusting the comment that says so — a lot placed a few metres south would have parked
+  five cars inside a building, and nothing in batch mode can see that. It is also held clear
+  of all four checkpoint gates, because a yard the race is driven through at speed is not
+  somewhere anybody parks.
+- **Who turns up is a cadence, and that is this run's one real design decision.** Each racer
+  comes out every N nights from a first night of their own, so a given date always draws the
+  same crowd and different dates draw different ones. The alternative — roll for a crowd each
+  night — is the exact defect item 7 found in the demand model and the return-interval item
+  fixed: a returning face drawn uniformly from a growing roster meant nobody was ever seen
+  twice, and reputation decided a lottery nobody could win. A hangout has the same shape of
+  problem from the other end. Before wagers exist, the entire content of the place is learning
+  who the regulars are, and a player cannot learn that ORTIZ is a five-night regular if ORTIZ
+  is a coin flip.
+- **The floor is one car, and it rests on a row rather than on arithmetic.** The host keeps a
+  cadence of one night, so the yard is never empty after dark. That could have been left to
+  five cadences overlapping, which would have been true today and false the first time
+  somebody retuned one; the gate instead walks 400 nights asserting somebody is out there on
+  every one of them, and then separately asserts that one of them is out every night — so a
+  future edit that removes the host fails on the reason rather than on a lucky night.
+- **Nothing is run for money out there, and the yard says so where a player reads it.** There
+  is no RACE button, because a wager needs a number to haggle over and pink slips need two
+  cars to compare: those are the next two items. A control that refused, or a page that simply
+  had nothing on it, is the dead end this project has now met from six directions, so the
+  notice states what the place is for and what has not been built yet. The gate asserts a
+  hundred nights out move no credits in either direction, take nothing off the shelf, and are
+  not written down as wages or winnings — the yard is the first open lane in this game that
+  pays nothing, and that has to be a fact rather than an omission nobody checked.
+- **What was deliberately left for the next two items.** No accept band, no tell, no priced
+  opponent car. A racer states what they drive in words and nothing `CarValuation` can price:
+  the cars item set the precedent that inventing an attribute before the item that reads it is
+  a guess later code has to honour. What this item does hand them is the identity they cannot
+  work without — a stable id per racer and a met-record per save under `Met.<id>`, keyed by id
+  and never by cast position, which is the catalogue-index exposure eight runs have now
+  flagged on parts. An accept band belongs to somebody the player has stood in a lot with.
+- **The hub row had to learn to fit a second time, one level down.** Last run taught the row
+  to shrink its button widths; a sixth button makes each one 167 wide, and THE HANGOUT at 27
+  point overruns that with wrapping switched off, so it would have been clipped at both ends.
+  `LaneFontSize` now derives the size per caption, so short names keep the size they have
+  always had and the next lane added costs no layout edit either.
+- **Both directions of the cycle rule bit again, and this time from the night side.** The CYCLE
+  suite's "the hangout is not reachable" and "blames the build, not the hour" assertions had to
+  become "open after dark, shut by day, and blaming the hour". Two more went in while there: the
+  hub's "STILL TO COME" line must vanish entirely now that no lane is planned, and the caption
+  under the clock button must name the lane that the coming phase opens — which, before tonight,
+  it could not do for a night at all.
+
+Gate after the change: PASS, first attempt, no fixes. 24 suites, return code 0, no
+`error CS`, no `_FAIL`. `DRIP_KINGS_HANGOUT_PASS` 2766 assertions (new); CYCLE 567 to 569.
+STORE 54, CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 54,
+VALUATION 78, CARS 115, OWNERSHIP 99, SELLING 116, ALLOWANCE 24, CUES 91, FITMENT 193,
+DAYWORK 868, CIRCUIT 1326, TESTER 51, FEEDBACK 85, MVP_SMOKE 26, TRACK 45, BUILD_FLAVOUR 127
+all unchanged — CLOCK and TUNING unchanged are again the two worth reading twice, since
+between them they say the day counter still means what it meant and the 180-day sweep still
+reads the same table, which matters here because this is the item that gave the phase its
+first reason to be moved backwards as well as forwards. 4273 assertions to 7041, none lost.
+
+Verdict: PASS. Commit `975af47`.
+
+For the owner, four things.
+
+1. **The yard is in the test district, not on the coast run.** That is a judgement call and the
+   easiest one to reverse: the district is the scene that already builds a warehouse to park
+   behind, and its geometry is stated in code rather than authored, so a yard placed against it
+   could be checked by the gate. Front Beach Road at night is the more evocative answer and
+   PanamaCityBeach is the course the project is built around. Moving it is one constant plus a
+   position, and the gate will tell you if the new spot overlaps anything.
+2. **Five racers and their cadences are mine, not the docs'.** Neither doc names a cast or how
+   often anybody comes out. The suite pins the properties rather than the numbers — the yard is
+   never empty, the crowd varies, nobody arrives before their first night, and every face can be
+   met inside a bound the cast itself states — so turning any of them is safe in the sense that
+   the gate will say what you broke.
+3. **The cars out there are boxes.** Parked cars are primitive cubes in the district's own
+   visual language, the same as its buildings and streetlights, because there is no car art in
+   this project — which is the first item in the owner-decisions section. A hangout is a place
+   people look at more than most, so it is one of the screens that will most obviously want the
+   Meshy models when they land.
+4. **The yard redraws when the clock moves, not on a timer.** `SimulationClock` has no tick by
+   design, so the cars come out when the hub's clock button is pressed and when the course is
+   loaded, and not in between. If anything ever moves the phase from somewhere other than the
+   hub, it has to call `HangoutGathering.RefreshLive` or the yard will be showing the wrong
+   night's crowd. That is the one piece of this that is a convention rather than a property.
+
 ## 2026-12-16 06:36 — the clock and earning 3: legal circuit races
 
 Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else.

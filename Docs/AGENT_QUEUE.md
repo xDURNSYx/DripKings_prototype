@@ -419,7 +419,34 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       drive would be a number nobody believes, so finishing is the achievement. And the entry
       is charged at sign-up and not refunded, so a player who enters and abandons has paid for
       a place they did not take. See the log entry.
-- [ ] **The hangout.** A place to drive to at night where NPC racers turn up.
+- [x] **The hangout.** A place to drive to at night where NPC racers turn up.
+      Done on 2026-12-16. `StreetHangout` is the yard off the south connector, behind the
+      warehouse in the test district: a fixed spot in a scene that already exists, placed in
+      the 7.5-metre gap between the road's asphalt and the warehouse's north face and clear of
+      all four checkpoint gates, so driving out is arriving somewhere rather than opening a
+      screen that calls itself a location. THE HANGOUT on the hub is its door, and the lane in
+      `DayNightCycle` flipped from planned to open — **the first lane that opens at night
+      rather than shutting at sunset**, which is what finally makes the clock worth moving in
+      both directions: until now every governed lane was a daylight one, so the hub's own
+      caption read "NIGHT OPENS NOTHING NEW YET".
+      **Who turns up is a cadence, not a lottery**, and that is the one real design decision
+      here. Each racer comes out every N nights from a first night of their own, so a date
+      always draws the same crowd and a player can learn that ORTIZ is a five-night regular.
+      Drawing a face at random is the exact defect item 7 found in the demand model — a
+      returning customer drawn uniformly from a growing roster meant nobody was ever seen
+      twice — and learning the regulars is the entire content of a hangout before wagers
+      exist. The host keeps a cadence of one, so the yard is never empty after dark; the gate
+      holds that floor over 400 nights rather than trusting five cadences to overlap.
+      **No wager, no tell, no priced opponent car**, deliberately: those are the next two
+      items, and the cars item set the precedent that inventing an attribute before the item
+      that reads it is a guess later code has to honour. What this item does leave them is the
+      identity they need — a stable id per racer and a met-record per save, keyed by id and not
+      by cast position, which is the exposure eight runs have now flagged on parts.
+      2766 assertions in a new `HANGOUT` suite. **Three judgement calls for the owner**: the
+      yard is in the test district rather than on the coast run, five racers and their cadences
+      are figures neither doc names, and the cars parked out there are primitive blocks in the
+      district's own visual language rather than real models, which is an owner decision further
+      down this queue. See the log entry.
 - [ ] **Wager negotiation.** Each opponent has a private accept band; too high is
       refused, too low is laughed at. Needs a per-opponent profile and a readable
       tell, or naming a number is a coin flip.
