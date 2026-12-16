@@ -374,9 +374,26 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       timer, which follows the clock's own design but means a night costs nothing and earns
       nothing until the next four items land. And no activity that exists keeps hours, so the
       table governs nothing yet — this is the mechanism, not a behaviour change. See the log.
-- [ ] **Daytime jobs from the paper.** Errands and deliveries. This is the floor
+- [x] **Daytime jobs from the paper.** Errands and deliveries. This is the floor
       under the economy: always available, covers fuel and repairs, never funds a
       shop. Keep it generous for beginners.
+      Done on 2026-12-16. `DayWork` is three rounds off the paper, one each a day, in
+      daylight, drawn on a new DAY WORK page in DK JOBS and paid in through `Receive`.
+      **"Always available" and "never funds a shop" cannot both be facts while time is
+      free** — a player passes a day by pressing a button, so any unrefused wage buys a
+      shop eventually. The board is therefore *relief* work with a ceiling: open below the
+      cheapest car in the paper plus the dearest part fitted to it, derived from those
+      prices rather than typed, and lower for a shop owner because their parts are
+      wholesale and their labour free — which is the spec's own "save the squeeze for
+      players who already own a shop". `HighestReachableBalance` states the most the board
+      can ever leave in a balance; the gate pins it under the shop price, then grinds 200
+      days to prove it and 60 more, spending everything, to prove the floor still pays.
+      **Day work is the first lane the clock actually governs**, so a night finally costs
+      something: the board refills in the morning. Rounds are keyed by a stable id from
+      birth, unlike part ownership. 868 assertions in a new `DAYWORK` suite.
+      **Three judgement calls for the owner**: the ceiling qualifies the item's word
+      "always"; 18/28/40 a round is a figure neither doc names; and the real fix for a free
+      day is a cost of living, which arrives with the Risk items. See the log entry.
 - [ ] **Legal circuit races.** Daytime racing, no police, known payout.
 - [ ] **The hangout.** A place to drive to at night where NPC racers turn up.
 - [ ] **Wager negotiation.** Each opponent has a private accept band; too high is

@@ -3,6 +3,110 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-16 00:36 — the clock and earning 2: daytime jobs from the paper
+
+Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in 128 seconds, 21 suites, return code 0, 2073
+  assertions. Nothing pre-existing to reveal.
+- **The item contradicts itself, and that is the decision this run turns on.** "Always
+  available" and "never funds a shop" cannot both be facts while time is free. A player
+  passes a day by pressing a button on the hub — the cycle item's own judgement call, and
+  correct for the clock's design — so a wage that is always available and never refused
+  funds a shop eventually, whatever the rate. At 40 a round that is thirteen in-game days;
+  at four it is a hundred and thirty. Rate makes "never" a statement about patience rather
+  than about the design, and the one thing the gate could then assert is a number nobody
+  believes.
+- **So the board is relief work with a ceiling, and that makes the claim provable.** Day
+  work is open to anyone holding less than `ReliefCeiling` — the cheapest car in the paper
+  plus the dearest part fitted to it, **derived from those prices rather than typed**, so it
+  cannot drift away from the figures it is meant to describe and it says something in words:
+  day work keeps a player able to get into a cheap car and bolt a part on, and no further.
+  `HighestReachableBalance` states the most the board can ever leave in a balance — one
+  credit short of the ceiling, plus the best-paid round. The gate pins that under
+  `MechanicShopPrice` in both discount states, and then **runs it rather than reasoning
+  about it**: 200 days of working every round with nothing spent, asserting on each day that
+  a shop has not been bought. A ceiling arithmetic that is slightly wrong passes the
+  statement and fails the run.
+- **The floor is run too, because a ceiling written slightly wrong turns the floor off
+  instead of capping it** — and the failure would look identical in a screenshot of a rich
+  save. Sixty days of spending everything and working the whole board, asserting the full
+  board pays out every one of them.
+- **The ceiling falls for a shop owner without a second rule being written.** Their parts
+  are wholesale and their labour free, so the arithmetic drops from 285 to 233. That is the
+  beta one spec's "save the squeeze for players who already own a shop", arrived at rather
+  than remembered.
+- **Day work is the first lane the clock actually governs.** Everything in the game before
+  it was open at every hour, which is what made the last run's cycle table a mechanism
+  rather than a rule. A night now costs something: the board refills in the morning, so the
+  hub's button is worth pressing more than once. The hours and the line that explains a shut
+  board both come from `DayNightCycle`, so the clock is worded in one place.
+- **A round a day, recorded by the date.** The save stores the day a round was last worked
+  rather than a flag, so nothing has to notice a rollover and clear anything — the date is
+  the token. A day recorded *ahead* of the clock, which is what a reset save looks like,
+  reads as not today, so a reset leaves the board open instead of locking it until the date
+  catches up.
+- **Rounds carry stable ids from birth.** Part ownership is keyed off the catalogue index
+  and six runs have now flagged it; errands are content and content gets reordered, so the
+  save records `Worked.<id>`. This is the exposure met before the board grows rather than
+  after.
+- **The board lives in the paper, so the hub got no new button, and the gate's rule had to
+  grow to say so.** The cycle suite held every open lane to a button on the hub. Day work is
+  read off the paper — the tablet's DK JOBS app — so satisfying that rule literally would
+  have meant a second door onto one screen, drawn only to keep a gate quiet, on a hub the
+  last run already called crowded. The rule is now that an open lane has **a route a player
+  can press**, hub button or tablet tile, and a planned lane has none; both directions still
+  fail. `DripKingsTabletView.AppTitle` exists for that, and the five tile captions that were
+  literals inside the launcher now come from it — otherwise the gate would have compared one
+  copy of them against another and passed while the screen said something else. The lane is
+  named `DK JOBS` after the app, and a suite assertion holds the two spellings together.
+- DK JOBS grew a second page rather than a longer one, exactly as D-BAY did when the paper
+  took on cars: DAY WORK pays today, CAREERS holds the application and the shop for sale.
+  Three rounds against `CatalogRowCapacity` of three, pinned by the gate. A round that
+  cannot be taken gets a badge and no button, with the reason in the notice line where there
+  is room for a sentence — the dead-control rule this project has now applied five times.
+- The broke cue now names DK JOBS **and the hours**. "DK JOBS pays" alone would send a
+  player stalled at 3am to a shut counter, which is this project's recurring dead end met
+  from a new direction; the line is true at both hours instead.
+
+Gate after the change: PASS, first attempt, no fixes. 22 suites, return code 0, no
+`error CS`, no `_FAIL`. `DRIP_KINGS_DAYWORK_PASS` 868 assertions (new); CYCLE 562 to 565.
+STORE 54, CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 54,
+VALUATION 78, CARS 115, OWNERSHIP 99, SELLING 116, ALLOWANCE 24, CUES 91, FITMENT 193,
+TESTER 51, FEEDBACK 85, MVP_SMOKE 25, TRACK 45, BUILD_FLAVOUR 127 all unchanged — CLOCK
+and TUNING unchanged are again the two worth reading twice, since between them they say the
+day counter still means what it meant and the sweep still reads the same table. 2073
+assertions to 2944, none lost, none rewritten.
+
+Verdict: PASS. Commit `1f07546`.
+
+For the owner, four things.
+
+1. **The ceiling qualifies the word "always" in the item, and you may not want it.** Day
+   work is always available *to a player who is short*. Someone sitting on 300 credits and
+   saving for a shop is told nothing is going out, which is the spec's "climbing has to mean
+   racing" and is also the thing players complain about. The alternative is a wage with no
+   ceiling, and then "never funds a shop" stops being true; there is no third option while a
+   day costs nothing. Say the word and the ceiling comes out — it is one property and the
+   bound assertions that rest on it.
+2. **The real fix is a cost of living, and it arrives with the Risk items.** A day is free
+   today: no fuel, no rent, no repairs, so there is nothing for the floor to be a floor
+   *under*. Once damage and repair bills land, a wage that covers running costs is bounded
+   by the costs themselves and the ceiling becomes unnecessary. Worth deciding then whether
+   to take it out.
+3. **18, 28 and 40 a round are figures neither doc names.** What they are measured against
+   is in the gate rather than in a comment: one round never buys the cheapest part outright,
+   a whole day's board comes in at or under the opening allowance (86 against 150), and the
+   board cannot reach the shop. A race finish still pays 50 and can be restarted in a couple
+   of minutes, so racing remains the faster money — which is what the spec asks for, but it
+   is worth knowing that the prototype race, not the board, is the loosest income in the
+   game right now.
+4. **The mechanic application on the CAREERS page still pays nothing**, and its line used to
+   promise "wages and shifts arrive later". It now says it is an application rather than a
+   wage and points at the DAY WORK page, because the wages arrived somewhere else. Whether
+   that standing job ever becomes a shift is an owner decision and not a queue item.
+
 ## 2026-12-15 18:36 — the clock and earning 1: day/night cycle
 
 Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
