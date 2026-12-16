@@ -1,14 +1,27 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace DripKings.MVP
 {
-    /// <summary>Offline checkpoint sequence and lap timer. Trigger gates require a collider marked Is Trigger.</summary>
+    /// <summary>
+    /// Offline checkpoint sequence and lap timer. Trigger gates require a collider marked Is
+    /// Trigger.
+    ///
+    /// <para><b>What a finish pays is no longer this component's decision.</b> It used to
+    /// carry a serialized <c>finishReward</c> of 50 credits and hand it over through
+    /// <c>LocalGarage.AwardCredits</c> every time the last gate was crossed - undeclared to
+    /// the player, unrecorded in the save, round the outside of
+    /// <see cref="ClassifiedsMarket.Receive"/>, and repeatable for ever, because the R key
+    /// resets the race. A finish now asks <see cref="CircuitRacing"/> whether this player
+    /// holds an entry for this course today, and the purse that answers is the one printed on
+    /// the sign-up card before the entry was paid. A lap with no entry behind it is practice
+    /// and pays nothing, which the finish line says out loud.</para>
+    /// </summary>
     public sealed class CheckpointRace : MonoBehaviour
     {
         [SerializeField] private int checkpointCount = 4;
         [SerializeField] private int lapsToFinish = 1;
         [SerializeField] private LocalGarage garage;
-        [SerializeField, Min(0)] private int finishReward = 50;
         [SerializeField] private bool showHud = true;
 
         public void Configure(LocalGarage targetGarage) => garage = targetGarage;
@@ -58,12 +71,12 @@ namespace DripKings.MVP
             {
                 finishTime = Time.time - startTime;
                 finished = true;
-                if (garage != null && finishReward > 0)
-                {
-                    int before = LocalGarage.SavedCredits;
-                    garage.AwardCredits(finishReward);
-                    awardedCredits = Mathf.Max(0, LocalGarage.SavedCredits - before);
-                }
+                // The course that was finished, named rather than assumed: CircuitRacing pays
+                // only when the open entry was taken for this course, so an entry into the
+                // long coast event cannot be collected by driving the four-gate district.
+                awardedCredits = CircuitRacing.Settle(SceneManager.GetActiveScene().name);
+                // The garage paints the car and prints the balance; it no longer pays out.
+                if (garage != null && awardedCredits > 0) garage.RefreshFromSave();
             }
         }
 
@@ -71,8 +84,8 @@ namespace DripKings.MVP
         {
             if (!showHud) return;
             if (!DripKingsMenuController.IsGameplayActive) return;
-            GUI.Label(new Rect(16, 16, 420, 28), finished
-                ? $"FINISH! {finishTime:F2}s | +{awardedCredits} credits"
+            GUI.Label(new Rect(16, 16, 640, 28), finished
+                ? $"FINISH! {finishTime:F2}s | {CircuitRacing.FinishNotice(awardedCredits)}"
                 : $"Lap {completedLaps + 1}/{lapsToFinish}  Gate {nextCheckpoint + 1}/{checkpointCount}  Time {ElapsedSeconds:F2}s");
             GUI.Label(new Rect(16, 42, 550, 25), "WASD / Arrows drive | SPACE emergency brake | SHIFT foot brake | R restart");
         }

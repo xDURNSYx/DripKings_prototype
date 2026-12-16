@@ -24,7 +24,9 @@ namespace DripKings.MVP
         /// <summary>
         /// What a brand-new save opens with. Deliberately thin — enough to get into a cheap
         /// car and no further, which is the opening this beta is built around: broke, carless,
-        /// and having to go looking. For scale: a race finish pays 50, a paint job costs 25,
+        /// and having to go looking. For scale: the cheapest circuit entry costs
+        /// <see cref="CircuitRacing.CheapestEntryFee"/> and pays a stated purse, a day's work
+        /// off the paper pays <see cref="DayWork.FullBoardPay"/>, a paint job costs 25,
         /// the cheapest catalogue part costs 60 plus 20 labour, and the mechanic shop costs
         /// <see cref="ClassifiedsMarket.MechanicShopPrice"/>. This number is also what "cheap
         /// car" will have to mean once cars go on sale, so it lives in one place for the owner

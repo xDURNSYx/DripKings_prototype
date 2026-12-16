@@ -49,7 +49,7 @@ namespace DripKings.MVP
 
         /// <summary>
         /// Every destination the hub draws a button for, by the name printed on it: one per
-        /// track, then the garage and the tablet.
+        /// track, then the circuit card, the garage and the tablet.
         ///
         /// <para>Exists so the batch gate can hold <see cref="DayNightCycle"/> and this screen
         /// to each other - every open lane has a button here, and no planned lane does. A
@@ -60,18 +60,24 @@ namespace DripKings.MVP
         /// </summary>
         public static string[] HubLaneNames()
         {
-            var names = new string[TrackCatalog.Count + 2];
+            var names = new string[TrackCatalog.Count + 3];
             for (int i = 0; i < TrackCatalog.Count; i++)
                 names[i] = TrackCatalog.TrackAt(i).DisplayName;
-            names[TrackCatalog.Count] = GarageLaneName;
-            names[TrackCatalog.Count + 1] = TabletLaneName;
+            names[TrackCatalog.Count] = CircuitLaneName;
+            names[TrackCatalog.Count + 1] = GarageLaneName;
+            names[TrackCatalog.Count + 2] = TabletLaneName;
             return names;
         }
 
-        // The two non-track buttons, named once. Spelling them here and again in the row the
+        // The three non-track buttons, named once. Spelling them here and again in the row the
         // hub draws would be exactly the drift this list exists to catch, with the gate
         // comparing one copy against the other and passing while the screen said something
         // else. The track names already come from the catalogue for the same reason.
+        //
+        // CIRCUIT must read exactly as the legal-circuit lane in DayNightCycle names itself:
+        // that is the string the gate matches a lane against, and a lane with no matching
+        // route is either a feature with no door or a door onto nothing.
+        private const string CircuitLaneName = "CIRCUIT";
         private const string GarageLaneName = "GARAGE";
         private const string TabletLaneName = "TABLET";
 
@@ -105,6 +111,7 @@ namespace DripKings.MVP
                 case Page.Title: BuildTitlePage(); break;
                 case Page.Hub: BuildHubPage(); break;
                 case Page.Garage: BuildGaragePage(); break;
+                case Page.Circuit: BuildCircuitPage(); break;
                 case Page.Newspaper: BuildTabletPage(); break;
                 case Page.Race: BuildRaceOverlay(); break;
             }
@@ -230,14 +237,18 @@ namespace DripKings.MVP
                 cue != null ? cue.Text : "Where do you want to go?", 19,
                 cue != null ? DripKingsUi.Gold : DripKingsUi.Muted, TextAlignmentOptions.Center);
 
-            const float width = 250f;
             const float gap = 26f;
             const float top = 278f;
-            // One button per track, then the garage and the tablet. The row is measured from
-            // the catalogue rather than from a hardcoded four, so adding a track moves the
-            // row back into the centre instead of pushing it off the right edge.
+            const float margin = 74f;
+            // One button per track, then the circuit card, the garage and the tablet. The row
+            // is measured from the catalogue rather than from a hardcoded four, so adding a
+            // track moves the row back into the centre instead of pushing it off the right
+            // edge - and the width now shrinks to fit as well, because five buttons at the old
+            // fixed 250 came to 1354 against a 1280-wide frame and hung off both ends.
             int tracks = TrackCatalog.Count;
-            int buttons = tracks + 2;
+            int buttons = tracks + 3;
+            float width = Mathf.Min(250f,
+                (DesignWidth - margin * 2f - gap * (buttons - 1)) / buttons);
             float left = (DesignWidth - (width * buttons + gap * (buttons - 1))) * 0.5f;
             float step = width + gap;
             int chosen = TrackCatalog.SelectedIndex;
@@ -251,21 +262,37 @@ namespace DripKings.MVP
                 // starts.
                 DripKingsUi.TextButton(pageRoot, track.DisplayName, left + step * i, top, width,
                     104f, track.DisplayName, i == chosen, 27, () => StartTrack(index));
+                // The caption says what a track button is for now that finishing one pays
+                // nothing unless an entry is open: a player who presses it and crosses the
+                // line used to be handed 50 credits, and saying nothing here would leave the
+                // difference between this button and CIRCUIT to be discovered at a finish
+                // line. Composed at the hub rather than written into the catalogue, which
+                // describes courses and knows nothing about purses.
                 string caption = TrackCatalog.IsAvailable(i)
-                    ? track.Caption
+                    ? track.Caption + "  ·  PRACTICE"
                     : "NOT IN THIS BUILD";
                 DripKingsUi.Label(pageRoot, "Caption " + i, left + step * i, top + 114f, width,
                     40f, caption, 14, DripKingsUi.Muted, TextAlignmentOptions.Center);
             }
 
-            DripKingsUi.TextButton(pageRoot, "Garage", left + step * tracks, top, width, 104f,
-                GarageLaneName, false, 27, OpenGarage);
-            DripKingsUi.TextButton(pageRoot, "Tablet", left + step * (tracks + 1f), top, width,
+            DripKingsUi.TextButton(pageRoot, "Circuit", left + step * tracks, top, width, 104f,
+                CircuitLaneName, false, 27, OpenCircuit);
+            DripKingsUi.TextButton(pageRoot, "Garage", left + step * (tracks + 1f), top, width,
+                104f, GarageLaneName, false, 27, OpenGarage);
+            DripKingsUi.TextButton(pageRoot, "Tablet", left + step * (tracks + 2f), top, width,
                 104f, TabletLaneName, false, 27, OpenNewspaper);
-            DripKingsUi.Label(pageRoot, "Caption Garage", left + step * tracks, top + 114f,
-                width, 40f, "CUSTOMIZE YOUR RIDE", 14, DripKingsUi.Muted,
+            // The circuit caption carries the hours as well as the purse. A player who reads
+            // "RACE FOR A PURSE" at three in the morning and presses it finds a shut card,
+            // which is the dead end this project has met from five directions; the line is
+            // true at both hours instead, and the hours come from the cycle table.
+            DripKingsUi.Label(pageRoot, "Caption Circuit", left + step * tracks, top + 114f,
+                width, 40f, "SANCTIONED RACES, BY DAY", 14,
+                CircuitRacing.OpenNow ? DripKingsUi.Gold : DripKingsUi.Muted,
                 TextAlignmentOptions.Center);
-            DripKingsUi.Label(pageRoot, "Caption Tablet", left + step * (tracks + 1f),
+            DripKingsUi.Label(pageRoot, "Caption Garage", left + step * (tracks + 1f),
+                top + 114f, width, 40f, "CUSTOMIZE YOUR RIDE", 14, DripKingsUi.Muted,
+                TextAlignmentOptions.Center);
+            DripKingsUi.Label(pageRoot, "Caption Tablet", left + step * (tracks + 2f),
                 top + 114f, width, 40f, "APPS / SHOPS / CLASSIFIEDS", 14, DripKingsUi.Muted,
                 TextAlignmentOptions.Center);
 
@@ -366,6 +393,79 @@ namespace DripKings.MVP
             if (cue != null)
                 DripKingsUi.Label(pageRoot, "Hint", 744f, 545f, 340f, 36f, cue.Text, 14,
                     DripKingsUi.Gold);
+
+            DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO MENU",
+                false, 20, OpenHub);
+        }
+
+        /// <summary>
+        /// The circuit sign-up card: every sanctioned event, what it costs, what it pays, and
+        /// whether it can be entered right now.
+        ///
+        /// <para>The purse is printed beside the entry fee before a credit moves, which is
+        /// the "known payout" half of the queue item drawn rather than merely stored. A row
+        /// that cannot be entered gets a badge and the reason instead of a button, never a
+        /// button that refuses - the dead-control rule this project has now applied six
+        /// times - and a row the player has already paid into offers the way back to the grid
+        /// rather than a second charge.</para>
+        /// </summary>
+        private void BuildCircuitPage()
+        {
+            DripKingsUi.Panel(pageRoot, "Panel", 160f, 185f, 960f, 382f, DripKingsUi.PanelBack);
+            DripKingsUi.Panel(pageRoot, "Panel Rule", 160f, 185f, 960f, 4f, DripKingsUi.Gold);
+            DripKingsUi.Label(pageRoot, "Heading", 198f, 203f, 880f, 72f, "LEGAL CIRCUIT", 40,
+                DripKingsUi.Cream, TextAlignmentOptions.Center, FontStyles.Bold);
+
+            // The clock, and the reason the card is shut when it is. Both from the cycle
+            // table, so the hours are worded in one place.
+            string shut = DayNightCycle.WhyShut(CircuitRacing.Lane);
+            DripKingsUi.Label(pageRoot, "Subheading", 198f, 269f, 880f, 32f,
+                DayNightCycle.ClockLine() + (shut == null ? "  ·  THE CARD IS OPEN" : "  ·  " + shut),
+                18, shut == null ? DripKingsUi.Gold : DripKingsUi.Muted,
+                TextAlignmentOptions.Center);
+            DripKingsUi.Panel(pageRoot, "Panel Hairline", 196f, 298f, 885f, 1f,
+                DripKingsUi.Hairline);
+
+            const float rowTop = 311f;
+            const float rowStep = 92f;
+            for (int i = 0; i < CircuitRacing.Count; i++)
+            {
+                CircuitRacing.Event race = CircuitRacing.At(i);
+                int index = i;
+                float y = rowTop + rowStep * i;
+
+                DripKingsUi.Label(pageRoot, "Event " + i, 190f, y, 420f, 30f, race.Name, 22,
+                    DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+                DripKingsUi.Label(pageRoot, "Event Line " + i, 190f, y + 30f, 430f, 44f,
+                    race.Description, 14, DripKingsUi.Muted);
+                DripKingsUi.Label(pageRoot, "Terms " + i, 628f, y, 250f, 30f,
+                    "ENTRY " + race.EntryFee + " CR  ·  PURSE " + race.Purse + " CR", 16,
+                    DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft);
+                DripKingsUi.Label(pageRoot, "Badge " + i, 628f, y + 30f, 250f, 26f,
+                    CircuitRacing.StatusLabel(i), 13, DripKingsUi.Muted);
+
+                bool onThisGrid = CircuitRacing.OpenEntryIndex == i;
+                bool enterable = CircuitRacing.CanEnter(i) && CircuitRacing.TrackLoadable(i);
+                if (onThisGrid)
+                    DripKingsUi.TextButton(pageRoot, "Grid " + i, 886f, y + 2f, 196f, 52f,
+                        "RETURN TO GRID", true, 17, () => EnterCircuitEvent(index));
+                else if (enterable)
+                    DripKingsUi.TextButton(pageRoot, "Enter " + i, 886f, y + 2f, 196f, 52f,
+                        "ENTER  - " + race.EntryFee + " CR", true, 17,
+                        () => EnterCircuitEvent(index));
+                else
+                    DripKingsUi.Label(pageRoot, "Closed " + i, 886f, y, 200f, 72f,
+                        CircuitRacing.TrackLoadable(i)
+                            ? CircuitRacing.WhyUnavailable(i)
+                            : "That course is not in this build.",
+                        12, DripKingsUi.Muted);
+            }
+
+            // What the card last said back, or what the card is for. The same slot either
+            // way, so a refusal cannot land somewhere a player is not already looking.
+            DripKingsUi.Label(pageRoot, "Notice", 190f, 500f, 890f, 56f,
+                circuitNotice.Length > 0 ? circuitNotice : CircuitRacing.CardNotice, 14,
+                circuitNotice.Length > 0 ? DripKingsUi.Gold : DripKingsUi.Muted);
 
             DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO MENU",
                 false, 20, OpenHub);

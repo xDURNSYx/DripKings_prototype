@@ -9,7 +9,7 @@ namespace DripKings.MVP
     {
         public const string StartupScene = "DripKings_StartMenu";
 
-        private enum Page { Title, Hub, Race, Garage, Newspaper }
+        private enum Page { Title, Hub, Race, Garage, Newspaper, Circuit }
 
         private static DripKingsMenuController instance;
         private Page page = Page.Title;
@@ -17,6 +17,11 @@ namespace DripKings.MVP
         private GarageVehiclePreview garagePreview;
         private DripKingsTabletView tabletView;
         private int selectedPaint = -1;
+
+        // What the circuit card last said back: an entry taken, or the reason one was not.
+        // A field rather than a read, because a refusal is an answer to something the player
+        // just pressed; what is true of the save is read from CircuitRacing every rebuild.
+        private string circuitNotice = "";
 
         // Other MVP components can keep their existing HUD and controls while a race is running.
         public static bool IsGameplayActive => instance == null || instance.page == Page.Race;
@@ -105,7 +110,7 @@ namespace DripKings.MVP
             {
                 if (page == Page.Race) OpenHub();
                 else if (page == Page.Newspaper && tabletView != null && !tabletView.AtHome) tabletView.GoHome();
-                else if (page == Page.Garage || page == Page.Newspaper) OpenHub();
+                else if (page == Page.Garage || page == Page.Newspaper || page == Page.Circuit) OpenHub();
                 else if (page == Page.Hub && raceLoaded) OpenRace();
             }
             else if (page == Page.Title && keyboard.enterKey.wasPressedThisFrame)
@@ -203,6 +208,59 @@ namespace DripKings.MVP
             selectedPaint = LocalGarage.SavedPaintIndex;
             if (garagePreview != null) garagePreview.PreviewPaint(selectedPaint);
             page = Page.Garage;
+        }
+
+        /// <summary>
+        /// Opens the circuit sign-up card: today's sanctioned events, what each costs and
+        /// what each pays, before any credit changes hands. The hub is where this lives
+        /// rather than the tablet, because entering an event ends with a course being loaded
+        /// and the hub is the only screen in the game that loads one.
+        /// </summary>
+        private void OpenCircuit()
+        {
+            if (raceLoaded) Time.timeScale = 0f;
+            circuitNotice = "";
+            page = Page.Circuit;
+        }
+
+        /// <summary>
+        /// Pays into an event and drives to its grid, or returns to a grid already paid for.
+        ///
+        /// <para>The build check comes before the money, which is the whole reason this is a
+        /// method rather than a call straight to <see cref="CircuitRacing.TryEnter"/>: an
+        /// event whose course is missing from this build would otherwise take an entry fee
+        /// and hand the player to <see cref="EnsureSelectedTrackIsInThisBuild"/>, which would
+        /// fall back to a course the entry does not name - a fee paid for a race that cannot
+        /// be collected on. Nothing trims the scene list today, which is exactly why this is
+        /// cheap to leave in.</para>
+        ///
+        /// <para>A player already on this grid is not charged again. They drove off, or
+        /// stepped back to the menu, and the entry they bought is still good for the day.</para>
+        /// </summary>
+        private void EnterCircuitEvent(int index)
+        {
+            int track = CircuitRacing.TrackIndexOf(index);
+            if (track < 0 || !TrackCatalog.IsAvailable(track))
+            {
+                circuitNotice = "That course is not in this build, so the entry is closed.";
+                MarkUiDirty();
+                return;
+            }
+
+            if (CircuitRacing.OpenEntryIndex != index)
+            {
+                if (!CircuitRacing.TryEnter(index))
+                {
+                    circuitNotice = CircuitRacing.WhyUnavailable(index) ??
+                                    "That entry could not be taken.";
+                    MarkUiDirty();
+                    return;
+                }
+
+                circuitNotice = CircuitRacing.EnteredNotice(index);
+            }
+
+            StartTrack(track);
         }
 
         private void OpenNewspaper()

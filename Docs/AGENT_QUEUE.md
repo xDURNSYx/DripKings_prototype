@@ -394,7 +394,31 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       **Three judgement calls for the owner**: the ceiling qualifies the item's word
       "always"; 18/28/40 a round is a figure neither doc names; and the real fix for a free
       day is a cost of living, which arrives with the Risk items. See the log entry.
-- [ ] **Legal circuit races.** Daytime racing, no police, known payout.
+- [x] **Legal circuit races.** Daytime racing, no police, known payout.
+      Done on 2026-12-16. `CircuitRacing` is a card of two sanctioned events, one per course,
+      each stating its entry fee and its purse before a credit moves; the CIRCUIT button on the
+      hub opens the card, an entry is paid through `TrySpend` and a finish is paid through
+      `Receive`, in daylight only, once per event per day.
+      **The payout this replaces was neither known nor bounded, and that was the item.**
+      `CheckpointRace` carried `finishReward = 50` and handed it over through
+      `LocalGarage.AwardCredits` on every crossing of the last gate — undeclared to the player,
+      unrecorded in the save, round the outside of the one credit verb — and `R` resets the
+      race, so a finished course paid 50 credits again on every lap. Fifty a lap, no day spent,
+      no ceiling: the mechanic shop was ten laps away, and every balance in every playtest of
+      this build rests on it. A purse now needs an entry taken today **for the course actually
+      finished**, which is checked rather than assumed: without it an entry into the long coast
+      event could be collected by driving the four-gate district.
+      **Practice is still free and now says so.** The hub's track buttons load a course with no
+      entry and no purse; both finish lines read "PRACTICE RUN - NO PURSE" instead of
+      "+0 CREDITS", which would have told a player their winnings went missing. 1326 assertions
+      in a new `CIRCUIT` suite, including a hundred finishes on one spent entry and a 120-day
+      season walked day by day against what the card could possibly have paid.
+      **Three judgement calls for the owner.** 10/60 and 25/150 are figures neither doc names,
+      pinned only by properties: a day of racing out-earns a day of relief work and cannot buy
+      the shop. There is no par time — a purse that depended on a lap time no batch gate can
+      drive would be a number nobody believes, so finishing is the achievement. And the entry
+      is charged at sign-up and not refunded, so a player who enters and abandons has paid for
+      a place they did not take. See the log entry.
 - [ ] **The hangout.** A place to drive to at night where NPC racers turn up.
 - [ ] **Wager negotiation.** Each opponent has a private accept band; too high is
       refused, too low is laughed at. Needs a per-opponent profile and a readable

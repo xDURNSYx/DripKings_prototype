@@ -78,8 +78,13 @@ namespace DripKings.MVP.PanamaCity
             if (race.Finished)
             {
                 Draw(new Rect(0f, 62f, Screen.width, 46f), "FINISH · EAST END BRIDGE", finishStyle, Gold);
+                // The purse comes from the circuit's own wording rather than being spelled as
+                // "+N CREDITS" here: a practice lap pays nothing, and a finish line reading
+                // "+0 CREDITS" tells a player their winnings went missing rather than telling
+                // them they never entered. See CircuitRacing.FinishNotice.
                 Draw(new Rect(0f, 108f, Screen.width, 34f),
-                    "TIME " + Format(race.ElapsedSeconds) + "   ·   +" + race.AwardedCredits + " CREDITS",
+                    "TIME " + Format(race.ElapsedSeconds) + "   ·   "
+                    + CircuitRacing.FinishNotice(race.AwardedCredits),
                     detailStyle, Cream);
                 return;
             }

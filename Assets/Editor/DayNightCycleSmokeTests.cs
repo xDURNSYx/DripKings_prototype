@@ -423,8 +423,9 @@ namespace DripKings.EditorTools
         {
             // The garage and the tablet keep no hours, and the tablet is the reason why: it
             // carries D-BAY, which is where a broke player sells a car or a wrong part back.
-            // An escape hatch with opening hours is not an escape hatch. Day work, which the
-            // board item opened, is the one lane that answers to the clock.
+            // An escape hatch with opening hours is not an escape hatch. Day work and the legal
+            // circuit, which the last two queue items opened, are the lanes that answer to the
+            // clock.
             foreach (DayPhase phase in new[] { DayPhase.Daytime, DayPhase.Night })
             {
                 Assert(SimulationClock.SetPhase(phase), "stand the clock at " + phase, ref count);
@@ -442,14 +443,23 @@ namespace DripKings.EditorTools
                 // after dark to find nothing there.
                 Assert(!DayNightCycle.OpenNow(DayNightCycle.Activity.StreetHangout),
                     "the hangout is not reachable at " + phase, ref count);
-                Assert(!DayNightCycle.OpenNow(DayNightCycle.Activity.LegalCircuitRace),
-                    "the circuit is not reachable at " + phase, ref count);
 
-                // The first lane the clock actually governs, and the only one so far that
-                // answers differently in the two halves of the day. Both directions matter:
-                // a board open at night would make the phase decorative, and a board shut by
-                // day would be a floor nobody can stand on.
+                // The two lanes the clock actually governs, and the only ones that answer
+                // differently in the two halves of the day. Both directions matter for each:
+                // a lane open at night would make the phase decorative, and a lane shut by day
+                // would be a floor nobody can stand on and a card nobody can race.
                 bool byDay = phase == DayPhase.Daytime;
+                Assert(DayNightCycle.OpenNow(DayNightCycle.Activity.LegalCircuitRace) == byDay,
+                    "the circuit is open at " + phase + ": " + byDay, ref count);
+                string circuit = DayNightCycle.WhyShut(DayNightCycle.Activity.LegalCircuitRace);
+                if (byDay)
+                    Assert(circuit == null,
+                        "an open card has no reason to give in daylight", ref count);
+                else
+                    Assert(circuit != null && circuit.Contains("Daylight"),
+                        "a shut card blames the hour rather than the build, because the " +
+                        "build does carry it now", ref count);
+
                 Assert(DayNightCycle.OpenNow(DayNightCycle.Activity.PaperJobs) == byDay,
                     "day work is open at " + phase + ": " + byDay, ref count);
                 string dayWork = DayNightCycle.WhyShut(DayNightCycle.Activity.PaperJobs);

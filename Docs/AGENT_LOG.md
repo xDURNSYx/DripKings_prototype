@@ -3,6 +3,98 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-16 06:36 — the clock and earning 3: legal circuit races
+
+Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in 127 seconds, 22 suites, return code 0, 2944
+  assertions. Nothing pre-existing to reveal.
+- **The item was already half-built, and the built half was a money printer.** Going looking
+  for where a known payout should live found one already there: `CheckpointRace` carried
+  `[SerializeField] finishReward = 50` and handed it over through `LocalGarage.AwardCredits`
+  the moment the last gate was crossed. Nothing told the player it was coming, nothing wrote
+  down that it had been paid, it went round `ClassifiedsMarket.Receive` — the one credit verb
+  every other income in this game goes through — and `MvpRaceRestart` resets the race on the
+  **R key**, which `CheckpointRace.ResetRace` clears the finish flag for. Fifty credits a lap,
+  for as long as anyone cares to drive back through the gate: no day spent, no entry, no
+  ceiling, no record. The mechanic shop at 500 was ten laps away and the starting allowance of
+  150 was three. That is not a tuning problem; it is the thing this item exists to replace, so
+  closing it is most of what the run did.
+- **The purse now needs an entry, and the entry names its course.** `CircuitRacing` is the
+  card: two sanctioned events, one per course, each stating an entry fee and a purse. An entry
+  is paid through `TrySpend`, recorded against the **day** rather than as a flag — the token
+  the day-work board taught — and a finish pays through `Receive` only when the open entry was
+  taken today **for the scene the player actually finished**. That last check is the one that
+  had to exist rather than be tested for: without it a player could enter the 150-credit coast
+  event and collect on a lap of the four-gate district, which is the same shape of hole as
+  pricing a part resale off retail. The suite runs it from both ends.
+- **One purse per event per day, proved against the printer it replaces.** The spent entry is
+  the bound: the suite crosses the finish line a hundred more times on one entry and asserts
+  the balance has not moved, which is precisely the restart loop the old reward minted from.
+  Then a 120-day season is walked, every event entered and won every day, asserting on each
+  day that the balance is the opening plus `FullCardNet` per day exactly — no purse paid twice
+  and no entry uncharged.
+- **Why this lane gets no ceiling where day work needed one.** The board had to be capped
+  because time is free: a player passes a day by pressing a button, so an uncapped wage funds a
+  shop eventually. A purse cannot be collected by pressing a button — the gates have to be
+  driven, which is minutes at the wheel — so the circuit is the one lane where the spec's
+  "climbing has to mean racing" is a property of the lane rather than a figure. What the gate
+  holds instead is the shape: a day of racing out-earns a day of relief work (175 against 86),
+  and a day of it cannot buy the shop (175 against 500), so climbing takes days.
+- **Practice is still free, and both finish lines now say so.** The hub's track buttons load a
+  course with no entry and no purse. A finish there used to pay 50; it now pays nothing, and
+  saying nothing about it would have read as winnings gone missing — which, for anybody who
+  played this build before today, they have. `FinishNotice` words it once and both HUDs ask:
+  the coast run's landmark HUD was printing `"+" + AwardedCredits + " CREDITS"`, which would
+  have rendered "+0 CREDITS" at the end of every practice lap. The hub's track captions now
+  read PRACTICE, so the difference between a track button and CIRCUIT is legible before the
+  finish line rather than after it.
+- **The hub row had to learn to fit.** Buttons were a fixed 250 wide with a 26 gap, which
+  five of them overrun: 1354 against a 1280-wide frame, hanging off both ends. The width is
+  now derived from the count, so the row shrinks to fit rather than growing off-screen, and
+  the next track or lane costs no layout edit.
+- **Both directions of the cycle rule still bite.** Opening the lane meant the CYCLE suite's
+  "the circuit is not reachable" assertions had to become "open by day, shut by night, and
+  blaming the hour rather than the build" — the same pair day work got. The hub button is
+  named from `CircuitLaneName` and the gate matches it against the lane's own `DisplayName`,
+  so a lane without a door and a door without a lane both still fail.
+
+Gate after the change: PASS, first attempt, no fixes. 23 suites, return code 0, no
+`error CS`, no `_FAIL`. `DRIP_KINGS_CIRCUIT_PASS` 1326 assertions (new); CYCLE 565 to 567;
+MVP_SMOKE 25 to 26, and that suite now counts its assertions rather than printing the literal
+25 it had printed since it was written. STORE 54, CLOCK 13, CUSTOMERS 61, DEMAND 70, METRICS
+57, TUNING 139, CLASSIFIEDS 54, VALUATION 78, CARS 115, OWNERSHIP 99, SELLING 116, ALLOWANCE
+24, CUES 91, FITMENT 193, DAYWORK 868, TESTER 51, FEEDBACK 85, TRACK 45, BUILD_FLAVOUR 127 all
+unchanged — CLOCK and TUNING unchanged are again the two worth reading twice, since between
+them they say the day counter still means what it meant and the 180-day sweep still reads the
+same table. 2944 assertions to 4273, none lost.
+
+Verdict: PASS. Commit `239a449`.
+
+For the owner, four things.
+
+1. **Every credit figure from a playtest of this build before today is suspect.** The 50-per-lap
+   reward was unbounded and unrecorded, so any save that raced at all may hold money no verb
+   accounts for, and `CircuitRacing.Earned` and `DayWork.Earned` only count what arrived after
+   their own items landed. If you want a clean economy read from the beta, the saves want
+   clearing first.
+2. **10/60 and 25/150 are mine, not the docs'.** Neither doc names an entry fee or a purse. The
+   suite pins the relationships rather than the numbers — an event always pays more than it
+   costs, a day of racing beats a day of relief work and cannot buy the shop — so turning them
+   is safe in the sense that the gate will tell you what you broke. The district sprint nets
+   exactly 50 on purpose: it is what a lap has always paid, now once a day for an entry.
+3. **There is no par time and no finishing position, so a purse is paid for finishing.** A time
+   target is the obvious next thing and I deliberately did not invent one: nothing in a batch
+   gate can drive a course, so a par would be a number nobody could verify and every run after
+   this one would be guessing whether it was reachable. It also needs opponents to mean much,
+   and those arrive with the hangout.
+4. **An entry is charged at sign-up and not refunded.** A player who enters and drives away has
+   paid for a place they did not take, and entering a second event abandons the first the same
+   way. That is deliberate — a refundable entry makes the card a free lobby to browse from —
+   but it is the kind of rule players complain about, and the alternative is charging at the
+   finish line, which would make the purse the only number that matters.
+
 ## 2026-12-16 00:36 — the clock and earning 2: daytime jobs from the paper
 
 Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else.

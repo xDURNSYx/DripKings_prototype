@@ -63,12 +63,15 @@ namespace DripKings.MVP
     /// <c>if</c> written into whichever screen noticed the time. The next four queue items are
     /// each a row here.</para>
     ///
-    /// <para><b>Today's racing is in neither half, and that is stated rather than guessed.</b>
-    /// The checkpoint race the hub launches is prototype racing: it is not the legal circuit
-    /// and it is not a street wager, so it is not a lane here at all. <see cref="TrackCatalog"/>
-    /// owns it and the TRACK suite covers it. Declaring it night-only to make this table look
-    /// busy would have stranded every save sitting in daytime, which is the dead end this
-    /// project has now found four times from four directions.</para>
+    /// <para><b>A practice lap is still in neither half, and that is stated rather than
+    /// guessed.</b> Pressing a track button on the hub loads a course with no entry and no
+    /// purse, and that is not a lane here: it is not a sanctioned event and it is not a street
+    /// wager, so <see cref="TrackCatalog"/> owns it and the TRACK suite covers it. What the
+    /// legal-circuit row governs is the sign-up card in <see cref="CircuitRacing"/> - the
+    /// entry, the purse and the hours - rather than the act of driving, which a player may do
+    /// at any hour for nothing. Declaring practice night-only to make this table look busy
+    /// would have stranded every save sitting in daytime, which is the dead end this project
+    /// has now found four times from four directions.</para>
     ///
     /// <para><b><see cref="Reach.Planned"/> is not a flag anyone has to remember to turn.</b>
     /// The gate asserts that the hub offers every <see cref="Reach.Open"/> lane and offers no
@@ -175,8 +178,14 @@ namespace DripKings.MVP
             // and the gate holds every open lane to a route a player can press, wherever that
             // route lives. See DayWork.
             new Lane(Activity.PaperJobs, "DK JOBS", PhaseWindow.DaytimeOnly, Reach.Open, ""),
-            new Lane(Activity.LegalCircuitRace, "CIRCUIT", PhaseWindow.DaytimeOnly, Reach.Planned,
-                "legal circuit races"),
+
+            // The second lane the clock governs, and the first one a player drives to. Its
+            // route is a hub button rather than a tablet tile, because entering an event ends
+            // with a course being loaded and the hub is the only screen that loads one. See
+            // CircuitRacing: the purse is stated on the sign-up card before the entry is
+            // paid, which is the "known payout" half of the queue item, and the hours here
+            // are the "daytime" half.
+            new Lane(Activity.LegalCircuitRace, "CIRCUIT", PhaseWindow.DaytimeOnly, Reach.Open, ""),
             new Lane(Activity.StreetHangout, "THE HANGOUT", PhaseWindow.NightOnly, Reach.Planned,
                 "the hangout")
         };

@@ -9,9 +9,19 @@ namespace DripKings.EditorTools
     /// <summary>Deterministic Edit Mode smoke checks; callable from menu or Unity -executeMethod.</summary>
     public static class MvpSmokeTests
     {
+        /// <summary>
+        /// Assertions passed in this run. Counted rather than typed: the marker line used to
+        /// carry the literal "25 assertions passed" and would have kept saying 25 while the
+        /// suite grew or shrank, which is the drift every other suite in this project avoids
+        /// by counting. The gate reads the marker, not the number, but a number nobody
+        /// maintains is worse than none.
+        /// </summary>
+        private static int assertions;
+
         [MenuItem("Drip Kings/MVP/Run Smoke Tests")]
         public static void Run()
         {
+            assertions = 0;
             GameObject go = new GameObject("MVP Smoke Test Race");
             try
             {
@@ -49,15 +59,28 @@ namespace DripKings.EditorTools
                 raceSettings.FindProperty("lapsToFinish").intValue = 1;
                 raceSettings.ApplyModifiedPropertiesWithoutUndo();
                 race.ResetRace();
-                // A race without a configured Garage must never advertise an unearned payout.
+                // A finish must never advertise an unearned payout. What a finish pays is the
+                // circuit's decision now, not a serialized field here, so these laps run inside
+                // an isolated store: the player's own save may legitimately hold an open entry,
+                // and a smoke test must not collect somebody's purse or spend their grid. The
+                // circuit's own suite covers a finish that is paid for.
                 race.Configure(null);
-                race.ReachCheckpoint(0);
-                race.ReachCheckpoint(1);
-                race.ReachCheckpoint(2);
-                race.ReachCheckpoint(3);
-                Check(race.Finished && race.AwardedCredits == 0, "missing garage awards no credits");
-                race.ResetRace();
-                Check(race.AwardedCredits == 0 && !race.Finished, "missing garage restart clears finish state");
+                using (SimulationStore.Isolate())
+                {
+                    CircuitRacing.ClearRecord();
+                    race.ReachCheckpoint(0);
+                    race.ReachCheckpoint(1);
+                    race.ReachCheckpoint(2);
+                    race.ReachCheckpoint(3);
+                    Check(race.Finished && race.AwardedCredits == 0,
+                        "a finish with no circuit entry behind it awards no credits");
+                    Check(ClassifiedsMarket.Credits == 0, "and moves no credits at all");
+                    Check(CircuitRacing.FinishNotice(race.AwardedCredits).Contains("PRACTICE"),
+                        "and the finish line calls it practice rather than reading as winnings gone missing");
+                    race.ResetRace();
+                    Check(race.AwardedCredits == 0 && !race.Finished,
+                        "an unpaid restart clears finish state");
+                }
                 // Preserve the operator's existing local progress even if an assertion fails.
                 const string creditsKey = "DripKings.MVP.Credits";
                 const string paintKey = "DripKings.MVP.Color";
@@ -75,18 +98,30 @@ namespace DripKings.EditorTools
                     Check(!LocalGarage.BuySavedPaint() && LocalGarage.SavedCredits == 0, "insufficient credits rejected");
                     var garage = go.AddComponent<LocalGarage>();
                     race.Configure(garage);
+                    // The garage used to be the thing that paid a finish: 50 credits through
+                    // AwardCredits, on every crossing of the last gate, and the R key resets
+                    // the race. That is the printer the circuit item closed. A configured
+                    // garage now paints the car and prints the balance, and pays nothing, so
+                    // a finish leaves the player's own save exactly where it was however many
+                    // laps are driven.
                     race.ResetRace();
-                    race.ReachCheckpoint(0);
-                    race.ReachCheckpoint(1);
-                    race.ReachCheckpoint(2);
-                    race.ReachCheckpoint(3);
-                    Check(race.Finished && LocalGarage.SavedCredits == 50, "race finish awards credits once");
-                    Check(race.AwardedCredits == 50, "finish HUD tracks actual reward");
-                    race.ReachCheckpoint(0);
-                    Check(LocalGarage.SavedCredits == 50, "finished race cannot award twice");
-                    Check(race.AwardedCredits == 50, "duplicate checkpoint does not change displayed reward");
-                    race.ResetRace();
-                    Check(race.AwardedCredits == 0, "race restart clears displayed reward");
+                    using (SimulationStore.Isolate())
+                    {
+                        CircuitRacing.ClearRecord();
+                        race.ReachCheckpoint(0);
+                        race.ReachCheckpoint(1);
+                        race.ReachCheckpoint(2);
+                        race.ReachCheckpoint(3);
+                        Check(race.Finished && race.AwardedCredits == 0,
+                            "a finish pays nothing through the garage");
+                        Check(LocalGarage.SavedCredits == 0,
+                            "and the player's own balance is untouched by it");
+                        race.ReachCheckpoint(0);
+                        Check(LocalGarage.SavedCredits == 0 && race.AwardedCredits == 0,
+                            "and crossing the line again still pays nothing");
+                        race.ResetRace();
+                        Check(race.AwardedCredits == 0, "race restart clears displayed reward");
+                    }
                     PlayerPrefs.SetInt(creditsKey, 0);
                     PlayerPrefs.Save();
                     garage.AwardCredits(30);
@@ -120,7 +155,7 @@ namespace DripKings.EditorTools
                     else PlayerPrefs.DeleteKey(paintKey);
                     PlayerPrefs.Save();
                 }
-                Debug.Log("DRIP_KINGS_MVP_SMOKE_PASS: 25 assertions passed");
+                Debug.Log("DRIP_KINGS_MVP_SMOKE_PASS: " + assertions + " assertions passed");
             }
             catch (Exception exception)
             {
@@ -139,6 +174,7 @@ namespace DripKings.EditorTools
         private static void Check(bool condition, string label)
         {
             if (!condition) throw new InvalidOperationException("DRIP_KINGS_MVP_SMOKE_FAIL: " + label);
+            assertions++;
         }
     }
 }

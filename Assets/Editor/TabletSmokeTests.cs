@@ -68,6 +68,12 @@ namespace DripKings.EditorTools
             // moved should name itself in one of the suites above before it surfaces here as
             // a floor that funds a shop or a board that is shut all day.
             ("DAYWORK",     DayWorkSmokeTests.Run),
+            // Then the circuit, which is priced against the day-work board above it and gated
+            // by the same cycle table: a board that moved should name itself as a day-work
+            // failure before it surfaces here as relief work out-earning a race. It also runs
+            // before MVP_SMOKE, because a finish now settles through the circuit, and a
+            // settlement that broke should say so here rather than as a race that pays.
+            ("CIRCUIT",     CircuitRacingSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),
