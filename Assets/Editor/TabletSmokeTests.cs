@@ -96,6 +96,15 @@ namespace DripKings.EditorTools
             // the starter car catches a player whose fleet empties, which is a fact those two
             // suites own.
             ("SLIPS",       PinkSlipSmokeTests.Run),
+            // Then damage and the repair bill, which lean on more of the suites above than
+            // anything else on this queue has. The bill is priced by the one valuation and
+            // the catalogue's asking prices, so a spread or a markup that moved should name
+            // itself in VALUATION, CARS or OWNERSHIP before it surfaces here as a car that
+            // can be bought wrecked, mended and sold at a profit. And the dead-end guarantee
+            // this suite holds - a wreck never ends a car - is made of the day-work board,
+            // the circuit card and the loaner that SELLING and SLIPS own, so all five run
+            // ahead of it rather than being asserted here from scratch.
+            ("REPAIR",      CarRepairSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),

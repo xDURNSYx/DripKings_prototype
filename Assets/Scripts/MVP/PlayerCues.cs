@@ -119,6 +119,17 @@ namespace DripKings.MVP
                 () => HasUnfittedPart,
                 Place.Hub, Place.Tablet),
 
+            // Below "broke" on purpose, and that ordering is the rule doing its job rather
+            // than a preference: a player who cannot cover the bill is better told where the
+            // day's work is than told where the bill is. A banged-up car is not a stall - it
+            // still drives, still races and still sells - so this is the quietest cue in the
+            // table, and it names the page rather than the price because what it costs
+            // depends on the car.
+            new Cue("banged-up",
+                "Your car is banged up. BODYWORK in DEP BOYS quotes for putting it right.",
+                () => CarRepair.DrivenCarLooksRough,
+                Place.Hub, Place.Garage, Place.Tablet),
+
             new Cue("first-steps",
                 "New here? The TABLET is the paper: cars, parts, shops, and DK JOBS for work.",
                 () => OwnsNothing &&

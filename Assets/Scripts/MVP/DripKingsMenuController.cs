@@ -125,6 +125,12 @@ namespace DripKings.MVP
                     car.gameObject.AddComponent<RaceCarVisuals>();
                 if (car.GetComponent<RaceHandlingFeedback>() == null)
                     car.gameObject.AddComponent<RaceHandlingFeedback>();
+                // Beside the handling feedback rather than in a scene, for the same reason:
+                // a course that damaged nothing would leave the repair bill a page no car
+                // ever earns, and wiring it per scene is how one course ends up being the
+                // only one where crashing costs anything.
+                if (car.GetComponent<RaceCollisionDamage>() == null)
+                    car.gameObject.AddComponent<RaceCollisionDamage>();
             }
         }
 

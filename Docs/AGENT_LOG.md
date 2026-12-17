@@ -3,6 +3,107 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-17 06:36 — risk 1: damage and repair cost
+
+Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS, 26 suites, return code 0, 8445 assertions. Nothing
+  pre-existing to reveal.
+- **The scope doc splits this item in two and asks for the halves kept apart**, so only the
+  first is here: "a bill paid at a shop, with labour, so damage feeds the garage economy
+  instead of being a flat penalty". A repair puts a car back to mint and leaves no history,
+  because the history is the very next queue item and inventing it now would be an attribute
+  later code has to honour — the precedent the cars item set.
+- `CarRepair` is both halves of the mechanic: a pure impact rule, damage written onto the car
+  being driven through the `SetConditionOf` the buying item already put there for it, and a
+  quote split into materials and labour. The bill is paid on a new BODYWORK page in DEP BOYS,
+  through `TrySpend`, the one debit verb. **Labour is the half owning the shop removes** —
+  exactly what `LaborPrice` already does for fitting a part — which is the garage economy the
+  item names, and an owner reads "NONE, YOUR SHOP" where a customer reads a charge.
+- **The materials figure is the only number in here that is not a judgement call, and working
+  out why is most of the item.** A repair raises what a car is worth, so a bill cheaper than
+  the value it restores turns a damaged car into something to buy, mend and sell. Work it
+  through with the dealer's spread: a flipper pays at least a car's damaged worth, because
+  `CarCatalog.AskingPrice` can never go below it, and is paid 700 per mille of its mended
+  worth. With the materials priced at exactly what they put back the two cancel, and every
+  flip in the game loses the dealer's 30% — **for any car, any markup and any condition, which
+  is a proof rather than a test**. Price them any lower and that proof fails the day somebody
+  lists a wreck, and the paper is a catalogue somebody edits. Same shape of guard as
+  `WholesalePartPrice`, which closed the part-resale printer by being worked out without
+  asking who was at the counter.
+- **Which leaves repair a cost of racing rather than an investment, and that is this run's
+  finding rather than a gap in it.** Nothing in this build makes a damaged car drive
+  differently, so mending one buys a number on a screen and can never pay for itself. The
+  page says so in as many words, because a player who worked it out from a balance moving
+  would reasonably think the shop had robbed them. What makes it a decision is when a player
+  pays it and whether they own the shop; what would make it a real one is performance, which
+  is nobody's queue item yet.
+- **The kindness rule is held as a property rather than as a number.** A loaner wrecked as far
+  as the save can record is still mendable on the opening allowance — and because the loaner's
+  body value *is* that allowance by reference, the whole bill works out at a fixed share of
+  whatever that allowance is, 975 per mille as these numbers stand. So the gate pins the
+  relationship, not the figure 146, and that ceiling is what sizes the labour share: much past
+  330 per mille and a beginner's first bad crash costs more than a beginner has.
+- **The ground is not a wall, and that is the defect this run avoided rather than found.** The
+  car rests on the road and re-contacts it over every bump and landing, so a rule that read
+  impact speed alone would have billed a player for driving — a bill nobody could explain,
+  arriving from a feature nobody had told them about. The rule asks which way the contact
+  surface faces before it asks how hard, which makes it a wall-and-obstacle rule rather than a
+  speed rule, and the gate holds both halves: a flat-out landing marks nothing and a square
+  wall at the same speed marks the car.
+- **The rule is tested and the component that calls it is not, deliberately.** Nothing in a
+  batch run can drive a car into a wall, so every decision lives in `CarRepair` as a pure
+  function and `RaceCollisionDamage` is the three lines over the top that read a collision and
+  hand it over — the same split `RaceHandlingFeedback.IsSlide` already uses. It is attached
+  beside the handling feedback in `OnSceneLoaded` rather than wired per scene, so every course
+  damages a car: a repair bill reachable on one course only would have been the fifth
+  tester-facing feature this queue has found built into something nobody opens.
+- **"A wreck never ends a car" is now an assertion rather than a sentence in a doc.** A car at
+  the worst condition the save records still drives, still sells, still enters a circuit race
+  and is still worth something, and a player holding nothing in a wrecked loaner still has a
+  car nobody can take and a board that pays in the morning. Every item from here on gets to
+  assume that, and the cheapest way to build a dead end is to make damage block something.
+- DEP BOYS took page tabs rather than a fourth row, and this time the reason is measured
+  rather than guessed: the paint row sits at 337 and three part rows run to 561 against a
+  footer rule at 572. There was no row to have. Same split D-BAY and DK JOBS already made.
+- A `banged-up` cue goes in below `broke`, and that ordering is the table working rather than a
+  preference: a player who cannot cover the bill is better told where the day's work is than
+  told where the bill is. It fires below the paper's own "Clean" grade, so a scratch earns
+  nothing — a cue on every save would be furniture, which is how a nudge turns back into the
+  decoration the spec rules out.
+- `CarCatalog.ConditionLabel` was split so a condition that belongs to no listing can be graded
+  by the same scale. Its own note already asked for that: the paper and the shop counter
+  describing one car two ways is a car a player cannot match to either.
+
+Gate after the change: PASS on the first run. 27 suites, return code 0, no `error CS`, no
+`_FAIL`. `DRIP_KINGS_REPAIR_PASS` 1459 assertions (new) and CUES 91 to 105, which is the cue
+table's own walk picking up the new row. STORE 54, CLOCK 13, CYCLE 569, CUSTOMERS 61, DEMAND
+70, METRICS 57, TUNING 139, CLASSIFIEDS 54, VALUATION 78, CARS 115, OWNERSHIP 99, SELLING 116,
+ALLOWANCE 24, FITMENT 193, DAYWORK 868, CIRCUIT 1326, HANGOUT 2766, WAGER 1118, SLIPS 286,
+TESTER 51, FEEDBACK 85, MVP_SMOKE 26, TRACK 45, BUILD_FLAVOUR 127 all unchanged — including
+TUNING at 139, which is what says the 180-day demand sweep still reads the same table. 8445
+assertions to 9918.
+
+In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `PENDING`.
+
+**Three judgement calls for the owner.** 300 per mille of labour is a figure neither doc names;
+it is shaped by the parts catalogue, whose own labour runs 227 to 353 per mille of a part's
+price, and capped by the loaner property above. 180 per mille as the worst a single hit can do
+is also mine — at that figure it takes five flat-out hits to drag a car from mint to the
+valuation floor, so one bad corner costs a bill rather than a car. And 6 to 28 metres a second
+is the band a hit is read off, which is the one set of numbers here that nothing in a batch run
+can sanity-check: whether a kerb at 6 and a wall at 28 feel right is a thing somebody has to
+drive.
+
+**And one thing worth an owner's eye.** The starter car takes damage like anything else, which
+is deliberate — a loaner that shrugged off every wall would make the first hour the one place in
+the game where crashing is free — but it means a brand-new player's first crash produces their
+first bill, on a 150-credit balance, from a system nothing in the game introduces except a cue.
+Say if the loaner should be exempt instead.
+
 ## 2026-12-17 00:36 — cars as property 6: pink slips
 
 Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The

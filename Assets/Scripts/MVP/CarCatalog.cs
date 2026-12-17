@@ -311,14 +311,25 @@ namespace DripKings.MVP
         /// paper and whatever screen shows an owned car later cannot describe the same car
         /// two different ways. Empty for a position that is not a listing.
         /// </summary>
-        public static string ConditionLabel(int index)
+        public static string ConditionLabel(int index) =>
+            IsValid(index) ? ConditionLabelFor(CarFor(index).Condition) : string.Empty;
+
+        /// <summary>
+        /// The same wording for a condition that belongs to no listing: a car the player owns,
+        /// or the loaner, as the save holds it.
+        ///
+        /// <para>Split out rather than spelled a second time, which is exactly what the note
+        /// above asks for - the paper and the shop counter describing one car two ways is a
+        /// car a player cannot match to either. It takes a raw per mille, so a car damaged
+        /// below <see cref="CarValuation.ConditionFloor"/> reads as the wreck it is even
+        /// though the valuation has stopped pricing it any lower.</para>
+        /// </summary>
+        public static string ConditionLabelFor(int permille)
         {
-            if (!IsValid(index)) return string.Empty;
-            int condition = CarFor(index).Condition;
-            if (condition >= ShowroomCondition) return "Showroom";
-            if (condition >= CleanCondition) return "Clean";
-            if (condition >= UsedCondition) return "Used";
-            if (condition >= RoughCondition) return "Rough";
+            if (permille >= ShowroomCondition) return "Showroom";
+            if (permille >= CleanCondition) return "Clean";
+            if (permille >= UsedCondition) return "Used";
+            if (permille >= RoughCondition) return "Rough";
             return "Project";
         }
     }

@@ -512,8 +512,37 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
 
 ## Risk
 
-- [ ] **Damage and repair cost.** A bill paid at a shop with labour, so damage feeds
+- [x] **Damage and repair cost.** A bill paid at a shop with labour, so damage feeds
       the garage economy.
+      Done on 2026-12-17. `CarRepair` is the knock and the bill: a pure impact rule, damage
+      written onto the car being driven, and a quote itemised into parts and labour on a new
+      BODYWORK page in DEP BOYS, paid through `TrySpend`. Labour is the half owning the shop
+      removes, which is the garage economy the item names and the payoff the code already gives
+      for fitting a part.
+      **The materials figure is the only one here that is not a judgement call, and it is the
+      whole item.** A repair raises what a car is worth, so a bill cheaper than the value it
+      restores turns a damaged car into something to buy, mend and sell: a flipper pays at
+      least a car's damaged worth, since an asking price can never go below it, and is paid 70%
+      of its mended worth. Pricing the materials at exactly what they put back cancels those two
+      and leaves every flip in the game losing the dealer's 30%, for any car, any markup and any
+      condition — proved rather than sampled, the way `WholesalePartPrice` closed the part-resale
+      printer. Price them any lower and that proof fails the day somebody lists a wreck.
+      **Which leaves repair a cost of racing rather than an investment, and that is the honest
+      answer rather than a gap.** Nothing in this build makes a damaged car drive differently,
+      so mending one can never pay for itself. What makes it a decision is when a player pays it
+      and whether they own the shop.
+      **The kindness rule is held as a property rather than a number**: a loaner wrecked as far
+      as the save can record is still mendable on the opening allowance, and because the
+      loaner's body value *is* that allowance the whole bill works out at a fixed share of it —
+      975 per mille as these numbers stand. That ceiling is what sizes the labour share.
+      **The ground is not a wall**, which is the defect this run avoided rather than found: a car
+      rests on the road and re-contacts it over every bump, so the rule asks which way a surface
+      faces before it asks how hard, and a rule reading speed alone would have billed a player
+      for driving. 1459 assertions in a new `REPAIR` suite, CUES 91 to 105, TUNING unchanged.
+      **Three judgement calls.** 300 per mille of labour, 180 per mille as the worst one hit can
+      do, and 6 to 28 metres a second as the band a hit is read off are figures neither doc
+      names. And a repair restores to mint and leaves no history, deliberately — the history is
+      the very next item. See the log entry.
 - [ ] **Value loss on repair, with a floor.** A repaired car is worth less, but
       depreciation must bottom out or a well-driven car becomes worthless.
 - [ ] **Police in street races.** Not every race. Pull over or run.

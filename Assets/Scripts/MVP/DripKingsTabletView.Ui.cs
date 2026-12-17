@@ -473,8 +473,21 @@ namespace DripKings.MVP
 
         private void DrawService(RectTransform root, Func<int, bool> buyPaint)
         {
-            Header(root, "DEP BOYS",
-                "Choose a visible paint color, or pay labor to install an owned part.");
+            bool fitting = CurrentServiceSection == ServiceSection.Fitting;
+            Header(root, "DEP BOYS", fitting
+                ? "Choose a visible paint color, or pay labor to install an owned part."
+                : "Panel and bodywork. Parts and labour, quoted against the car you drive.");
+            PageTab(root, "Fitting Tab", 905f, 262f, fitting, "FITTING",
+                () => OpenServiceSection(ServiceSection.Fitting));
+            PageTab(root, "Bodywork Tab", 1017f, 262f, !fitting, "BODY",
+                () => OpenServiceSection(ServiceSection.Bodywork));
+
+            if (!fitting)
+            {
+                DrawBodywork(root);
+                return;
+            }
+
             DripKingsUi.Panel(root, "Paint Row", 154f, 337f, 970f, 55f, DripKingsUi.Tile);
             if (!LocalGarage.IsValidPaint(selectedPaint))
                 selectedPaint = LocalGarage.SavedPaintIndex;
@@ -534,6 +547,77 @@ namespace DripKings.MVP
                         + ClassifiedsMarket.LaborPrice(i) + " CR",
                         () => InstallPart(index, part.Name));
             }
+        }
+
+        /// <summary>
+        /// The bodywork counter: what state the car being driven is in, what putting it right
+        /// would cost split into parts and labour, and either a button that pays or the reason
+        /// there is nothing to pay.
+        ///
+        /// <para>The quote is itemised rather than given as one figure, because the split is
+        /// the item: a bill with a labour line on it is a bill an owner can see themselves
+        /// saving, which is the garage economy the scope doc asks damage to feed. A shop owner
+        /// reads "NONE, YOUR SHOP" where everyone else reads a charge.</para>
+        ///
+        /// <para>The page names the car it is quoting for. A quote is for the car in front of
+        /// the counter, and parts bolted to another car in the fleet are not what a panel
+        /// beater touches - so a player with two cars is told which one this is about rather
+        /// than left to assume.</para>
+        ///
+        /// <para>A car with nothing wrong with it gets the reason and no button, and a player
+        /// who cannot cover the bill gets the figure and no button, never a button that
+        /// refuses. Both lines come from <see cref="CarRepair.WhyNoRepair"/>, so the counter
+        /// cannot word a refusal the model would not give.</para>
+        /// </summary>
+        private void DrawBodywork(RectTransform root)
+        {
+            string id = CarOwnership.ActiveCarId;
+
+            DripKingsUi.Panel(root, "Body Row", 154f, 337f, 970f, 104f, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Body Car", 173f, 344f, 600f, 30f,
+                CarOwnership.NameOf(id).ToUpperInvariant(), 21, DripKingsUi.Cream,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Body Condition", 173f, 374f, 600f, 26f,
+                "CONDITION  " + CarRepair.ConditionLine(id), 17, DripKingsUi.Gold,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+
+            bool needed = CarRepair.NeedsRepair(id);
+            DripKingsUi.Label(root, "Body Quote", 173f, 402f, 700f, 26f,
+                needed ? CarRepair.BillLine(id) : "NO WORK OWING", 16,
+                needed ? DripKingsUi.Cream : DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+            string why = CarRepair.WhyNoRepair(id);
+            if (why.Length == 0)
+                DripKingsUi.SmallButton(root, "Repair", 875f, 391f, 230f, 38f,
+                    "REPAIR  " + CarRepair.TotalBill(id) + " CR", RepairDrivenCar);
+            else
+                DripKingsUi.Label(root, "Body Why", 760f, 396f, 345f, 30f, why, 14,
+                    DripKingsUi.Muted, TextAlignmentOptions.MidlineRight, FontStyles.Normal,
+                    false);
+
+            // What a repair does and does not do, said where a player reads it rather than
+            // left to be inferred from a number moving. A wreck never ends a car, so the
+            // second line is the one that matters to a player who cannot pay today.
+            DripKingsUi.Label(root, "Body Note", 173f, 455f, 930f, 24f,
+                "A repair puts the car back to showroom. Parts cost what they put back on the "
+                + "car, so mending one is never a way to make money.", 15, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            DripKingsUi.Label(root, "Body Note Two", 173f, 481f, 930f, 24f,
+                "A damaged car still drives, still races and still sells. The bill will keep.",
+                15, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
+                false);
+        }
+
+        private void RepairDrivenCar()
+        {
+            string id = CarOwnership.ActiveCarId;
+            string name = CarOwnership.NameOf(id);
+            int bill = CarRepair.TotalBill(id);
+
+            SetNotice(CarRepair.TryRepair(id)
+                ? name + " put right for " + bill + " CR. Back to showroom condition."
+                : "No work done on " + name + ": " + CarRepair.WhyNoRepair(id));
         }
 
         private void SelectPaint(int index)

@@ -42,6 +42,20 @@ namespace DripKings.MVP
         /// </summary>
         public enum JobsSection { DayWork, Careers }
 
+        /// <summary>
+        /// What DEP BOYS is showing: the fitting counter it has always been, or the bodywork
+        /// counter the damage item added.
+        ///
+        /// Two pages rather than one longer one, for the reason the other two split and this
+        /// time measured rather than guessed: the paint row sits at 337 and three part rows
+        /// run to 561, while the footer rule is at 572. There was no fourth row to have, so a
+        /// repair bill squeezed onto this page would have had to push the paint row or the
+        /// parts off the bottom of the slate.
+        ///
+        /// Not saved, like the other two: it is where a player is standing this minute.
+        /// </summary>
+        public enum ServiceSection { Fitting, Bodywork }
+
         public App CurrentApp { get; private set; } = App.Home;
         public bool AtHome => CurrentApp == App.Home;
 
@@ -59,6 +73,14 @@ namespace DripKings.MVP
         /// shop they cannot afford.
         /// </summary>
         public JobsSection CurrentJobsSection { get; private set; } = JobsSection.DayWork;
+
+        /// <summary>
+        /// Which DEP BOYS page is in view. The fitting counter, because that is the page this
+        /// app has always opened on and the one a player arrives at holding a part. A car
+        /// with nothing wrong with it is the usual case, so opening on a bill of nought would
+        /// be opening on an empty page.
+        /// </summary>
+        public ServiceSection CurrentServiceSection { get; private set; } = ServiceSection.Fitting;
 
         /// <summary>Raised whenever the visible app changes, so the view can rebuild.</summary>
         public event Action Changed;
@@ -114,6 +136,41 @@ namespace DripKings.MVP
                 ? DayWork.BoardNotice
                 : "Standing positions and businesses for sale. These do not pay today.";
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Turns DEP BOYS to one of its pages. Refuses a section that is not one and changes
+        /// nothing, exactly as the other two do.
+        ///
+        /// The bodywork notice is read off <see cref="CarRepair"/> rather than written here,
+        /// so what the counter says about this car - a quote, or that there is nothing to put
+        /// right - cannot disagree with what the page below it draws.
+        /// </summary>
+        public void OpenServiceSection(ServiceSection section)
+        {
+            if (!Enum.IsDefined(typeof(ServiceSection), section)) return;
+            CurrentServiceSection = section;
+            notice = section == ServiceSection.Bodywork
+                ? BodyworkNotice
+                : "Paint and part fitting. Labour is free once you own the shop.";
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// What the bodywork counter says about the car the player is in: the quote, or the
+        /// reason there is no quote to give. One sentence, built from the repair model so the
+        /// notice and the page agree.
+        /// </summary>
+        public static string BodyworkNotice
+        {
+            get
+            {
+                string id = CarOwnership.ActiveCarId;
+                if (!CarRepair.NeedsRepair(id))
+                    return "Bodywork and panel work. Nothing to put right on this car.";
+                return "Bodywork on " + CarOwnership.NameOf(id) + ": " +
+                       CarRepair.BillLine(id) + ".";
+            }
         }
 
         /// <summary>
