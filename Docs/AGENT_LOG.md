@@ -3,6 +3,124 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-17 12:36 — risk 2: value loss on repair, with a floor
+
+Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS, 27 suites, return code 0, 9918 assertions. Nothing
+  pre-existing to reveal.
+- A repair now puts a **rebuild on the car's record**, and the record is the half no repair
+  takes off. Three pieces, each where the project already keeps that kind of thing: the count
+  is per car and keyed by id in `CarOwnership`, beside the body value and the body class; what
+  it costs the car is `CarValuation.HistoryPermille`, pure, so a page can show the next
+  rebuild's cost before it is paid for; and the floor is `CarValuation.HistoryFloor`, in the
+  valuation beside the condition floor, for the argument that one makes — a floor applied by
+  whatever writes the damage is a floor the next writer forgets, and a floor applied by the one
+  number nobody can price a car without is a floor nobody can get around.
+- **The loss compounds and the floor is what makes that safe.** Each rebuild takes its share of
+  what is left rather than of the original, which puts the weight on a car's first rebuilds —
+  the shape a history actually has — and means the fall never quite reaches nought on its own.
+  "Never quite" is not a guarantee to hand a player who has raced the same car all month, which
+  is the item's own point, so the floor is stated: ten rebuilds bottom a car out and nothing
+  past that moves it again. `RepairsToFloor` is worked out from the two constants rather than
+  written beside them, so it cannot disagree with them.
+- **The two floors multiply rather than replacing each other**, and that is deliberate: they
+  answer different questions. Condition is what is wrong with a car today and a repair gives it
+  back; the history is what has been done about it and nothing gives that back. So the worst a
+  body can ever book is a quarter of three-fifths of itself — and `Value` still refuses to
+  price a car with anything to it at nought, which is what lets both floors stack without
+  reopening the dead end either was written to prevent.
+- **The bill had to be re-priced in the same breath or the repair item would have started
+  lying.** A repair raises what a car is worth and lowers it in one movement, so
+  `ValueRestoredBy` now prices the car as it will stand afterwards against the car as it stands
+  now — `HistoryAfterRepair` is that one line. Quote the gain against a history the car will
+  not have and last run's no-profit proof reads backwards: a bill charged for value the player
+  never receives. The gate re-runs that proof at every history a car can carry rather than at a
+  fresh one.
+- **A scratch is now refused rather than sold, and that is the one new refusal this needed.** A
+  rebuild costs standing value whatever it mends, so mending a near-mint car would have taken
+  5% off the car to put a credit or two back — a button that destroys value and charges for the
+  privilege, with nothing on screen to say so, because the bill is floored at a credit
+  precisely so that no repair is free. **The band where the shop says no is not a second rule
+  written beside the first**: mending pays for itself exactly while condition sits below
+  `Permille - RepairLossPermille`, and the loss rate is set to the showroom grade's own
+  complement, so that band *is* `CarCatalog.ShowroomCondition` to the credit. A panel beater
+  waving off a car that still looks showroom-fresh is also the answer a player would expect.
+  The gate pins the identity rather than the 50. And the refusal lifts by itself at the floor,
+  where a rebuild costs nothing, so a bottomed-out car can be straightened however light the
+  damage — nothing had to be written for that either.
+- **A real exposure was closed on the way, and it is the one this item would have detonated.**
+  A history is cleared when a car is sold *and* again when one is bought. **A car id is not
+  unique over time** — the pink slip run found that from the other end — because a listing sells
+  once while it is owned, so selling a car puts it back in the paper and buying it again mints
+  a second car wearing the first one's id. Left alone, that car would have arrived carrying
+  somebody else's rebuilds and been charged an asking price the paper no longer justifies.
+  Clearing it at both ends is not belt and braces: a save interrupted between the two, or
+  hand-edited, is covered only by the buy. The gate reads the key straight out of the store
+  after a sale, because `RepairsOf` answers nought for any car the player does not own and would
+  have passed whether or not anything was torn up.
+- Washing a history is held to be a bad deal rather than merely possible: the round trip costs
+  the dealer's 30% and then the asking price again, which the suite proves is more than the
+  history was costing the car. Otherwise the escape hatch would have become a laundry.
+- The bodywork page carries the record beside the condition, and the notice after a repair says
+  what the rebuild cost in book value. A permanent charge a player can only infer from a sale
+  price is exactly the hidden cost this project has spent the queue removing from its own
+  screens. `BodyworkNotice` gives the refusal rather than a quote where the shop will not take
+  the job, so the counter cannot word something the model would refuse.
+- 1597 assertions in a new `HISTORY` suite, which runs after `REPAIR` (every rebuild in it is
+  bought through the repair verb) and after `SELLING` (a sale is what tears the record up). One
+  line was added to the repair suite's own `ResetWorld`: the loaner's count outlives
+  `CarOwnership.Forget`, which only knows about owned cars, so a section would otherwise have
+  opened on prices a section above it had moved.
+
+Gate after the change: FAIL on the first run, PASS on the second. The failure was the new
+suite's own wording assertion, not the model: `HistoryLine` reads "ORIGINAL, NEVER REBUILT" for
+a car nobody has mended, and the assertion that an original does not read as rebuilt was
+checking for the word "REBUILT", which that line contains. The assertion now checks that no
+count is printed. One fix, inside this run's own files.
+
+PASS: 28 suites, return code 0, no `error CS`, no `_FAIL`. `DRIP_KINGS_HISTORY_PASS` 1597
+assertions (new). Every other suite unchanged: STORE 54, CLOCK 13, CYCLE 569, CUSTOMERS 61,
+DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 54, VALUATION 78, CARS 115, OWNERSHIP 99,
+SELLING 116, ALLOWANCE 24, CUES 105, FITMENT 193, DAYWORK 868, CIRCUIT 1326, HANGOUT 2766,
+WAGER 1118, SLIPS 286, REPAIR 1459, TESTER 51, FEEDBACK 85, MVP_SMOKE 26, TRACK 45,
+BUILD_FLAVOUR 127 — including TUNING at 139, which is what says the 180-day demand sweep still
+reads the same table, and REPAIR at 1459, which says the bill's own proofs survived being
+re-priced. 9918 assertions to 11515.
+
+A note for whoever edits these docs from a script next: this run corrupted both of them on the
+first attempt and had to put them back. Windows PowerShell's `Get-Content -Raw` decodes a UTF-8
+file with no BOM as ANSI, so every em dash in eighteen months of log entries came back as
+mojibake and was written out that way — a 386-line diff for a 111-line entry, which is how it
+was caught. The splice was redone with `[System.IO.File]::ReadAllText` and an explicit no-BOM
+UTF-8 encoding. Only this run's own two files were discarded, by name.
+
+In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `1b435b0`.
+
+**Three judgement calls for the owner.** 50 per mille a rebuild and a floor at the paper's Used
+grade are figures neither doc names — both are written as references to grades that already
+exist rather than as bare numbers, so turning either moves the grade it is tied to and the gate
+says so, but the choice of *which* grade is mine. The floor is the one worth an eye: it means a
+much-mended car still books at three-fifths of list before condition, which is generous if the
+intent was that a wreck-and-mend habit should hurt.
+
+**And two things worth an owner's eye.** The loaner carries a record like anything else, which
+follows last run's decision that it takes damage like anything else — but a beginner who crashes
+and mends repeatedly in their first hour is grinding down the one car they cannot sell, and the
+only place that currently shows up is a pink slip, where the loaner is refused as a stake
+anyway. So the loss is nearly invisible on the car it will happen to most. Say if the loaner
+should be exempt from the history as well.
+
+The second is what this item cannot fix on its own. A repair is now strictly value-negative, so
+with nothing in the build making a damaged car drive differently, straightening a car buys a
+number on a screen and costs a number on a screen. **The history makes the cost real before the
+reason to pay it exists.** Last run said the honest answer there is performance, which is still
+nobody's queue item; until it is, the bodywork page's own line — that mending is never a way to
+make money — is doing the work of explaining why a player would ever press the button.
+
 ## 2026-12-17 06:36 — risk 1: damage and repair cost
 
 Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The

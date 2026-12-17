@@ -545,6 +545,31 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       the very next item. See the log entry.
 - [ ] **Value loss on repair, with a floor.** A repaired car is worth less, but
       depreciation must bottom out or a well-driven car becomes worthless.
+      Done on 2026-12-17. A repair now puts a rebuild on the car's record, and the record is the
+      half no repair takes off: the count is per car in `CarOwnership`, what it costs the car is
+      `CarValuation.HistoryPermille`, compounding so the first rebuilds cost most, and where it
+      stops is `CarValuation.HistoryFloor` — in the valuation beside the condition floor, for the
+      reason that one gives. **The two floors multiply rather than replacing each other**, which
+      is deliberate: condition is what is wrong with a car today and history is what has been
+      done about it, so the worst a body can ever book is a quarter of three-fifths of itself,
+      and still never nothing.
+      **The bill had to be re-priced or the repair item would have started lying.** A repair
+      raises what a car is worth and lowers it in the same movement, so the materials are quoted
+      against what the work actually leaves behind. Priced against a history the car will not
+      have, the no-profit guard reads backwards as a charge for value the player never receives.
+      **A scratch is now refused rather than sold**, which is the one new refusal this needed: a
+      rebuild costs standing value whatever it mends, so mending a showroom-fresh car would
+      destroy more than it restores. The band where the shop says no is not typed beside the
+      rule — it falls out of the loss rate, which is the showroom grade's own complement — and it
+      lifts by itself once a car reaches the floor, because a rebuild then costs nothing.
+      **A real exposure was closed on the way**: a history is cleared when a car is sold and
+      again when one is bought. A car id is not unique over time, so without that a brand-new car
+      inherits an earlier car's rebuilds and is charged a price the paper no longer justifies;
+      the gate holds that washing a history is never cheaper than keeping the car. 1597
+      assertions in a new `HISTORY` suite.
+      **Three judgement calls.** 50 per mille a rebuild and a floor at the paper's Used grade are
+      figures neither doc names, though both are written as references rather than as numbers.
+      And the loaner carries a record like anything else. See the log entry.
 - [ ] **Police in street races.** Not every race. Pull over or run.
 - [ ] **Fines and licence suspension.** Running and getting caught costs more than
       pulling over: heavier fines, suspension, worse wreck. Decide what suspension
