@@ -3,6 +3,115 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-17 00:36 — cars as property 6: pink slips
+
+Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS, 25 suites, return code 0, 8159 assertions. Nothing
+  pre-existing to reveal.
+- **The rule the item asks for was already settled, and not by this item.** The queue's own words
+  are "a rule for what happens when a player stakes their only car and loses", and the beta one
+  doc gives two ways to settle it: "either refuse the stake when it's the player's last car, or
+  guarantee a way back in." This build has had the second since the selling item three runs ago
+  and nobody called it that. The starter car sits outside `CarOwnership`, is not property, cannot
+  be sold and is what a player lands in when their fleet empties; `DayWork` is relief work that
+  opens below the price of the cheapest car in the paper and pays in the morning whatever the
+  balance is. So a player who stakes their last car and loses owns nothing and is **not
+  stranded** — they have a car to drive and a board that pays.
+- **So the last car may be staked, which is this run's main design decision.** Refusing it was
+  the other option and it buys nothing: a beta player owns exactly one car for a long stretch, so
+  refusing would have made the whole item unreachable for most of them, and the hatch it was
+  protecting is already open. What the page does instead is say what losing it costs, in the slot
+  above the control rather than in a notice read afterwards. `WarningLine` is the only wording in
+  the build that names the loaner as what catches you.
+- **The guarantee is checked as a property rather than trusted.** `TheWayBackIn` puts a save in
+  the state a player is in the morning after losing everything — no cars, no credits — and
+  asserts there is still a car to drive, that it is worth something, that nobody can buy or win
+  it off them, that the day-work board opens, and that a round of it pays somebody holding
+  nothing. If either half of the way back in ever stops being true, this suite fails rather than
+  a tester discovering it.
+- **The starter car's refusal is load-bearing, and the gate proves it rather than stating it.**
+  The loaner is worth 150 and the lowest bar in the yard is RAE's at 136, so a player with no
+  property could otherwise stake the one car that catches them. The assertion checks both at
+  once: that its valuation would clear somebody, and that the offer is refused anyway. A player
+  who owns nothing gets a different refusal again — you own no car to put up — so the two cases
+  are separable in the save rather than both landing as a blank no.
+- **A slip is one-ended where a cash wager is closed at both ends.** The wager item closed the
+  top because he would have to cover a number; what is on his side of a slip is the one car he
+  turned up in and he cannot be asked for more than he has. So too little car is refused and too
+  much car is a gift, and the player closes the other end themselves. Every racer is offered a
+  car worth far more than his bar and takes it, and somebody out there takes one worth twice what
+  he asked for; the contrast is asserted in the same section, where a number a credit over a cash
+  ceiling is still refused flat.
+- **Which is why this page prints both valuations and the haggle's tells still carry none.** That
+  asymmetry is the whole difference between weighing a trade and reading an opponent: a figure on
+  a wager screen would be the answer to that item, and a slip whose two sides are not priced is a
+  coin flip played with the player's property. Both halves are checked in one place, so they
+  cannot drift apart — every slip line carries the figure it claims to carry, and every wager tell
+  still carries no digit.
+- **The bar is not decoration.** Every car in the paper is offered to every racer: the cheapest
+  car clears one bar of five and the dearest clears all five, and the sweep fails if every car
+  clears every bar. The spread falls out of the cast rather than being tuned — 136, 281, 287, 482
+  and 828 against cars worth 150, 344 and 855 — so the middle car opens three of the yard and the
+  top car is the only way to race ORTIZ.
+- **One stake a night, across both kinds.** A cash handshake and a slip with the same man on the
+  same night would be two stakes on one race, so each refuses while the other stands; the guard
+  is a line in `StreetWager.WhyNoHaggle` and a line in `PinkSlip.WhyNoSlip`, and the gate checks
+  it from both sides over a whole yard.
+- **No offer budget, deliberately, unlike the haggle.** Three offers a night exists to stop a
+  hidden band being binary-searched. Nothing is hidden here — what he wants is on the screen and
+  the player's side is a car from a fleet they can count — so a budget would be a rule with
+  nothing to protect.
+- **No car changes hands, and that matters more here than it did for cash.** A slip is settled by
+  racing and no course in this build carries an opponent who can beat you. Paying a purse for
+  merely finishing was the money printer the circuit item closed; handing over *property* on a
+  handshake would be worse. A season of 120 nights of staking is asserted to move no credit, no
+  car, no fleet value and nothing off the shop's shelf. There is still no queue item for the
+  street race itself — this queue runs wager, pink slips, damage, police — so all three stake
+  items now have nothing to settle them. That is the same owner decision the wager run raised and
+  it has now cost a second item its payoff.
+
+Gate after the change: FAIL, then PASS. One failure, and it was a real defect rather than a test
+bug, which is the reason the run spent a fix on it rather than on the assertion. A stake naming a
+car the player no longer owns already **read** as void, which recovers forward — but a void stake
+is not a cleared one. A listing sells once *while it is owned*, so selling a car puts it back in
+the paper, and buying it again the same night produces a second car wearing the first one's id:
+the stake came back to life against a car the man never looked at. **A car id is not unique over
+time**, which is worth knowing for anything that remembers a car across a sale, and three things
+in this build now do. `CarOwnership.TrySell` clears the stake, next to the line where it already
+releases the fitted parts — a sale tidying up after itself rather than leaving the next reader to
+work out what is still true — and the suite now asserts the keys are gone rather than merely
+unreadable, then buys the same car back and takes a fresh slip on it.
+
+Gate after the fix: PASS. 26 suites, return code 0, no `error CS`, no `_FAIL`.
+`DRIP_KINGS_SLIPS_PASS` 286 assertions (new). STORE 54, CLOCK 13, CYCLE 569, CUSTOMERS 61,
+DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 54, VALUATION 78, CARS 115, OWNERSHIP 99,
+SELLING 116, ALLOWANCE 24, CUES 91, FITMENT 193, DAYWORK 868, CIRCUIT 1326, HANGOUT 2766,
+WAGER 1118, TESTER 51, FEEDBACK 85, MVP_SMOKE 26, TRACK 45, BUILD_FLAVOUR 127 all unchanged —
+including TUNING at 139 and the demand sweep's table, which this item does not touch. 8159
+assertions to 8445.
+
+In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `dabc2fa`.
+
+**Three judgement calls for the owner.** 700 to 1100 per mille — what the most timid man in the
+yard will race a car worth less than his own for, and what the brashest demands over his own — is
+a figure neither doc names; it is pinned only by properties, that somebody takes less than his
+car is worth and somebody will not take an even trade. A slip is priced at full value rather than
+at the dealer's 70%, because there is no dealer in a dark yard and the spread exists to stop the
+escape hatch being an income. And `CarOwnership.TrySell` now names `PinkSlip`, which points a
+low-level record at a high-level feature; `CarValuation` and `CarOwnership` already refer to each
+other that way, and the alternative was leaving the resurrection above in and writing it up as a
+known exposure. Say if you would rather the dependency ran the other way.
+
+**And one thing to decide, which is now overdue.** Three items in a row — the hangout, the wager
+and this one — have built the parts of a street race and none of them can settle it, because
+there is no opponent who drives and no queue item that would add one. The next two items on the
+queue are damage and police, which both assume a race that happens. A street race is the item
+this queue is missing.
+
 ## 2026-12-16 18:36 — the clock and earning 5: wager negotiation
 
 Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.

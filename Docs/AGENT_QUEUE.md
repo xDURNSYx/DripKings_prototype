@@ -473,8 +473,42 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       and a ten-credit step are figures neither doc names; the cast's five ride values and
       nerves are mine; and walking away from a handshake costs nothing, because nothing was
       staked.
-- [ ] **Pink slips.** Car against car. Needs valuation, and a rule for what happens
+- [x] **Pink slips.** Car against car. Needs valuation, and a rule for what happens
       when a player stakes their only car and loses.
+      Done on 2026-12-17. **The dead-end rule was already answered, by something built three runs
+      ago.** The scope doc offers two ways out — refuse the stake when it is the player's last
+      car, or guarantee a way back in — and the starter car plus the day-work board is the second:
+      a fleet down to nothing lands the player in a loaner nobody can take off them, and relief
+      work pays in the morning whatever the balance. So the last car **may** be staked, and the
+      page says what losing it costs before they do it. Refusing would have made the item
+      unreachable for most of the beta, since a player owns exactly one car for a long time, and
+      would have protected a hatch that is already open. The gate checks the guarantee as a
+      property — no cars, no credits, still a car to drive and a round that pays — rather than
+      trusting the comment.
+      **What is refused is the starter car itself**, and that refusal is load-bearing rather than
+      tidy: the loaner is worth more than the lowest bar in the yard, so without it a player with
+      no property could stake the one thing that catches them.
+      **A slip is one-ended where a cash wager is closed at both ends.** He cannot be asked for
+      more than the one car he turned up in, so too little car is a refusal and too much is a
+      gift; the other end is closed by the player, with arithmetic they can see. **Which is why
+      this page prints both valuations while the haggle's tells still carry no digit** — that
+      asymmetry is the difference between weighing a trade and reading an opponent, and the gate
+      asserts it from both directions in one place. How much car he wants comes off the same nerve
+      the cash band uses, so one tell stays true of both stakes.
+      **No car changes hands, and that matters more here than it did for cash**: nothing settles a
+      street race in this build, and handing over property on a handshake would be worse than
+      paying a purse for merely finishing. 286 assertions in a new `SLIPS` suite.
+      **A real defect was found on the way and fixed at the cause.** A stake on a car that was
+      sold read as void but was never cleared, and a listing goes back in the paper when its car
+      is sold — so buying the same car back the same night brought the stake back to life against
+      a car the man never looked at. **A car id is not unique over time**, which anything
+      remembering a car across a sale now has to know; `TrySell` clears the stake the way it
+      already releases the parts.
+      **Three judgement calls.** 700 to 1100 per mille is a figure neither doc names. A slip is
+      priced at full value rather than at the dealer's 70%, because there is no dealer in a dark
+      yard. And `CarOwnership.TrySell` now names `PinkSlip`, pointing a low-level record at a
+      high-level feature — the same mutual reference `CarValuation` and `CarOwnership` already
+      have, and the alternative was leaving the resurrection in. See the log entry.
 
 ## Risk
 
