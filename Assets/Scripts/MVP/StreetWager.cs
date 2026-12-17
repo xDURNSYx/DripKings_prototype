@@ -359,6 +359,12 @@ namespace DripKings.MVP
                 return "You are already racing " + StreetHangout.At(standing).Name +
                        " tonight for " + AgreedStake + " CR.";
 
+            // One stake a night, across both kinds. A cash handshake and a pink slip on the
+            // same night would be two stakes on one race, and the race is the thing neither of
+            // them has yet; see PinkSlip.WhyNoSlip for the other half of this guard.
+            if (PinkSlip.HasStake)
+                return "Your car is already on the line tonight. One stake a night.";
+
             if (OffersLeftTonight(index) <= 0)
                 return racer.Name + " is done talking to you tonight.";
 

@@ -9,7 +9,10 @@ namespace DripKings.MVP
     {
         public const string StartupScene = "DripKings_StartMenu";
 
-        private enum Page { Title, Hub, Race, Garage, Newspaper, Circuit, Hangout, Wager }
+        private enum Page
+        {
+            Title, Hub, Race, Garage, Newspaper, Circuit, Hangout, Wager, PinkSlip
+        }
 
         private static DripKingsMenuController instance;
         private Page page = Page.Title;
@@ -39,6 +42,13 @@ namespace DripKings.MVP
         // What the racer last said back. Its own field rather than the yard's, so a refusal
         // from a haggle does not surface on the yard's page after a back press.
         private string wagerNotice = "";
+
+        // Which of the player's cars the slip page is currently offering, as a place in the
+        // roster, and what he last said about it. Screen state for the same reason the haggle's
+        // number is: a car a player is looking at is not a car they have put up, and a save
+        // recording a stake nobody made would be a save recording a sentence never said.
+        private int slipCarIndex = -1;
+        private string slipNotice = "";
 
         // Other MVP components can keep their existing HUD and controls while a race is running.
         public static bool IsGameplayActive => instance == null || instance.page == Page.Race;
@@ -399,6 +409,88 @@ namespace DripKings.MVP
             wagerNotice = "You walk away from it. Nothing was staked.";
             if (wagerRacer >= 0) wagerOffer = StreetWager.SuggestedOpening(wagerRacer);
             MarkUiDirty();
+        }
+
+        /// <summary>
+        /// Opens the slip card: his car, what he wants to see against it, and the player's own
+        /// fleet priced beside both. Reached from the haggle page rather than from the yard row,
+        /// because cash and slips are two things to talk about with the same man standing in the
+        /// same place, and a second button on a row already carrying one would be the yard
+        /// telling a player there are two men there.
+        ///
+        /// <para>The page opens on <see cref="PinkSlip.SuggestedCarIndex"/>: the cheapest car
+        /// they own that he will race, or the dearest one they own when none of them clears his
+        /// bar. Unlike the haggle's stepper, which deliberately opens outside the band, there is
+        /// nothing to give away here - both cars are priced on the page, which is the whole
+        /// difference between weighing a trade and reading an opponent.</para>
+        /// </summary>
+        private void OpenPinkSlip(int index)
+        {
+            if (StreetHangout.At(index) == null) return;
+            if (raceLoaded) Time.timeScale = 0f;
+            wagerRacer = index;
+            slipCarIndex = PinkSlip.HasStake && PinkSlip.StakedRacerIndex == index
+                ? RosterIndexOf(PinkSlip.StakedCarId)
+                : PinkSlip.SuggestedCarIndex(index);
+            slipNotice = "";
+            page = Page.PinkSlip;
+        }
+
+        /// <summary>
+        /// Moves the selection through the fleet, wrapping, so a player with four cars does not
+        /// reach the end of a list and stop. Nothing happens on an empty fleet, which is a save
+        /// that cannot reach this page's one control in the first place.
+        /// </summary>
+        private void StepSlipCar(int steps)
+        {
+            int owned = CarOwnership.Count;
+            if (owned <= 0)
+            {
+                slipCarIndex = -1;
+                MarkUiDirty();
+                return;
+            }
+
+            int moved = (slipCarIndex < 0 ? 0 : slipCarIndex) + steps;
+            slipCarIndex = ((moved % owned) + owned) % owned;
+            MarkUiDirty();
+        }
+
+        /// <summary>
+        /// Puts the selected car up. What comes back is his answer, in his own words, in the one
+        /// slot the player is already looking at - the shape every card in this build uses.
+        /// </summary>
+        private void OfferPinkSlip()
+        {
+            string carId = CarOwnership.IdAt(slipCarIndex);
+            PinkSlip.Reply reply = PinkSlip.Offer(wagerRacer, carId);
+            slipNotice = PinkSlip.ReplyLine(wagerRacer, reply, carId);
+            MarkUiDirty();
+        }
+
+        /// <summary>
+        /// Takes the car back off the line. Costs nothing: nothing is settled by a slip in this
+        /// build yet, so there is no race to be a no-show for.
+        /// </summary>
+        private void WalkAwayFromPinkSlip()
+        {
+            PinkSlip.WalkAway();
+            slipNotice = "You take the keys back off the bonnet. Nothing was staked.";
+            if (wagerRacer >= 0) slipCarIndex = PinkSlip.SuggestedCarIndex(wagerRacer);
+            MarkUiDirty();
+        }
+
+        /// <summary>
+        /// Where a car sits in the roster, or -1. Position is a thing to draw a row at and never
+        /// a thing to write down, which is why this is worked out from the id each time rather
+        /// than remembered.
+        /// </summary>
+        private static int RosterIndexOf(string carId)
+        {
+            if (string.IsNullOrEmpty(carId)) return -1;
+            for (int i = 0; i < CarOwnership.Count; i++)
+                if (CarOwnership.IdAt(i) == carId) return i;
+            return -1;
         }
 
         private void OpenNewspaper()

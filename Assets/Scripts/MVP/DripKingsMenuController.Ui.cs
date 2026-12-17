@@ -138,6 +138,7 @@ namespace DripKings.MVP
                 case Page.Circuit: BuildCircuitPage(); break;
                 case Page.Hangout: BuildHangoutPage(); break;
                 case Page.Wager: BuildWagerPage(); break;
+                case Page.PinkSlip: BuildPinkSlipPage(); break;
                 case Page.Newspaper: BuildTabletPage(); break;
                 case Page.Race: BuildRaceOverlay(); break;
             }
@@ -659,6 +660,21 @@ namespace DripKings.MVP
                     "WALK AWAY", false, 17, WalkAwayFromWager);
             }
 
+            // The other thing that can be on the line with the same man. Drawn only when he
+            // will talk slips or already has one of the player's cars up, so the eighth dead
+            // control in this project's history was not built here either: a player who owns
+            // no car, or who has already shaken on money tonight, gets no button and reads the
+            // reason in the notice slot instead.
+            bool slipOpen = PinkSlip.CanOffer(wagerRacer) ||
+                            PinkSlip.StakedRacerIndex == wagerRacer;
+            if (slipOpen)
+            {
+                DripKingsUi.Label(pageRoot, "Slip Badge", 660f, 392f, 196f, 24f,
+                    PinkSlip.StatusLabel(wagerRacer), 13, DripKingsUi.Muted);
+                DripKingsUi.TextButton(pageRoot, "Pink Slip", 660f, 414f, 196f, 44f,
+                    "PINK SLIPS", false, 15, () => OpenPinkSlip(wagerRacer));
+            }
+
             // What he last said back, or what the haggle is and what the night's budget is.
             // One slot either way, so an answer cannot land somewhere the player is not looking.
             DripKingsUi.Label(pageRoot, "Notice", 190f, 470f, 890f, 76f,
@@ -667,6 +683,96 @@ namespace DripKings.MVP
 
             DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO THE LOT",
                 false, 20, OpenHangout);
+        }
+
+        /// <summary>
+        /// Car against car, with both cars priced on the page.
+        ///
+        /// <para><b>This page shows its numbers where the haggle hides its own, and that is the
+        /// point rather than an inconsistency.</b> A cash band has to be read, so a figure on
+        /// that screen would be the answer to the whole item; a slip is a trade, and a trade
+        /// whose two sides are not priced is a coin flip played with the player's property. So
+        /// his car's worth, what he demands against it and what each of the player's own cars is
+        /// worth are all printed to the credit.</para>
+        ///
+        /// <para><b>The last-car rule is stated here, before the stake.</b> A player is allowed
+        /// to put up the only car they own - the starter car catches them and the day-work board
+        /// still pays - and is told exactly that, in the slot above the control rather than in a
+        /// notice they would read afterwards.</para>
+        /// </summary>
+        private void BuildPinkSlipPage()
+        {
+            StreetHangout.Racer racer = StreetHangout.At(wagerRacer);
+            if (racer == null)
+            {
+                OpenHangout();
+                return;
+            }
+
+            bool staked = PinkSlip.StakedRacerIndex == wagerRacer;
+            string carId = CarOwnership.IdAt(slipCarIndex);
+            bool haveCar = PinkSlip.CanStakeCar(carId);
+
+            DripKingsUi.Panel(pageRoot, "Panel", 160f, 185f, 960f, 382f, DripKingsUi.PanelBack);
+            DripKingsUi.Panel(pageRoot, "Panel Rule", 160f, 185f, 960f, 4f, DripKingsUi.Gold);
+            DripKingsUi.Label(pageRoot, "Heading", 198f, 203f, 880f, 60f,
+                racer.Name + " - PINK SLIPS", 36, DripKingsUi.Cream,
+                TextAlignmentOptions.Center, FontStyles.Bold);
+            DripKingsUi.Label(pageRoot, "Subheading", 198f, 258f, 880f, 30f,
+                PinkSlip.StatusLabel(wagerRacer), 16, DripKingsUi.Gold,
+                TextAlignmentOptions.Center);
+            DripKingsUi.Panel(pageRoot, "Panel Hairline", 196f, 290f, 885f, 1f,
+                DripKingsUi.Hairline);
+
+            // His side of it, and his bar. Both to the credit: see the page note.
+            DripKingsUi.Label(pageRoot, "His Car", 190f, 300f, 890f, 26f,
+                PinkSlip.HisSideLine(wagerRacer), 15, DripKingsUi.Muted);
+            DripKingsUi.Label(pageRoot, "His Ask", 190f, 324f, 890f, 26f,
+                PinkSlip.AskLine(wagerRacer), 15, DripKingsUi.Cream);
+            DripKingsUi.Label(pageRoot, "Warning", 190f, 352f, 890f, 26f,
+                PinkSlip.WarningLine(carId), 14, DripKingsUi.Muted);
+
+            // The player's side: one car out of the fleet, with what it is worth on the line.
+            DripKingsUi.Label(pageRoot, "Stake Caption", 190f, 392f, 440f, 26f,
+                staked ? "ON THE LINE" : "YOUR SIDE  (" + (slipCarIndex + 1) + " of " +
+                CarOwnership.Count + ")", 14, DripKingsUi.Muted);
+            DripKingsUi.Label(pageRoot, "Stake", 190f, 414f, 440f, 44f,
+                haveCar
+                    ? CarOwnership.NameOf(carId) + "  ·  " + PinkSlip.StakeValueOf(carId) + " CR"
+                    : "NOTHING OF YOUR OWN",
+                26, DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+
+            if (!staked)
+            {
+                // Only when there is a choice to make. One car is not a list to walk.
+                if (CarOwnership.Count > 1)
+                {
+                    DripKingsUi.TextButton(pageRoot, "Car Back", 640f, 414f, 62f, 44f, "‹",
+                        false, 24, () => StepSlipCar(-1));
+                    DripKingsUi.TextButton(pageRoot, "Car Next", 708f, 414f, 62f, 44f, "›",
+                        false, 24, () => StepSlipCar(1));
+                }
+
+                if (haveCar)
+                    DripKingsUi.TextButton(pageRoot, "Put It Up", 886f, 414f, 196f, 44f,
+                        "PUT IT UP", true, 17, OfferPinkSlip);
+            }
+            else
+            {
+                DripKingsUi.TextButton(pageRoot, "Take It Back", 886f, 414f, 196f, 44f,
+                    "TAKE IT BACK", false, 17, WalkAwayFromPinkSlip);
+            }
+
+            // The trade in one line, then what he last said or what the card is.
+            DripKingsUi.Label(pageRoot, "Trade", 190f, 462f, 890f, 26f,
+                PinkSlip.TradeLine(wagerRacer, carId), 15,
+                PinkSlip.ClearsBar(wagerRacer, carId) ? DripKingsUi.Gold : DripKingsUi.Muted);
+            DripKingsUi.Label(pageRoot, "Notice", 190f, 488f, 890f, 60f,
+                slipNotice.Length > 0 ? slipNotice : PinkSlip.Notice(wagerRacer), 14,
+                slipNotice.Length > 0 ? DripKingsUi.Gold : DripKingsUi.Muted);
+
+            DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO HIM",
+                false, 20, () => OpenWager(wagerRacer));
         }
 
         private void BuildTabletPage()

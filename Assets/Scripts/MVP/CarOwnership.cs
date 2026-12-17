@@ -388,6 +388,11 @@ namespace DripKings.MVP
             int offer = SellBackPriceOf(id);
             bool drivingIt = id == ActiveCarId;
 
+            // And before the record goes: whether this car was on the line tonight. Asked here
+            // rather than after, because a stake naming a car the player no longer owns already
+            // reads as void and so would answer no.
+            bool stakedTonight = PinkSlip.StakedCarId == id;
+
             if (!ClassifiedsMarket.Receive(offer)) return false;
             if (drivingIt) ClassifiedsMarket.ReleaseFittedParts();
 
@@ -400,6 +405,15 @@ namespace DripKings.MVP
             // Written rather than left to ActiveCarId's read-time fallback: the save should
             // say which car the player is in, not merely fail to name one that is gone.
             if (drivingIt) Store.SetString(ActiveKey, NewestOwnedCar());
+
+            // A pink slip on this car goes with it, and is cleared rather than left to read as
+            // void. <b>A car id is not unique over time</b>: a listing sells once while it is
+            // owned, so selling a car puts it back in the paper, and buying it again the same
+            // night produces a second car wearing the first one's name. A stake that was merely
+            // unreadable would come back to life against a car the man never looked at. Same
+            // call the fitted parts make one line up: a sale tidies up after itself rather than
+            // leaving the next reader to work out what is still true.
+            if (stakedTonight) PinkSlip.WalkAway();
             Store.Save();
             return true;
         }

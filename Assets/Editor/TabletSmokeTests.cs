@@ -87,6 +87,15 @@ namespace DripKings.EditorTools
             // a racer who will not talk. It is also priced off the paper's cars, so CARS
             // sits above it for the same reason the day-work board does.
             ("WAGER",       StreetWagerSmokeTests.Run),
+            // Then slips, which are the same yard and the same cast read a third way: cash is
+            // the suite above, cars are this one. It runs after WAGER because the two refuse
+            // while the other stands - one stake a night across both kinds - so a handshake
+            // that broke should name itself there rather than surface here as a man who will
+            // not look at a car. It runs after SELLING and OWNERSHIP for the stronger reason:
+            // a slip is priced by the one valuation and a last-car stake is only safe because
+            // the starter car catches a player whose fleet empties, which is a fact those two
+            // suites own.
+            ("SLIPS",       PinkSlipSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),
