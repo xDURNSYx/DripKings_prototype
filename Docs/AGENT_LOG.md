@@ -77,7 +77,7 @@ unchanged at 2766 is the one worth reading twice, since the cast rows and the ya
 both moved in this run and the yard's own suite says they still mean what they meant. 7041
 assertions to 8159, none lost.
 
-Verdict: PASS. Commit `4073ab3`.
+Verdict: PASS. Commit `6f2c786`.
 
 For the owner, four things, and the first is the one that needs you.
 
