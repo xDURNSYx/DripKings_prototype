@@ -87,7 +87,7 @@ assertions to 9918.
 
 In-game credits only. No token, no convertibility, no real-world value.
 
-Verdict: PASS. Commit `PENDING`.
+Verdict: PASS. Commit `682eeda`.
 
 **Three judgement calls for the owner.** 300 per mille of labour is a figure neither doc names;
 it is shaped by the parts catalogue, whose own labour runs 227 to 353 per mille of a part's
