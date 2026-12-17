@@ -105,6 +105,16 @@ namespace DripKings.EditorTools
             // the circuit card and the loaner that SELLING and SLIPS own, so all five run
             // ahead of it rather than being asserted here from scratch.
             ("REPAIR",      CarRepairSmokeTests.Run),
+            // Then what the repair leaves behind, which is the same bill read one step on: the
+            // rebuild on the car's record, what it costs the car for good, and the floor it
+            // stops at. It runs after REPAIR because every rebuild in it is bought through the
+            // repair verb, so a bill or an impact rule that moved should name itself there
+            // rather than surface here as a history that will not accumulate. It runs after
+            // SELLING for the sharper reason: a history is cleared when a car is sold and again
+            // when one is bought, because a car id is not unique over time, and a sale that
+            // stopped tearing its keys up should fail as a sale before it surfaces here as a
+            // brand-new car wearing somebody else's rebuilds.
+            ("HISTORY",     CarHistorySmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),

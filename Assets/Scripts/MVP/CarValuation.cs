@@ -35,6 +35,15 @@ namespace DripKings.MVP
         /// </summary>
         public const string ConditionKey = Prefix + "ConditionV1";
 
+        /// <summary>
+        /// Where the starter car's repair count is written down. Under this class's own
+        /// singular prefix rather than <see cref="CarOwnership"/>'s plural one, exactly as
+        /// <see cref="ConditionKey"/> is, so no owned car's id can ever produce the same key:
+        /// <c>DripKings.Car.RepairsV1</c> and <c>DripKings.Cars.RepairsV1.&lt;id&gt;</c> cannot
+        /// collide whatever a listing calls itself. Public so a test can put a save back.
+        /// </summary>
+        public const string RepairsKey = Prefix + "RepairsV1";
+
         /// <summary>The denominator for every fraction here. Whole credits in, whole credits out.</summary>
         public const int Permille = 1000;
 
@@ -58,6 +67,57 @@ namespace DripKings.MVP
         /// price it below this. Damage stays honest; the price stops falling.
         /// </summary>
         public const int ConditionFloor = 250;
+
+        /// <summary>
+        /// What a car's repair history leaves of its body value when it has never been put
+        /// right. The whole of it: a car nobody has rebuilt books at what it is.
+        /// </summary>
+        public const int UntouchedHistory = Permille;
+
+        /// <summary>
+        /// What one repair takes off a car's standing value, for good, against whatever its
+        /// history had left. A rebuilt car is a rebuilt car however straight the panels are,
+        /// which is what this queue item asks for and what condition alone cannot say: mending
+        /// restores condition completely, so without a history a car could be wrecked and
+        /// straightened without limit and still book as new.
+        ///
+        /// <para><b>The figure is chosen so the break-even lands on a grade the paper already
+        /// has.</b> Mending pays for itself in value exactly while condition sits below
+        /// <c>Permille - RepairLossPermille</c>, and at this figure that is
+        /// <see cref="CarCatalog.ShowroomCondition"/> to the credit — so a shop will not touch
+        /// a car the paper still calls showroom-fresh, and will touch anything below it. That
+        /// band is not a second rule written next to this one; it falls out of this number,
+        /// and the gate pins the identity rather than the 50, so turning one turns both. The
+        /// ratio is the same at every repair, because each one takes its share of what is left,
+        /// so the band does not drift as a car's history grows.</para>
+        /// </summary>
+        public const int RepairLossPermille = Permille - CarCatalog.ShowroomCondition;
+
+        /// <summary>
+        /// How far a repair history can take a car's body value down, and no further.
+        ///
+        /// <para><b>This is the floor the queue item names, and it is the half of the item
+        /// that is not arithmetic.</b> Value loss on repair compounds, so without a floor a
+        /// well-driven car - the one that has been raced, bent and mended most, which is to
+        /// say the one a player has used the game with - becomes worth nothing at all, and a
+        /// car worth nothing is the dead end this whole design keeps refusing to build,
+        /// reached slowly instead of suddenly. The floor is where depreciation bottoms out.</para>
+        ///
+        /// <para>It is set at the share the paper calls <see cref="CarCatalog.UsedCondition"/>,
+        /// and the argument is that a rebuilt car should never book below a car that is merely
+        /// well-used: a player who pays to put their car right must not end up behind one who
+        /// never bothered. Precisely: history alone takes a car to this share of its body value
+        /// and stops. Condition still scales what is left, and keeps its own floor in
+        /// <see cref="ConditionFloor"/>, so the two floors multiply rather than replacing each
+        /// other - which is deliberate, because they answer different questions. The lowest a
+        /// body can ever book is the two together, and <see cref="Value(Car)"/> keeps even that
+        /// above nought.</para>
+        ///
+        /// <para>Reaching it takes <see cref="RepairsToFloor"/> repairs, which is a number
+        /// rather than a limit: past it, repairs stop costing standing value altogether, and a
+        /// car that has bottomed out can be straightened as often as the player likes.</para>
+        /// </summary>
+        public const int HistoryFloor = CarCatalog.UsedCondition;
 
         /// <summary>
         /// What a dealer pays for a car, against what the car is worth. The spread is the
@@ -127,11 +187,30 @@ namespace DripKings.MVP
             /// <summary>What the parts fitted to it are worth second-hand.</summary>
             public readonly int FittedPartsValue;
 
+            /// <summary>
+            /// What its repair history has left of the body value: per mille, never below
+            /// <see cref="HistoryFloor"/> and never above <see cref="UntouchedHistory"/>.
+            ///
+            /// <para>In the description rather than read from the save inside
+            /// <see cref="Value(Car)"/>, for exactly the reason condition is: a pink slip
+            /// prices two cars and a rebuilt one has to be worth the same to both sides of
+            /// the handshake. A history the valuation looked up would be the player's
+            /// history, whichever car it was pricing.</para>
+            /// </summary>
+            public readonly int History;
+
+            /// <summary>A car nobody has had to put right.</summary>
             public Car(int bodyValue, int condition, int fittedPartsValue)
+                : this(bodyValue, condition, fittedPartsValue, UntouchedHistory)
+            {
+            }
+
+            public Car(int bodyValue, int condition, int fittedPartsValue, int history)
             {
                 BodyValue = Mathf.Max(0, bodyValue);
                 Condition = ClampCondition(condition);
                 FittedPartsValue = Mathf.Max(0, fittedPartsValue);
+                History = ClampHistory(history);
             }
         }
 
@@ -144,6 +223,64 @@ namespace DripKings.MVP
             Mathf.Clamp(permille, ConditionFloor, MintCondition);
 
         /// <summary>
+        /// A repair history as the valuation will use it: inside the legal range and never
+        /// below <see cref="HistoryFloor"/>. The counterpart of
+        /// <see cref="ClampCondition"/>, and the place the floor is actually enforced, so a
+        /// caller cannot price a car past it however the figure was arrived at.
+        /// </summary>
+        public static int ClampHistory(int permille) =>
+            Mathf.Clamp(permille, HistoryFloor, UntouchedHistory);
+
+        /// <summary>
+        /// What a car with this many repairs behind it books at, per mille of its body value.
+        /// Pure, so a screen can show what the next repair will cost before it is paid for.
+        ///
+        /// <para>Each repair takes <see cref="RepairLossPermille"/> of what is left rather than
+        /// of the original, which is what makes the loss heaviest on a car's first rebuild and
+        /// lighter on its tenth - the shape a history actually has - and what keeps the
+        /// break-even band from drifting as the history grows. It also means the fall never
+        /// quite reaches nought on its own, which is a reason to state the floor rather than a
+        /// substitute for one: integer arithmetic would get there eventually, and "eventually"
+        /// is not a guarantee to hand a player who has raced the same car all month.</para>
+        ///
+        /// <para>A count from a corrupt save cannot spin this: the loop returns the moment the
+        /// floor is met, which it is inside <see cref="RepairsToFloor"/> steps whatever the
+        /// count says.</para>
+        /// </summary>
+        public static int HistoryPermille(int repairs)
+        {
+            if (repairs <= 0) return UntouchedHistory;
+
+            int history = UntouchedHistory;
+            for (int i = 0; i < repairs; i++)
+            {
+                if (history <= HistoryFloor) return HistoryFloor;
+                history = (int)((long)history * (Permille - RepairLossPermille) / Permille);
+            }
+
+            return history < HistoryFloor ? HistoryFloor : history;
+        }
+
+        /// <summary>
+        /// How many repairs it takes to bottom a car's history out. Worked out from the two
+        /// constants rather than written down beside them, so it cannot disagree with them.
+        /// </summary>
+        public static int RepairsToFloor
+        {
+            get
+            {
+                int repairs = 0;
+                int history = UntouchedHistory;
+                while (history > HistoryFloor)
+                {
+                    history = (int)((long)history * (Permille - RepairLossPermille) / Permille);
+                    repairs++;
+                }
+                return repairs;
+            }
+        }
+
+        /// <summary>
         /// The one number. Body value scaled by condition, plus what the fitted parts are
         /// worth second-hand.
         ///
@@ -153,14 +290,23 @@ namespace DripKings.MVP
         /// selling it returns the same as leaving it on and selling the car, so there is no
         /// side of that choice that pays better and no reason to grind either one.
         ///
+        /// The body is scaled twice and the parts not at all: by how the car stands today, and
+        /// then by what its repair history has left of it. Two scalings rather than one because
+        /// they are undone differently - a repair puts condition back to mint and the history
+        /// never comes back - and they are applied to the body alone because a panel beater
+        /// does not touch a brake kit.
+        ///
         /// A car with anything to it at all is worth at least one credit. A value of nought
         /// would take the escape hatch away at exactly the moment a player needs it, which is
         /// the same dead end the condition floor is there to prevent, reached by arithmetic
-        /// instead of by damage.
+        /// instead of by damage. That guarantee is the reason both floors can multiply safely:
+        /// at the very worst a body books at a quarter of three-fifths of itself, and still
+        /// never at nothing.
         /// </summary>
         public static int Value(Car car)
         {
             long body = (long)car.BodyValue * car.Condition / Permille;
+            body = body * car.History / Permille;
             long total = body + car.FittedPartsValue;
             if (total <= 0)
                 return car.BodyValue > 0 || car.FittedPartsValue > 0 ? 1 : 0;
@@ -255,6 +401,24 @@ namespace DripKings.MVP
         /// <summary>Forgets the condition, so the car reads as mint again.</summary>
         public static void ResetCondition() =>
             CarOwnership.ResetConditionOf(CarOwnership.ActiveCarId);
+
+        /// <summary>
+        /// How many times the car being driven has been put right. The save's own count, which
+        /// only <see cref="CarRepair.TryRepair"/> adds to.
+        /// </summary>
+        public static int RecordedRepairs => CarOwnership.RepairsOf(CarOwnership.ActiveCarId);
+
+        /// <summary>What that history leaves of its body value, per mille.</summary>
+        public static int RecordedHistory => CarOwnership.HistoryOf(CarOwnership.ActiveCarId);
+
+        /// <summary>
+        /// Forgets the repair history, so the car books as one nobody has had to put right.
+        /// Nothing in the game calls it: a history that a player could clear is not a history.
+        /// It is here for a fresh run and for a test putting a save back, which is exactly what
+        /// <see cref="ResetCondition"/> is for.
+        /// </summary>
+        public static void ResetRepairHistory() =>
+            CarOwnership.ResetRepairsOf(CarOwnership.ActiveCarId);
 
         /// <summary>
         /// The car the player is driving, described for pricing. The one place in this class

@@ -43,6 +43,13 @@ namespace DripKings.MVP
     /// taking a part off a car the player is no longer in would be a silent charge; what
     /// changes is that the part reads as wrong until they swap back or sell it.</para>
     ///
+    /// <para><b>A car also carries what has been done to it.</b> Condition is what is wrong
+    /// with a car today and a repair puts it back to mint; the count of repairs is what no
+    /// repair can undo, and <see cref="HistoryOf"/> turns it into the share of its body value
+    /// the car still books at. Both are per car and keyed by id, which is also why both are
+    /// torn up when a car is sold and cleared again when one is bought: an id names a car, not
+    /// a car for all time, so the same id can arrive twice.</para>
+    ///
     /// In-game credits only. No token, no convertibility, no real-world value.
     /// </summary>
     public static class CarOwnership
@@ -65,6 +72,13 @@ namespace DripKings.MVP
         /// already own.
         /// </summary>
         public const string BodyClassKeyPrefix = Prefix + "BodyClassV1.";
+
+        /// <summary>
+        /// How many times an owned car has been put right, suffixed with the id. The one thing
+        /// about a car that a repair cannot undo, which is why it is written down rather than
+        /// worked out: condition goes back to mint and this does not.
+        /// </summary>
+        public const string RepairsKeyPrefix = Prefix + "RepairsV1.";
 
         /// <summary>The ids of every car owned, in the order they were bought.</summary>
         public const string RosterKey = Prefix + "RosterV1";
@@ -232,6 +246,57 @@ namespace DripKings.MVP
         }
 
         /// <summary>
+        /// How many times this car has been put right. Nought for a car the player does not
+        /// own, and for the starter car until somebody mends it - which they can, because the
+        /// loaner takes damage like anything else.
+        /// </summary>
+        public static int RepairsOf(string id)
+        {
+            if (!string.IsNullOrEmpty(id) && !Owns(id)) return 0;
+            return Mathf.Max(0, Store.GetInt(RepairsKey(id), 0));
+        }
+
+        /// <summary>
+        /// What that history leaves of the car's body value, per mille. The bridge between a
+        /// count in the save and the one valuation: the arithmetic is
+        /// <see cref="CarValuation.HistoryPermille"/>'s, which is pure, and the count is this
+        /// record's, which is not.
+        /// </summary>
+        public static int HistoryOf(string id) =>
+            CarValuation.HistoryPermille(RepairsOf(id));
+
+        /// <summary>
+        /// Writes down that this car has been put right once more. Refuses a car the player
+        /// does not own and writes nothing, the record's habit throughout.
+        ///
+        /// <para>Only <see cref="CarRepair.TryRepair"/> calls it, and only once the bill has
+        /// been paid: a history is what a repair leaves behind, so nothing that did not mend a
+        /// car may add to it. The count saturates rather than overflowing, which costs nothing
+        /// - the history has been at its floor for billions of repairs by then.</para>
+        /// </summary>
+        public static bool RecordRepairOf(string id)
+        {
+            if (!string.IsNullOrEmpty(id) && !Owns(id)) return false;
+
+            int repairs = RepairsOf(id);
+            if (repairs < int.MaxValue) Store.SetInt(RepairsKey(id), repairs + 1);
+            Store.Save();
+            return true;
+        }
+
+        /// <summary>
+        /// Forgets a car's repair history. Nothing in the game calls it, for the reason
+        /// <see cref="CarValuation.ResetRepairHistory"/> gives: a history a player could clear
+        /// would not be one. It is for a fresh run and for a test putting a save back.
+        /// </summary>
+        public static void ResetRepairsOf(string id)
+        {
+            if (!string.IsNullOrEmpty(id) && !Owns(id)) return;
+            Store.DeleteKey(RepairsKey(id));
+            Store.Save();
+        }
+
+        /// <summary>
         /// What the paper calls a car, or the id itself when the listing it was bought from
         /// is no longer in the paper. A name is flavour, so it is read from the catalogue
         /// rather than copied into the save; the id is the fallback precisely because a car
@@ -260,12 +325,14 @@ namespace DripKings.MVP
         {
             if (string.IsNullOrEmpty(id))
                 return new CarValuation.Car(CarValuation.PrototypeCarValue,
-                    ConditionOf(StarterCar), CarValuation.FittedPartsValue());
+                    ConditionOf(StarterCar), CarValuation.FittedPartsValue(),
+                    HistoryOf(StarterCar));
 
             if (!Owns(id)) return new CarValuation.Car(0, CarValuation.MintCondition, 0);
 
             int fitted = id == ActiveCarId ? CarValuation.FittedPartsValue() : 0;
-            return new CarValuation.Car(BodyValueOf(id), ConditionOf(id), fitted);
+            return new CarValuation.Car(BodyValueOf(id), ConditionOf(id), fitted,
+                HistoryOf(id));
         }
 
         /// <summary>The car the player is driving, described for pricing.</summary>
@@ -331,6 +398,17 @@ namespace DripKings.MVP
             Store.SetInt(ConditionKeyPrefix + listing.Id,
                 Mathf.Clamp(listing.Condition, 0, CarValuation.Permille));
             Store.SetInt(BodyClassKeyPrefix + listing.Id, (int)listing.Body);
+
+            // And what was not bought: a repair history belonging to some earlier car of the
+            // same name. <b>A car id is not unique over time</b> - the pink slip item found
+            // that from the other end - because a listing sells once while it is owned, so
+            // selling a car puts it back in the paper and buying it again mints a second car
+            // wearing the first one's id. <see cref="TrySell"/> clears this on the way out and
+            // this clears it on the way in, which is not belt and braces: a save interrupted
+            // between the two, or hand-edited, would otherwise hand a brand-new car somebody
+            // else's rebuilds and quietly charge the asking price for a car worth less than
+            // the paper says.
+            Store.DeleteKey(RepairsKeyPrefix + listing.Id);
             AddToRoster(listing.Id);
 
             if (DrivingStarterCar) Store.SetString(ActiveKey, listing.Id);
@@ -400,6 +478,7 @@ namespace DripKings.MVP
             Store.DeleteKey(BodyKeyPrefix + id);
             Store.DeleteKey(ConditionKeyPrefix + id);
             Store.DeleteKey(BodyClassKeyPrefix + id);
+            Store.DeleteKey(RepairsKeyPrefix + id);
             RemoveFromRoster(id);
 
             // Written rather than left to ActiveCarId's read-time fallback: the save should
@@ -451,6 +530,7 @@ namespace DripKings.MVP
                 Store.DeleteKey(BodyKeyPrefix + ids[i]);
                 Store.DeleteKey(ConditionKeyPrefix + ids[i]);
                 Store.DeleteKey(BodyClassKeyPrefix + ids[i]);
+                Store.DeleteKey(RepairsKeyPrefix + ids[i]);
             }
             Store.DeleteKey(RosterKey);
             Store.DeleteKey(ActiveKey);
@@ -519,5 +599,16 @@ namespace DripKings.MVP
         /// </summary>
         private static string ConditionKey(string id) =>
             string.IsNullOrEmpty(id) ? CarValuation.ConditionKey : ConditionKeyPrefix + id;
+
+        /// <summary>
+        /// Where a car's repair count is written. The starter car takes
+        /// <see cref="CarValuation.RepairsKey"/>, under the singular <c>DripKings.Car.</c>
+        /// prefix, which is the same split the condition key makes and for a stronger reason
+        /// here: there is no legacy key to preserve, but an owned car called <c>Loaner</c>
+        /// would collide with any name invented for the loaner inside this record's own
+        /// prefix. Two prefixes cannot collide; one prefix and a reserved word can.
+        /// </summary>
+        private static string RepairsKey(string id) =>
+            string.IsNullOrEmpty(id) ? CarValuation.RepairsKey : RepairsKeyPrefix + id;
     }
 }

@@ -577,9 +577,17 @@ namespace DripKings.MVP
             DripKingsUi.Label(root, "Body Car", 173f, 344f, 600f, 30f,
                 CarOwnership.NameOf(id).ToUpperInvariant(), 21, DripKingsUi.Cream,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
-            DripKingsUi.Label(root, "Body Condition", 173f, 374f, 600f, 26f,
+            DripKingsUi.Label(root, "Body Condition", 173f, 374f, 540f, 26f,
                 "CONDITION  " + CarRepair.ConditionLine(id), 17, DripKingsUi.Gold,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+
+            // Beside the condition rather than under it, because the two are read together:
+            // one is what is wrong with the car today and the other is what has already been
+            // done about it. A rebuild count a player can only infer from a sale price is a
+            // hidden charge, which is what this page exists not to have.
+            DripKingsUi.Label(root, "Body History", 723f, 374f, 382f, 26f,
+                CarRepair.HistoryLine(id), 15, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
 
             bool needed = CarRepair.NeedsRepair(id);
             DripKingsUi.Label(root, "Body Quote", 173f, 402f, 700f, 26f,
@@ -600,11 +608,13 @@ namespace DripKings.MVP
             // left to be inferred from a number moving. A wreck never ends a car, so the
             // second line is the one that matters to a player who cannot pay today.
             DripKingsUi.Label(root, "Body Note", 173f, 455f, 930f, 24f,
-                "A repair puts the car back to showroom. Parts cost what they put back on the "
-                + "car, so mending one is never a way to make money.", 15, DripKingsUi.Muted,
+                "A repair puts the panels back to showroom and puts a rebuild on the car's "
+                + "record. A rebuilt car books lower for good, down to a floor it never "
+                + "passes.", 15, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
             DripKingsUi.Label(root, "Body Note Two", 173f, 481f, 930f, 24f,
-                "A damaged car still drives, still races and still sells. The bill will keep.",
+                "So mending one is never a way to make money. A damaged car still drives, "
+                + "still races and still sells. The bill will keep.",
                 15, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
                 false);
         }
@@ -614,9 +624,14 @@ namespace DripKings.MVP
             string id = CarOwnership.ActiveCarId;
             string name = CarOwnership.NameOf(id);
             int bill = CarRepair.TotalBill(id);
+            // Read before the work, because the repair is what changes it.
+            int lost = CarRepair.ValueLostToHistoryBy(id);
 
             SetNotice(CarRepair.TryRepair(id)
-                ? name + " put right for " + bill + " CR. Back to showroom condition."
+                ? name + " put right for " + bill + " CR. Back to showroom condition" +
+                  (lost > 0
+                      ? ", and " + lost + " CR off its book value for the rebuild."
+                      : ", with no further value lost: its record is as low as it goes.")
                 : "No work done on " + name + ": " + CarRepair.WhyNoRepair(id));
         }
 

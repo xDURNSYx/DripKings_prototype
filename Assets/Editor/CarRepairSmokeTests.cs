@@ -99,6 +99,10 @@ namespace DripKings.EditorTools
         {
             CarOwnership.Forget();
             CarValuation.ResetCondition();
+            // The loaner's rebuild count outlives Forget, which only knows about owned cars,
+            // and a section that opened on a car with a history behind it would be reading
+            // prices a section above it had moved. The HISTORY suite owns that behaviour.
+            CarValuation.ResetRepairHistory();
             ClassifiedsMarket.ReleaseFittedParts();
             ClassifiedsMarket.ClearShopStock();
             ClassifiedsMarket.TrySpend(ClassifiedsMarket.Credits);

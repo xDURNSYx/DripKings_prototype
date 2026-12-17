@@ -168,6 +168,9 @@ namespace DripKings.MVP
                 string id = CarOwnership.ActiveCarId;
                 if (!CarRepair.NeedsRepair(id))
                     return "Bodywork and panel work. Nothing to put right on this car.";
+                if (!CarRepair.WorthMending(id))
+                    return "Bodywork on " + CarOwnership.NameOf(id) + ": " +
+                           CarRepair.WhyNoRepair(id);
                 return "Bodywork on " + CarOwnership.NameOf(id) + ": " +
                        CarRepair.BillLine(id) + ".";
             }
