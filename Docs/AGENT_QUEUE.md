@@ -447,9 +447,32 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       are figures neither doc names, and the cars parked out there are primitive blocks in the
       district's own visual language rather than real models, which is an owner decision further
       down this queue. See the log entry.
-- [ ] **Wager negotiation.** Each opponent has a private accept band; too high is
+- [x] **Wager negotiation.** Each opponent has a private accept band; too high is
       refused, too low is laughed at. Needs a per-opponent profile and a readable
       tell, or naming a number is a coin flip.
+      Done on 2026-12-16. `StreetWager` is the haggle: a band closed at both ends, derived
+      rather than typed from the two numbers the cast row now carries — the share of the paper's
+      dearest car the man turned up in, and how much he rates himself. The tell is those same
+      two halves in words and never a figure: no digit appears in either line, so no screen can
+      print the answer the item exists to make a player read. **The spec's own two numbers are
+      pinned by the gate** — somebody out there laughs at 100 and calls 200 dreaming — which is
+      what holds a band narrow enough that it has to be read.
+      **The real answer to "a coin flip" is not the tell alone.** A coarse read makes a first
+      guess good and does nothing about the tenth, which is the spec's own worry about spamming
+      until something sticks. So every refusal is written down per racer, keyed by id, narrowed
+      rather than overwritten and surviving the night it was learned in, and a racer hears three
+      offers a night. A player who reads the car and the man lands it tonight; one guessing
+      blindly closes in over several nights; nobody binary-searches a band in one standing.
+      **No credits move, and that is this run's finding.** A wager is settled by racing and
+      nothing in this build can beat you: the yard's cars are parked blocks, and the circuit
+      item already ruled out par times as a payout nobody would believe. Paying out on a
+      handshake would rebuild the unbounded finish reward that item closed. **There is no queue
+      item for the street race itself** — this queue runs wager, pink slips, damage, police — so
+      both wager items have nothing to settle them. That needs an owner decision; see the log.
+      1118 assertions in a new `WAGER` suite. **Three judgement calls**: three offers a night
+      and a ten-credit step are figures neither doc names; the cast's five ride values and
+      nerves are mine; and walking away from a handshake costs nothing, because nothing was
+      staked.
 - [ ] **Pink slips.** Car against car. Needs valuation, and a rule for what happens
       when a player stakes their only car and loses.
 

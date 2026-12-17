@@ -14,12 +14,13 @@ namespace DripKings.MVP
     /// that calls itself a location. The attendance is who is in the yard on a given night,
     /// which is the half the next two queue items hang off.</para>
     ///
-    /// <para><b>Nothing is raced for out here yet, and the yard says so.</b> A wager needs a
-    /// number to haggle over and pink slips need two cars to compare, and those are the two
-    /// items after this one. A place that opened with a RACE button that refused, or with no
-    /// explanation of why there is nothing to press, is the dead control this project has met
-    /// from six directions, so the notice states what the yard is for and what has not been
-    /// built. No credits move here, in either direction, and the suite asserts it.</para>
+    /// <para><b>Numbers are haggled over out here, and nothing is staked.</b> The wager item
+    /// landed on top of this one, so a racer who is out tonight and known to the player will
+    /// talk money: see <see cref="StreetWager"/> for the band, the tell and the two ways of
+    /// naming the wrong number. What a handshake does not do is move credits, because settling
+    /// a wager means racing and nobody on any course in this build can beat you. The yard says
+    /// that where a player reads it rather than leaving it to be discovered, and both suites
+    /// assert that a night out here moves nothing in either direction.</para>
     ///
     /// <para><b>Who turns up is a cadence, not a lottery.</b> Each racer comes out every N
     /// nights from a first night of their own, so a given date always draws the same crowd and
@@ -41,10 +42,11 @@ namespace DripKings.MVP
     /// the identity the wager item needs: a private accept band belongs to somebody the player
     /// has met, and a tell is only readable to somebody who has seen them before.</para>
     ///
-    /// <para><b>What is deliberately not here.</b> No accept band, no tell, no car value, no
-    /// race. A racer states what they drive in words and nothing the valuation can price: the
-    /// cars item set the precedent that inventing an attribute before the item that reads it
-    /// is a guess later code has to honour, and a priced opponent car is pink-slip content.</para>
+    /// <para><b>What is still not here.</b> No pink slip and no race. A racer's car now carries
+    /// a worth, because the wager item is the item that reads it and the accept band is derived
+    /// from it, which is the precedent the cars item set: an attribute arrives with the item
+    /// that reads it rather than ahead of it. What nobody has yet is an opponent who drives, so
+    /// nothing settles.</para>
     ///
     /// Writes go through <see cref="ISimulationStore"/>, so a suite can walk a year of nights
     /// without the player's save being in the blast radius.
@@ -117,7 +119,7 @@ namespace DripKings.MVP
         public sealed class Racer
         {
             internal Racer(string id, string name, string ride, string line, int showsEveryNights,
-                int firstNight)
+                int firstNight, int rideSharePerMille, int nerve)
             {
                 Id = id;
                 Name = name;
@@ -125,6 +127,8 @@ namespace DripKings.MVP
                 Line = line;
                 ShowsEveryNights = showsEveryNights;
                 FirstNight = firstNight;
+                RideSharePerMille = rideSharePerMille;
+                Nerve = nerve;
             }
 
             /// <summary>
@@ -152,6 +156,29 @@ namespace DripKings.MVP
 
             /// <summary>The first night they are out, so two cadences do not sit on top of each other.</summary>
             public int FirstNight { get; }
+
+            /// <summary>
+            /// What the car they turned up in is worth, as a share of the dearest car in the
+            /// paper, per mille. A share rather than a figure so the yard is priced against the
+            /// economy a player is actually in: re-price the paper and the cars out here move
+            /// with it. <see cref="StreetWager.RideValue"/> turns it into credits.
+            ///
+            /// <para>Stated by every row rather than defaulted by the constructor, for the
+            /// reason the parts catalogue states its fitment: a racer added later cannot say
+            /// nothing about his car and be read as driving whatever the zero value happens to
+            /// mean. It is also the number the pink-slip item needs, since car against car is
+            /// meaningless until both cars are priced.</para>
+            /// </summary>
+            public int RideSharePerMille { get; }
+
+            /// <summary>
+            /// How much he rates himself, per mille: nought is a man who will take less than
+            /// his car deserves and a thousand is one who reckons he cannot be beaten. The half
+            /// of the wager tell the car cannot give - a cheap car under a brash man asks more
+            /// than it is worth - which is what makes reading the yard a read rather than a
+            /// lookup. <see cref="StreetWager.AskPerMilleOf"/> turns it into an asking share.
+            /// </summary>
+            public int Nerve { get; }
         }
 
         // The cast. The host first, on a cadence of one, because the floor the gate holds -
@@ -160,21 +187,32 @@ namespace DripKings.MVP
         // without a pattern a player reads off in a week. Ids are spelled once, here, and
         // never derived from the name.
         //
-        // The lines are what a player has instead of a wager for now: who is worth watching,
-        // who talks, who is new. The wager item turns the last of them into an accept band;
-        // none of them is one yet.
+        // The lines said who was worth watching, who talks and who is new, and the wager item
+        // turned them into the two numbers beside them: the share of the paper's dearest car
+        // the man turned up in, and how much he rates himself. The pair is the accept band, and
+        // the pair is also the tell, which is the point - the ride says what the car is worth
+        // and the nerve says what he thinks it is worth, and the two disagree on purpose for
+        // COLTON and ORTIZ. A cheap lifted four-door under a man who will not stop talking
+        // about a bridge run asks more than the car deserves; a sedan that looks stock to the
+        // eye is worth the top of the paper and its owner knows it. Reading the car alone gets
+        // a player refused by both of them.
         private static readonly Racer[] cast =
         {
             new Racer("lot-host", "BIG MIKE", "Primered box Chevy on steel wheels",
-                "Runs the yard. Has watched this town have every bad idea twice.", 1, 1),
+                "Runs the yard. Has watched this town have every bad idea twice.", 1, 1,
+                400, 350),
             new Racer("night-regular", "DEE", "Black coupe, tinted, nothing badged",
-                "Out most nights. Watches the first run and takes the second.", 2, 1),
+                "Out most nights. Watches the first run and takes the second.", 2, 1,
+                600, 600),
             new Racer("bridge-runner", "COLTON", "Lifted four-door on the wrong tyres",
-                "Still talking about the bridge run he won. Nobody saw it.", 3, 2),
+                "Still talking about the bridge run he won. Nobody saw it.", 3, 2,
+                300, 1000),
             new Racer("west-end-kid", "RAE", "Borrowed hatch, mother's plates",
-                "New out here. Asks what everything costs, and listens to the answer.", 4, 3),
+                "New out here. Asks what everything costs, and listens to the answer.", 4, 3,
+                200, 250),
             new Racer("quiet-one", "ORTIZ", "Clean sedan, stock to the eye",
-                "Says nothing, leaves early, and nobody here has beaten him.", 5, 5)
+                "Says nothing, leaves early, and nobody here has beaten him.", 5, 5,
+                950, 800)
         };
 
         private static ISimulationStore Store => SimulationStore.Current;
@@ -354,9 +392,9 @@ namespace DripKings.MVP
         /// and no reason given is the dead control this project has met six times.
         /// </summary>
         public static string VenueNotice =>
-            VenueDirections + " Nothing is run for money out here yet: a wager needs a number " +
-            "to haggle over, and that is the next thing on the list. Nights out there: " +
-            NightsAttended + ", faces known: " + MetCount + " of " + Count + ".";
+            VenueDirections + " Numbers get talked about and no money moves yet: a handshake " +
+            "needs a race to settle it, and nobody on these courses can beat you. Nights out " +
+            "there: " + NightsAttended + ", faces known: " + MetCount + " of " + Count + ".";
 
         /// <summary>
         /// The one line about tonight. Honest in daylight rather than silent: an empty yard at
@@ -382,7 +420,7 @@ namespace DripKings.MVP
             int here = PresentCount;
             return "Out at " + VenueName + " on night " + SimulationClock.Day + ". " +
                    (here == 1 ? "One car" : here + " cars") + " parked up, " + MetCount +
-                   " of " + Count + " faces known. Nothing to race for yet.";
+                   " of " + Count + " faces known. Talk numbers with whoever is out.";
         }
 
         // ------------------------------------------------------------------- where the cars sit

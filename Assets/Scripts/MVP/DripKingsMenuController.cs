@@ -9,7 +9,7 @@ namespace DripKings.MVP
     {
         public const string StartupScene = "DripKings_StartMenu";
 
-        private enum Page { Title, Hub, Race, Garage, Newspaper, Circuit, Hangout }
+        private enum Page { Title, Hub, Race, Garage, Newspaper, Circuit, Hangout, Wager }
 
         private static DripKingsMenuController instance;
         private Page page = Page.Title;
@@ -27,6 +27,18 @@ namespace DripKings.MVP
         // there. Its own field rather than one shared with the circuit, because a refusal from
         // one card must not surface on the other after a page change.
         private string hangoutNotice = "";
+
+        // Which racer the haggle page is standing in front of, and the number the stepper is
+        // currently showing. Both are screen state rather than save state: what was agreed is
+        // written down by StreetWager and read back from it, but a number a player has not
+        // named yet is nobody's business but this page's, and a half-typed figure surviving a
+        // quit would be a save recording a sentence that was never said.
+        private int wagerRacer = -1;
+        private int wagerOffer;
+
+        // What the racer last said back. Its own field rather than the yard's, so a refusal
+        // from a haggle does not surface on the yard's page after a back press.
+        private string wagerNotice = "";
 
         // Other MVP components can keep their existing HUD and controls while a race is running.
         public static bool IsGameplayActive => instance == null || instance.page == Page.Race;
@@ -124,6 +136,11 @@ namespace DripKings.MVP
             {
                 if (page == Page.Race) OpenHub();
                 else if (page == Page.Newspaper && tabletView != null && !tabletView.AtHome) tabletView.GoHome();
+                // The haggle page backs out to the yard rather than to the hub, because it was
+                // opened from a row there: a player stepping away from one racer is still
+                // standing in the lot, and dropping them on the hub would make them drive out
+                // again to talk to the next man.
+                else if (page == Page.Wager) OpenHangout();
                 else if (page == Page.Garage || page == Page.Newspaper || page == Page.Circuit ||
                          page == Page.Hangout) OpenHub();
                 else if (page == Page.Hub && raceLoaded) OpenRace();
@@ -323,6 +340,65 @@ namespace DripKings.MVP
             StreetHangout.Visit();
             hangoutNotice = StreetHangout.ArrivedNotice();
             StartTrack(track);
+        }
+
+        /// <summary>
+        /// Stands in front of one racer to talk numbers. Opened from his row in the yard rather
+        /// than from the hub, because a haggle is with somebody who is parked up tonight and
+        /// the yard is the only screen that knows who that is.
+        ///
+        /// <para>The stepper opens where <see cref="StreetWager.SuggestedOpening"/> says, which
+        /// is under his floor and over what the player has already had laughed at. A page that
+        /// opened inside the band would hand over the answer the whole item exists to make a
+        /// player read.</para>
+        /// </summary>
+        private void OpenWager(int index)
+        {
+            if (StreetHangout.At(index) == null) return;
+            if (raceLoaded) Time.timeScale = 0f;
+            wagerRacer = index;
+            wagerOffer = StreetWager.HasAgreement && StreetWager.AgreedRacerIndex == index
+                ? StreetWager.AgreedStake
+                : StreetWager.SuggestedOpening(index);
+            wagerNotice = "";
+            page = Page.Wager;
+        }
+
+        /// <summary>
+        /// Moves the number by one step. Floors at a single step rather than at nought, because
+        /// nought is not an offer and a stepper that can reach it would have the player press
+        /// OFFER on nothing and be told so.
+        /// </summary>
+        private void StepOffer(int steps)
+        {
+            long moved = (long)wagerOffer + (long)steps * StreetWager.Step;
+            if (moved < StreetWager.Step) moved = StreetWager.Step;
+            if (moved > int.MaxValue) moved = int.MaxValue;
+            wagerOffer = (int)moved;
+            MarkUiDirty();
+        }
+
+        /// <summary>
+        /// Names the number. What comes back is his answer, in his own words, in the one slot
+        /// the player is already looking at - the same shape the circuit card's refusals take.
+        /// </summary>
+        private void MakeOffer()
+        {
+            StreetWager.Reply reply = StreetWager.Offer(wagerRacer, wagerOffer);
+            wagerNotice = StreetWager.ReplyLine(wagerRacer, reply, wagerOffer);
+            MarkUiDirty();
+        }
+
+        /// <summary>
+        /// Walks away from a handshake. Costs nothing: nothing was staked, because nothing
+        /// settles a wager in this build yet.
+        /// </summary>
+        private void WalkAwayFromWager()
+        {
+            StreetWager.WalkAway();
+            wagerNotice = "You walk away from it. Nothing was staked.";
+            if (wagerRacer >= 0) wagerOffer = StreetWager.SuggestedOpening(wagerRacer);
+            MarkUiDirty();
         }
 
         private void OpenNewspaper()

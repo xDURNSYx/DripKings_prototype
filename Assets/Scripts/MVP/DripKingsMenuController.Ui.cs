@@ -137,6 +137,7 @@ namespace DripKings.MVP
                 case Page.Garage: BuildGaragePage(); break;
                 case Page.Circuit: BuildCircuitPage(); break;
                 case Page.Hangout: BuildHangoutPage(); break;
+                case Page.Wager: BuildWagerPage(); break;
                 case Page.Newspaper: BuildTabletPage(); break;
                 case Page.Race: BuildRaceOverlay(); break;
             }
@@ -519,10 +520,12 @@ namespace DripKings.MVP
         /// kind of face. A row the player has never seen says so rather than naming them, so
         /// the list is a thing that fills in.</para>
         ///
-        /// <para>There is no RACE button, and the notice says why rather than leaving the
-        /// absence to be discovered: a wager needs a number to haggle over and that is the
-        /// next queue item. A control that refused would be the dead end this project has met
-        /// from six directions.</para>
+        /// <para>A row carries a TALK button only for somebody out there tonight whom the
+        /// player has met, which is exactly who will discuss a number; everybody else gets the
+        /// badge saying which of those two is missing instead of a control that refuses. There
+        /// is still no RACE button, and the notice says why rather than leaving the absence to
+        /// be discovered: a handshake needs a race to settle it and no course in this build
+        /// carries an opponent who can beat you.</para>
         /// </summary>
         private void BuildHangoutPage()
         {
@@ -559,10 +562,22 @@ namespace DripKings.MVP
                     known ? racer.Line : "Nobody you have met yet.", 14, DripKingsUi.Muted);
                 DripKingsUi.Label(pageRoot, "Racer Ride " + i, 344f, y + 16f, 530f, 24f,
                     known ? racer.Ride : "", 12, DripKingsUi.Muted);
-                DripKingsUi.Label(pageRoot, "Racer Badge " + i, 886f, y, 196f, 28f,
+                DripKingsUi.Label(pageRoot, "Racer Badge " + i, 880f, y, 124f, 28f,
                     StreetHangout.StatusLabel(i), 13,
                     here ? DripKingsUi.Gold : DripKingsUi.Muted,
                     TextAlignmentOptions.MidlineRight);
+
+                // The way into a haggle, and only for somebody who is standing there tonight
+                // and known to the player. A row that offered the button to everybody and
+                // then refused is the dead control this project has met seven times; the
+                // badge beside it already says which of those two is missing.
+                if (StreetWager.CanHaggle(i) || StreetWager.AgreedRacerIndex == i)
+                {
+                    int racerIndex = i;
+                    DripKingsUi.SmallButton(pageRoot, "Racer Talk " + i, 1010f, y + 1f, 72f, 26f,
+                        StreetWager.AgreedRacerIndex == i ? "DEAL" : "TALK",
+                        () => OpenWager(racerIndex));
+                }
             }
 
             // One control, and only while there is somewhere to go. A shut yard gets the
@@ -578,6 +593,80 @@ namespace DripKings.MVP
 
             DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO MENU",
                 false, 20, OpenHub);
+        }
+
+        /// <summary>
+        /// Standing in front of one racer with a number in your hand.
+        ///
+        /// <para>The page shows what can be read and never what is true. The tell - the car he
+        /// turned up in and how he carries himself - is coarse on purpose, and the sharp half is
+        /// what the player has already had refused, which is printed back at them because a
+        /// refusal they cannot remember is a refusal they have to buy twice. His band is nowhere
+        /// on this page; the whole item is that it has to be read.</para>
+        ///
+        /// <para>The number is stepped rather than typed, because the UI has no text field and
+        /// because nobody haggles in single credits in a dark lot. The step is coarse enough
+        /// that the night's three offers cannot walk the edge of a band.</para>
+        /// </summary>
+        private void BuildWagerPage()
+        {
+            StreetHangout.Racer racer = StreetHangout.At(wagerRacer);
+            if (racer == null)
+            {
+                OpenHangout();
+                return;
+            }
+
+            bool shook = StreetWager.AgreedRacerIndex == wagerRacer;
+
+            DripKingsUi.Panel(pageRoot, "Panel", 160f, 185f, 960f, 382f, DripKingsUi.PanelBack);
+            DripKingsUi.Panel(pageRoot, "Panel Rule", 160f, 185f, 960f, 4f, DripKingsUi.Gold);
+            DripKingsUi.Label(pageRoot, "Heading", 198f, 203f, 880f, 60f, racer.Name, 40,
+                DripKingsUi.Cream, TextAlignmentOptions.Center, FontStyles.Bold);
+            DripKingsUi.Label(pageRoot, "Subheading", 198f, 258f, 880f, 30f,
+                racer.Ride.ToUpperInvariant(), 16, DripKingsUi.Gold,
+                TextAlignmentOptions.Center);
+            DripKingsUi.Panel(pageRoot, "Panel Hairline", 196f, 290f, 885f, 1f,
+                DripKingsUi.Hairline);
+
+            // The two halves of the tell, and then what the player has earned by being refused.
+            DripKingsUi.Label(pageRoot, "Ride Tell", 190f, 300f, 890f, 26f,
+                StreetWager.RideTell(wagerRacer), 15, DripKingsUi.Muted);
+            DripKingsUi.Label(pageRoot, "Nerve Tell", 190f, 324f, 890f, 26f,
+                StreetWager.NerveTell(wagerRacer), 15, DripKingsUi.Muted);
+            DripKingsUi.Label(pageRoot, "Known", 190f, 352f, 890f, 26f,
+                StreetWager.KnownLine(wagerRacer), 15, DripKingsUi.Cream);
+
+            // The number, and the two presses that move it.
+            DripKingsUi.Label(pageRoot, "Stake Caption", 190f, 392f, 240f, 26f,
+                shook ? "SHOOK ON" : "YOUR NUMBER", 14, DripKingsUi.Muted);
+            DripKingsUi.Label(pageRoot, "Stake", 190f, 414f, 240f, 44f,
+                (shook ? StreetWager.AgreedStake : wagerOffer) + " CR", 32, DripKingsUi.Gold,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+
+            if (!shook)
+            {
+                DripKingsUi.TextButton(pageRoot, "Stake Down", 440f, 414f, 62f, 44f, "-",
+                    false, 24, () => StepOffer(-1));
+                DripKingsUi.TextButton(pageRoot, "Stake Up", 508f, 414f, 62f, 44f, "+",
+                    false, 24, () => StepOffer(1));
+                DripKingsUi.TextButton(pageRoot, "Offer", 886f, 414f, 196f, 44f, "NAME IT",
+                    true, 17, MakeOffer);
+            }
+            else
+            {
+                DripKingsUi.TextButton(pageRoot, "Walk Away", 886f, 414f, 196f, 44f,
+                    "WALK AWAY", false, 17, WalkAwayFromWager);
+            }
+
+            // What he last said back, or what the haggle is and what the night's budget is.
+            // One slot either way, so an answer cannot land somewhere the player is not looking.
+            DripKingsUi.Label(pageRoot, "Notice", 190f, 470f, 890f, 76f,
+                wagerNotice.Length > 0 ? wagerNotice : StreetWager.Notice(wagerRacer), 14,
+                wagerNotice.Length > 0 ? DripKingsUi.Gold : DripKingsUi.Muted);
+
+            DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO THE LOT",
+                false, 20, OpenHangout);
         }
 
         private void BuildTabletPage()

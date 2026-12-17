@@ -3,6 +3,113 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-16 18:36 — the clock and earning 5: wager negotiation
+
+Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else.
+The Editor was shut, so the run took an item instead of logging a skip.
+
+- Baseline gate before any edit: PASS in 122 seconds, 24 suites, return code 0, 7041
+  assertions. Nothing pre-existing to reveal.
+- **The item's own words name the failure mode, so the band was built to the letter of
+  them.** Too high is refused flat, too low is laughed at, and `StreetWager.Offer` answers
+  each side with its own reply. A single minimum bet would let a player always lowball and a
+  maximum alone would let them always shove, which is the beta one spec's reason for closing
+  both ends, and the gate probes both edges to the credit rather than reasoning about them:
+  every racer is offered a credit under his floor, his floor, his private asking figure, his
+  ceiling, and a credit over it, each on a night of its own.
+- **The profile is derived, not typed.** Two numbers went onto the cast row rather than into
+  a table of their own here: what share of the paper's dearest car the man turned up in, and
+  how much he rates himself. On the row for the reason the fitment field went onto the part -
+  a racer added later cannot say nothing about his car and be read as wanting whatever the
+  zero value happens to mean - and a share rather than a figure so the yard is priced against
+  the economy the player is actually in. Re-price the paper and the cars out there move with
+  it, which the gate checks by arithmetic rather than by trusting the comment.
+- **Nerve is the half that makes it a read rather than a lookup, and the gate insists on
+  it.** The ride alone would be a price list: dearest car wants the most, and a player who
+  worked out one man's ratio would hold the whole yard. So the suite requires a pair where
+  the cheaper car asks the higher number - COLTON's lifted four-door is worth less than BIG
+  MIKE's box Chevy and wants more - and requires that no single figure lands inside every
+  band, so one night's learning cannot be a master key. ORTIZ is the same trick from the
+  other side: a sedan stock to the eye, worth the top of the paper, and he knows it.
+- **The tell carries no digits, which is asserted rather than intended.** A page that printed
+  "wants between 111 and 185" would make the item a lookup, so both halves of the tell are
+  coarse sentences and the gate fails on a digit appearing in either. The band is nowhere a
+  player can read it.
+- **A readable tell is not the whole answer to the item's own warning, and that is the run's
+  main design decision.** The spec's worry is that players "will just spam until something
+  sticks", and a tell makes a first guess good while doing nothing about a tenth. Two things
+  fix that properly. Every refusal is written down per racer, keyed by id, narrowed rather
+  than overwritten, surviving the night it was learned in and printed back at the player, so
+  their own history is the sharp half of the tell. And a racer hears three offers a night,
+  refusals included, so no band can be walked in one standing. The stepper moves in tens for
+  the same reason - a one-credit step would let three offers crawl an edge - and it opens
+  below every floor in the yard, so the game never hands over the answer.
+- **No credits move, and that is a finding rather than an omission.** A wager is settled by
+  racing. There is no opponent car on any course in this build, and the circuit item ruled
+  out the other way of losing - a par time - on the grounds that a payout hanging off a lap
+  time no batch gate can drive is a number nobody believes. Paying a purse for merely
+  finishing is exactly the money printer the circuit item closed three runs ago: fifty
+  credits a lap for driving round alone. So a handshake is recorded, good for its night,
+  settles nothing, and says so where a player reads it. A hundred nights of haggling are
+  asserted to move no credits in either direction and to take nothing off the shop's shelf.
+- **The haggle opened no new lane and no new hub button.** `DayNightCycle`'s hangout row has
+  said "wagers and pink slips" since the cycle item wrote it, so a wager is something done at
+  the yard rather than a second venue with hours of its own. The TALK button lives on a
+  racer's row in the lot and appears only for somebody out tonight whom the player has met -
+  which is the met-record the hangout item put in the save for this item to read - so the
+  dead control this project has now met seven times was not built an eighth time.
+- A number the player cannot cover is refused before anything happens: no offer spent and
+  nothing learned, because you cannot stake money you are not holding. And somebody out
+  there - RAE, at 30 credits - will shake on a number the opening allowance covers, so the
+  first lane that opens at night does not refuse a new save outright.
+
+Gate after the change: FAIL, then PASS. One fix, and it was mine: the yard's own notice was
+reworded to say that numbers are now talked about out there, and the HANGOUT suite checks
+that notice still contains the word "money" - which it did, capitalised, and the check is
+case-sensitive. Reworded rather than loosening the assertion, because the assertion is right.
+
+Gate after the fix: PASS. 25 suites, return code 0, no `error CS`, no `_FAIL`.
+`DRIP_KINGS_WAGER_PASS` 1118 assertions (new). STORE 54, CLOCK 13, CYCLE 569, CUSTOMERS 61,
+DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 54, VALUATION 78, CARS 115, OWNERSHIP 99,
+SELLING 116, ALLOWANCE 24, CUES 91, FITMENT 193, DAYWORK 868, CIRCUIT 1326, HANGOUT 2766,
+TESTER 51, FEEDBACK 85, MVP_SMOKE 26, TRACK 45, BUILD_FLAVOUR 127 all unchanged — HANGOUT
+unchanged at 2766 is the one worth reading twice, since the cast rows and the yard's notice
+both moved in this run and the yard's own suite says they still mean what they meant. 7041
+assertions to 8159, none lost.
+
+Verdict: PASS. Commit `4073ab3`.
+
+For the owner, four things, and the first is the one that needs you.
+
+1. **There is no queue item for the street race itself, and two items now depend on one.**
+   This section of the queue runs wager negotiation, pink slips, then damage and police. A
+   wager needs a race to settle it and a pink slip needs one twice over, and nothing on the
+   queue builds that race: no opponent drives on any course, the yard's cars are primitive
+   blocks, and the circuit item deliberately refused to settle anything on a lap time. So the
+   handshake this run built, and the car-against-car stake the next item would build, both
+   end in the same place - agreed, and nothing happens. Pink slips will hit this wall harder
+   than the wager did, because a stake of car against car with no outcome is a screen that
+   does nothing at all. Three ways out, and the choice is yours: an opponent car with enough
+   AI to be beaten (the real answer, and not a small job); a settled-by-time race with a par
+   figure you have driven yourself and believe (cheap, and the thing the circuit item argued
+   against); or taking pink slips off beta one, which the scope doc itself offers - "for beta
+   one, cash wagers alone would be a defensible cut". My read is that the third plus a cheap
+   version of the second is the beta's best value, but this is a design call and not a run's.
+2. **Three offers a night and a ten-credit step are figures neither doc names.** They are
+   what stop a band being brute-forced, so they are load-bearing in a way the spec does not
+   cover. Three is tight: a player who has read the car and the man lands a deal on the first
+   or second, and a player who has not spends two or three nights learning one man. If that
+   reads as mean rather than as tense in play, it is one const.
+3. **The cast's five ride values and nerves are mine.** Neither doc names a car or a
+   temperament for anybody out there. What the gate pins is not the numbers but the shape:
+   somebody laughs at a hundred and calls two hundred dreaming, the bands are narrower than
+   two to one, a cheaper car asks more somewhere in the yard, and no single number opens all
+   five. Retune any of them and the gate will tell you which of those four you broke.
+4. **Walking away from a handshake costs nothing.** Nothing was staked, so there is nothing
+   to forfeit, and a player who shook on a number they regret is not locked out of the lot
+   until morning. The day a race settles a wager, a no-show has to cost something, and that
+   is the same decision as number one.
+
 ## 2026-12-16 12:36 — the clock and earning 4: the hangout
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else.

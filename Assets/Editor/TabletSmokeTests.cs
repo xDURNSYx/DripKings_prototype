@@ -80,6 +80,13 @@ namespace DripKings.EditorTools
             // that is open at noon, and the yard's own sweeps come last of the three because it
             // is the only one of them that moves no credits.
             ("HANGOUT",     StreetHangoutSmokeTests.Run),
+            // Then the haggle, which is the yard read one level down: who is out there is the
+            // suite above, and what he will take is this one. It runs after HANGOUT because a
+            // band belongs to somebody the player has met on a night he was out, so a cadence
+            // or a met-record that broke should name itself there rather than surface here as
+            // a racer who will not talk. It is also priced off the paper's cars, so CARS
+            // sits above it for the same reason the day-work board does.
+            ("WAGER",       StreetWagerSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),
