@@ -3,6 +3,97 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-18 06:36 — skills 1: skill system
+
+Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run took an item.
+
+- Baseline gate before any edit: PASS, 30 suites, return code 0, 13656 assertions, 120
+  seconds. Nothing pre-existing to reveal.
+- **The item's first sentence named something the build did not have.** "Simple installs
+  unlock as miles accumulate" needs an odometer, and nothing in this project counted a mile:
+  the only `Mile` in the codebase was `MvpRaceRestart.MilesPerHour`, which converts a velocity
+  for a speed readout and accumulates nothing. So `MechanicSkill` carries the figure, and the
+  question that actually had to be answered was not how to store it but **what in this build
+  counts as having driven somewhere.**
+- **Miles are added from inside the verbs that resolve a drive, not by their callers.**
+  `DayWork.Take` and `CircuitRacing.Settle` call `Drive` as their last act, the shape the
+  police penalty took a run ago, because **miles a caller has to remember to add are miles
+  that get forgotten**, and a skill that unlocks on one screen and not another is worse than
+  no skill. Both suites hold the refusal side of it: a board shut at night and a finish on a
+  course the entry did not name teach nothing, which they would if a screen were granting the
+  miles. Each round and each event states its own distance rather than deriving one from pay -
+  the lot shuffle pays best and is the shortest drive of the three, so pay is not a distance
+  wearing another name.
+- **Simple and heavy are derived from the catalogue's own labour charges.** The line is the
+  midpoint between the lightest and the heaviest, so a job is heavy *relative to the hardest
+  job in the book* and re-pricing labour moves the line with it, rather than leaving a flag
+  behind that describes last month's catalogue. A bool per entry was the alternative and it
+  carries the trap fitment was given a stated enum to avoid: a later listing says nothing and
+  is read as simple. The suite holds the one property the item's second sentence rests on -
+  that the book carries at least one of each - the way the fitment suite holds that it carries
+  both a universal listing and a single-body one.
+- **A shop buys the job, it does not teach it, and the two are asked separately.**
+  `CanSelfInstall` is about the player's hands and is never true for a heavy job however far
+  the car has been driven; `NoLabourCharge` is about the bill and is true for a shop owner on
+  anything. Folding them together would have made the item's second sentence unsayable: a shop
+  owner would have read as having learned a job they have in fact paid their way out of. The
+  gate asserts both separately, because a suite that only compared the two prices would pass a
+  build where owning a shop also taught every job in the book.
+- **The thresholds are swept at the boundary and the ladder is climbed rather than computed.**
+  One mile short still charges; exactly on it is free. Then the board is worked and the card
+  run day after day, balance spent down each night, until every driveway job is free - because
+  two figures agreeing proves only that two constants were multiplied, and this is the check
+  that would fail on a build where nothing in the game put a mile on the odometer at all.
+- `ClassifiedsMarket` gained `RetailLaborPrice`, which is not tidying: the skill grades a job
+  by how much labour it carries, and grading it by `LaborPrice` - which asks the skill class
+  whether the job is free - is an unbounded recursion rather than a wrong figure.
+- **Two existing suites had to move, both for reasons this item created.** `CLASSIFIEDS` is
+  the last suite still working against the player's own PlayerPrefs rather than an isolated
+  store, and labour is now priced off the odometer, so an owner's real save carrying a few
+  hundred miles would have failed it on their machine and nowhere else; it now snapshots
+  `MechanicSkill.Keys()`. And `DAYWORK`'s two-hundred-day grind read its bound *after* the
+  loop: the relief ceiling is priced at what this player pays for a car and a part, so it
+  falls when a player learns to fit the simple ones, and a balance earned under the old
+  ceiling is not bounded by the new one. The bound is now read before the grind, with a second
+  assertion that it only ever fell - which is the honest version of the claim rather than the
+  one that happened to pass.
+- Gate after the change: PASS. 31 suites, return code 0, 13781 assertions, 116 seconds.
+  `DRIP_KINGS_SKILL_PASS` 123 in a new suite between FITMENT and DAYWORK,
+  `DRIP_KINGS_DAYWORK_PASS` 870 (was 868). No `error CS` lines.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `7672959`.
+
+**Three judgement calls.** Ten miles per credit of labour, the three per-round distances
+(4, 18, 2) and the two per-event distances (3, 9) are mine; neither doc names any of them.
+Together they put the first skill about six in-game days of full board and card away and the
+last about seven, which the suite bounds rather than states.
+
+**And two things the owner should know, neither of which this item could fix.**
+
+**The board grants miles for errands nobody drives.** A day-work round is a button on the hub,
+not a drive: the parts run, the beach delivery and the lot shuffle resolve the moment they are
+pressed. Only a circuit finish is settled at a real finish line in a scene. So two thirds of
+the miles on this odometer are time served rather than distance covered, and the skill ladder
+is paced by how many days a player passes rather than by how far they drive. That is honest
+given what exists - the errands *are* described as driving, and the alternative was a skill
+only racers could earn - but it means "as miles accumulate" is currently a statement about
+patience, the same way "never funds a shop" was before the board was given a ceiling. It
+becomes real when errands are actually driven, not before.
+
+**The only heavy listing in the book is coupe-only.** The sport brake kit is both the one job
+above the line and the one listing restricted to a two-door, so a player in a sedan never
+meets the second half of this item at all: every part they can fit is a driveway job. The
+item is held by exactly one listing, which is thin, and the classifieds catalogue is
+deliberately not grown - `CustomerFlow.NeedFor` is a modulus over `PartCount`, so a fourth
+listing moves the 180-day demand table two runs built the finding on. A second heavy job needs
+a stable part id first, which seven runs have now flagged, not more content.
+
+**And there is still no street race.** Six runs have said it. It does not bear on this item
+directly, but it is why the circuit card is the only genuinely driven thing in the build and
+therefore the only honest source of miles there is.
+
 ## 2026-12-18 00:36 — risk 4: fines and licence suspension
 
 Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The

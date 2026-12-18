@@ -632,8 +632,31 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
 
 ## Skills and businesses
 
-- [ ] **Skill system.** Simple installs unlock as miles accumulate. Heavier jobs stay
+- [x] **Skill system.** Simple installs unlock as miles accumulate. Heavier jobs stay
       with the shops until the player owns one.
+      Done on 2026-12-18. `MechanicSkill` carries the odometer and grades every listing.
+      **Nothing in this project counted a mile**, which is the thing the item's first
+      sentence named and the build did not have: the only "miles" in the codebase was a
+      speed readout that accumulates nothing. So the miles are added from inside the two
+      verbs that resolve having driven somewhere, `DayWork.Take` and `CircuitRacing.Settle`,
+      each round and each event stating its own distance, because miles a caller has to
+      remember to add are miles that get forgotten.
+      **Simple and heavy are derived from the catalogue's own labour charges** rather than
+      flagged per entry, so a job is heavy relative to the hardest job in the book and
+      re-pricing labour moves the line with it. The suite holds the property the item's
+      second sentence rests on - that the book carries at least one of each.
+      **A shop buys the job, it does not teach it**: the two questions are answered
+      separately, so a shop owner reads as having paid their way out of a heavy job rather
+      than as having learned it.
+      123 assertions in a new `SKILL` suite, and one existing assertion in `DAYWORK` was
+      rewritten rather than deleted: the relief ceiling now falls when a player learns to
+      fit the simple parts, so the grind's bound is read before the loop instead of after.
+      **Three judgement calls, and two problems that are not this item's to fix.** The ten
+      miles per credit of labour, the per-round distances and the per-event distances are
+      mine; neither doc names any of them. And the two holes are named in the log: the board
+      grants miles for errands the player never actually drives, and the only heavy listing
+      in the book is coupe-only, so a sedan player never meets the second half of this item.
+      See the log entry.
 - [ ] **Gas station as a business.** Purchasable, with its own demand.
 - [ ] **Paint shop as a business.** Purchasable; the garage already has paint pricing.
 - [ ] **Property listings.** For sale and for lease, appearing and disappearing over
