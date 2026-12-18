@@ -543,7 +543,7 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       do, and 6 to 28 metres a second as the band a hit is read off are figures neither doc
       names. And a repair restores to mint and leaves no history, deliberately — the history is
       the very next item. See the log entry.
-- [ ] **Value loss on repair, with a floor.** A repaired car is worth less, but
+- [x] **Value loss on repair, with a floor.** A repaired car is worth less, but
       depreciation must bottom out or a well-driven car becomes worthless.
       Done on 2026-12-17. A repair now puts a rebuild on the car's record, and the record is the
       half no repair takes off: the count is per car in `CarOwnership`, what it costs the car is
@@ -570,7 +570,37 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       **Three judgement calls.** 50 per mille a rebuild and a floor at the paper's Used grade are
       figures neither doc names, though both are written as references rather than as numbers.
       And the loaner carries a record like anything else. See the log entry.
-- [ ] **Police in street races.** Not every race. Pull over or run.
+- [x] **Police in street races.** Not every race. Pull over or run.
+      Done on 2026-12-17. `StreetPolice` is whether they turn up and what the player picks.
+      **"Not every race" is a rule rather than a dice roll**, which is the one real design
+      decision here: three terms decide it, two of which the player steers — what is on the line
+      as a share of the dearest car in the paper, how known the face is out there (the yard's own
+      `NightsAttended`, so no counter was added), and the heat the law already has on the car. A
+      small handshake draws nobody however known the player; the biggest draws them; **a whole
+      car on the line is most of the way there on its own**, which is the right shape — the
+      biggest stake in the game is the one that brings the law. The scope doc's own cheap first
+      pass is a heat timer and a dice roll; the timer is taken and the roll is not, for the reason
+      the demand model and the yard's cadence both give.
+      **Running is a gamble, and the gamble is in the night.** How much heat it takes to be caught
+      moves with a per-night figure that is fixed for a date and unreadable across dates, so there
+      are three honest bands: cold and you always get away, hot and you never do, in between it
+      depends on the night. The gate walks all three across 400 nights. `HeatTell` carries no
+      digit, asserted, because a player who can read the exact bar has an inequality rather than a
+      choice.
+      **Nothing is charged, suspended or damaged** — that is the next item, and a season of stops
+      is asserted to move no credits, no cars, no condition and no rebuild. What the two picks
+      already differ by is the night: pulling over calls the race off and cools the law, running
+      keeps the stake standing and heats it. **That makes this the first thing in the build that
+      can take a night away from a player out there.**
+      **A stake is recorded by the verb that strikes it**, not read off the standing handshake,
+      because a handshake can be walked away from and a player who calls the race off as the
+      lights come on has not called off the police. 1460 assertions in a new `POLICE` suite.
+      **Three judgement calls, and one problem that is not mine to fix.** The grace is three
+      nights and the heat figures are mine; neither doc names any of them. The beginner grace is
+      filed by this queue under the item below, but it is a rule about whether they turn up, so it
+      landed here. And **there is still no street race**: four runs have now said it, so a stop
+      interrupts a stake rather than a race, and "keep the winnings if you get away" keeps a night
+      that pays nothing. See the log entry.
 - [ ] **Fines and licence suspension.** Running and getting caught costs more than
       pulling over: heavier fines, suspension, worse wreck. Decide what suspension
       actually blocks. Keep police away from a beginner's first races.

@@ -3,6 +3,112 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-17 18:36 — risk 3: police in street races
+
+Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run took an item instead of logging a skip.
+
+**The topmost unchecked item was already done, and that is the first thing this run fixed.**
+Last run implemented "value loss on repair, with a floor", passed the gate, committed it as
+`1b435b0` and wrote its paragraph into the queue — but its queue commit `f5440bd` added 25
+lines and deleted none, so the `- [ ]` was never flipped. Almost certainly a casualty of the
+document corruption that same run reported and had to undo by hand. A run reading the queue
+literally would have re-implemented an item that is in the tree and gate-verified, which is a
+worse outcome than either skipping or carrying on. The box is ticked, nothing of that item was
+touched, and the item below it was taken as this run's one item.
+
+- Baseline gate before any edit: PASS, 28 suites, return code 0, 11515 assertions. Nothing
+  pre-existing to reveal.
+- `StreetPolice` is the two halves the queue asks for and no more: whether tonight's stake draws
+  them, and what the player picks when it does. The queue splits police in two and the half
+  below this one is "fines and licence suspension", so this item deliberately decides *what
+  happened* and prices none of it.
+- **"Not every race" is a rule rather than a dice roll, and that is the run's one real design
+  decision.** The scope doc's cheap first pass is "a heat timer and a visible pursuer that
+  catches you on a dice roll". The timer is taken and the roll is not, for the reason this
+  project has now given twice: the demand model decayed to nothing because a returning customer
+  was drawn uniformly from a growing roster, and the yard's crowd is a cadence per racer because
+  a player cannot learn that ORTIZ is a regular if ORTIZ is a coin flip. Police a player cannot
+  read are police a player cannot avoid, and a risk nobody can manage is a tax.
+- **Three terms decide it and the player steers two.** What is on the line, as a share of the
+  dearest car in the paper so the yard is measured against the economy rather than against
+  figures typed in the class; how known the face is out there, which is `StreetHangout`'s own
+  `NightsAttended` and so needed no counter of its own; and the heat the law already has. The
+  gate holds the shape against the paper's own prices rather than against numbers: **the
+  smallest handshake in the yard draws nobody even at the notoriety cap, the biggest draws them,
+  and the same biggest handshake from a face nobody knows does not.** A whole car on the line is
+  most of the way there on its own, which is the shape this should have — the biggest stake in
+  the game is the one that brings the law, and a re-priced catalogue re-checks all of it rather
+  than quietly making it a lie.
+- **The gamble in running is in the night rather than in a random number.** How much heat it
+  takes to be caught moves with `PatrolSwingOn`, fixed for a date and unreadable across dates —
+  the cadence trick again. That gives three honest bands, and the gate walks all three across
+  400 nights: below `AlwaysEscapesUnder` nothing in the calendar catches a runner, at
+  `CaughtAtHeat` everything does, and in between both outcomes occur. A flat threshold would
+  have left the middle band empty and made running an inequality to satisfy; a dice roll would
+  have made the first two untestable.
+- **`HeatTell` carries no digit, asserted, and that is load-bearing rather than tidy.** A player
+  who can read the exact bar off the screen does not have a choice, they have arithmetic, and
+  would simply never run above it. Four bands in words, matching the three the arithmetic has
+  plus a cold car. The haggle's two tells set this precedent and the gate enforces it the same way.
+- **Heat is read rather than ticked**: what was written, less a night's cooling for every night
+  since. So nothing has to step it, no verb can forget to, and a save left alone comes back cold
+  without those nights being played. Lying low is a real move, which is the only thing in the
+  build that answers the law.
+- **A stake is recorded by the verb that strikes it**, which is why `NoteStake` exists rather
+  than the police reading the standing handshake. `StreetWager.Offer` and `PinkSlip.Offer` each
+  gained one call. A handshake can be walked away from; a player who calls the race off as the
+  lights come on has called off the race, not the police, and the gate asserts exactly that.
+- **Nothing is charged, suspended or damaged.** A season of 60 stops moves no credits, takes no
+  car, devalues no fleet, damages no condition and writes no rebuild. Fines, the licence and the
+  worse wreck are the next item; paying or charging on a handshake here would rebuild the
+  unbounded finish reward the circuit item closed. What the two picks already differ by is the
+  night — pulling over calls the race off and cools the law, running keeps the stake standing and
+  heats it — so there is a decision to make before a credit is ever attached to it.
+- The lights are drawn on the yard's page, in place of the way out rather than beside it, with
+  PULL OVER and RUN. Both staking cards are one level below that page, so the controller moves
+  the player up to it the moment a stake brings the law: a stop announced where the player is
+  standing with its buttons one BACK away is the dead control this project keeps meeting.
+- 1460 assertions in a new `POLICE` suite, which runs after HANGOUT, WAGER and SLIPS because a
+  stop is drawn by a stake those three own, and after REPAIR and HISTORY because the condition
+  and the rebuild record it reads to prove nothing was charged belong to those two.
+
+Gate after the change: PASS on the first run. 29 suites, return code 0, no `error CS`, no
+`_FAIL`. `DRIP_KINGS_POLICE_PASS` 1460 assertions (new). Every other suite unchanged: STORE 54,
+CLOCK 13, CYCLE 569, CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 54,
+VALUATION 78, CARS 115, OWNERSHIP 99, SELLING 116, ALLOWANCE 24, CUES 105, FITMENT 193,
+DAYWORK 868, CIRCUIT 1326, HANGOUT 2766, WAGER 1118, SLIPS 286, REPAIR 1459, HISTORY 1597,
+TESTER 51, FEEDBACK 85, MVP_SMOKE 26, TRACK 45, BUILD_FLAVOUR 127 — WAGER and SLIPS unchanged
+in particular, which is what says the two `NoteStake` calls added to their staking verbs cost
+those suites nothing. 11515 assertions to 12975.
+
+A note on the run itself: the file and shell tools for this machine were withdrawn and
+re-announced twice partway through, once leaving the new suite half-written. Nothing was
+discarded and nothing was guessed at — the file was finished from the same plan once the tools
+came back, and only the nine paths this run created or edited were ever staged. The five
+untracked items that have sat in this tree since setup were left alone, as always.
+
+In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `4ff1694`.
+
+**Three judgement calls for the owner.** Three nights of grace, and the heat figures — what a
+run adds, what a stop takes off, what a night takes off by itself, and where the bands sit — are
+all mine; neither doc names any of them. The grace is the one worth an eye: the scope doc says
+"early races probably should not draw police at all" and this queue files that sentence under
+the *fines* item, but it is a rule about whether they turn up rather than about what they cost,
+so it landed here. Say if three nights is the wrong number or the wrong unit.
+
+**And the thing this item cannot fix, now said for the fourth run running.** There is no street
+race. The yard's cars are parked blocks, nothing on any course can beat you, and this queue goes
+wager, pink slips, damage, police — with no item anywhere for the race all four of them exist to
+settle. So a stop interrupts a *stake* rather than a race, and the scope doc's "keep the
+winnings if you get away" keeps a night that pays nothing. This run got more out of that than
+the last three did, because a night is now a thing that can be taken away, but the next item
+prices a stop — and a fine for interrupting a race that never happened is the first place where
+the missing race stops being merely unsatisfying and starts being wrong. **That needs an owner
+decision before the fines item is taken.**
+
 ## 2026-12-17 12:36 — risk 2: value loss on repair, with a floor
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
