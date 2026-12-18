@@ -9,6 +9,11 @@ namespace DripKings.MVP
     /// sign-up card rather than a serialized field nobody sees, and "no police" is the
     /// absence of the risk items further down the queue.
     ///
+    /// <para><b>"No police" survived the police item, and it means what it says.</b> Nobody
+    /// patrols a sanctioned event. What a suspended licence closes is the gate rather than the
+    /// course: see <see cref="PolicePenalty"/> for why this lane is the only one a ban touches,
+    /// and <see cref="WhyUnavailable"/> for where it is read.</para>
+    ///
     /// <para><b>The payout this replaces was neither known nor bounded.</b>
     /// <see cref="CheckpointRace"/> carried <c>finishReward = 50</c> and handed it over
     /// through <c>LocalGarage.AwardCredits</c> on every finish. Nothing told a player it was
@@ -300,6 +305,16 @@ namespace DripKings.MVP
             string shut = DayNightCycle.WhyShut(Lane);
             if (shut != null) return shut;
 
+            // The one thing a suspended licence blocks in this build, and the reason it is
+            // this one is in PolicePenalty: the sanctioned card is the best legal income
+            // there is and a sanctioned card is the thing you need a licence for, while the
+            // day-work board and the tablet stay open so a banned player is never stranded.
+            // "No police" above is still true of this lane - there is no patrol at a
+            // sanctioned event, there is a gate that reads your licence. Checked after the
+            // open entry so a ban laid down after an entry was paid cannot eat the fee.
+            string licence = PolicePenalty.WhyNoLicence();
+            if (licence != null) return licence;
+
             if (WonToday(index))
                 return "Already run today. The card is redrawn in the morning.";
 
@@ -332,6 +347,7 @@ namespace DripKings.MVP
                                  SimulationClock.Phase == DayPhase.Night
                 ? "AT SUNRISE"
                 : "CLOSED";
+            if (PolicePenalty.Suspended) return "NO LICENCE";
             if (WonToday(index)) return "RUN TODAY";
             if (ClassifiedsMarket.Credits < events[index].EntryFee) return "ENTRY UNPAID";
             return "CLOSED";

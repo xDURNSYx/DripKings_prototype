@@ -312,6 +312,24 @@ namespace DripKings.MVP
         }
 
         /// <summary>
+        /// Hands over as much of the outstanding fines as the balance covers, and says what
+        /// happened in the card's own notice slot.
+        ///
+        /// <para>On the circuit card rather than anywhere else because that is the only screen
+        /// in the build a suspension is felt on, so it is where a player comes looking. A part
+        /// payment is allowed and reported: a player working their way back out of a ban should
+        /// see the figure fall rather than be told to come back with all of it.</para>
+        /// </summary>
+        private void PayFines()
+        {
+            int paid = PolicePenalty.PayOff();
+            circuitNotice = paid <= 0
+                ? "Nothing was handed over. " + PolicePenalty.LicenceLine()
+                : "Paid " + paid + " CR of fines. " + PolicePenalty.LicenceLine();
+            MarkUiDirty();
+        }
+
+        /// <summary>
         /// Opens the yard's page: who is out there tonight, who the player has met, and the
         /// way out to it. On the hub rather than the tablet for the circuit's reason - arriving
         /// ends with a course being loaded, and the hub is the only screen that loads one.

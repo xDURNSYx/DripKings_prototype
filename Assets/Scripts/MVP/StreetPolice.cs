@@ -39,14 +39,14 @@ namespace DripKings.MVP
     /// haggle's tells do, because the alternative is a threshold a player reads off the screen
     /// and then simply never crosses - a choice with an arithmetic answer is not a choice.</para>
     ///
-    /// <para><b>Nothing is charged here, and that is the next queue item rather than a gap.</b>
-    /// The queue splits police in two: this item is whether they turn up and what the player
-    /// picks, and "fines and licence suspension" is what each pick costs. So pulling over takes
-    /// no credits, being caught takes no licence, and running damages nothing. What the two
-    /// picks already differ by is the night and the heat: pull over and the stake is off and
-    /// the law cools, run and you keep your night and they want you more. The gate asserts a
-    /// season of stops moves no credits, no cars and no damage, exactly as the wager and slip
-    /// suites assert the same of a handshake.</para>
+    /// <para><b>What a pick costs is priced next door.</b> The queue splits police in two:
+    /// this class is whether they turn up and what the player picks, and
+    /// <see cref="PolicePenalty"/> is what each pick costs - the fine, the licence and the
+    /// wreck. Both verbs here call it, as their last act before the night is called off, so
+    /// that a stop cannot be resolved without being priced; no screen may price one itself.
+    /// What the two picks differ by before any credit moves is still the night and the heat:
+    /// pull over and the stake is off and the law cools, run and you keep your night and they
+    /// want you more.</para>
     ///
     /// <para><b>What this cannot do is settle the race, because there is no race.</b> Four
     /// runs have now said it: the yard's cars are parked blocks, nothing on any course can beat
@@ -392,17 +392,21 @@ namespace DripKings.MVP
         /// <see cref="StopCooling"/> because a car that pulls over is a car they have had their
         /// word with.
         ///
-        /// <para>No credits move and no licence is touched: what a stop costs is the next queue
-        /// item. What it costs tonight is the night, which is the first thing in this build that
-        /// can take one off a player.</para>
+        /// <para>A roadside fine is charged, and that is all: no licence is touched and the car
+        /// is not harmed. <see cref="PolicePenalty"/> prices it off what was on the line and
+        /// caps it at what the player is holding, so pulling over can never leave a debt. The
+        /// other thing it costs is the night, which is the first thing in this build that can
+        /// take one off a player.</para>
         /// </summary>
         public static Outcome PullOver()
         {
             if (!ShowsUpTonight) return Outcome.None;
 
+            int staked = StakeTonight;
             SetHeat(Heat - StopCooling);
             Count(StopsKey);
             Record(Outcome.PulledOver);
+            PolicePenalty.Settle(Outcome.PulledOver, staked);
             CallOffTheNight();
             return Outcome.PulledOver;
         }
@@ -418,20 +422,23 @@ namespace DripKings.MVP
         /// does, and leaves the car as hot as the save can record - which is what makes the
         /// third run in a bad week a different proposition from the first.</para>
         ///
-        /// <para>Nothing is charged, nothing is suspended and nothing is damaged. The scope
-        /// doc's "heavier fines, a suspended licence, and a worse wreck" is the next item on
-        /// the queue, and this one is deliberately the half that decides <i>what happened</i>
-        /// rather than the half that prices it.</para>
+        /// <para>Getting away costs nothing but the heat above: they did not get you, so there
+        /// is nobody to fine. Being caught is where the scope doc's "heavier fines, a suspended
+        /// licence, and a worse wreck" all land at once - <see cref="PolicePenalty"/> prices all
+        /// three, and it is called from in here rather than by a screen so that no stop can go
+        /// round it.</para>
         /// </summary>
         public static Outcome Run()
         {
             if (!ShowsUpTonight) return Outcome.None;
 
+            int staked = StakeTonight;
             if (CaughtOn(SimulationClock.Day, Heat))
             {
                 SetHeat(CaughtHeat);
                 Count(CaughtKey);
                 Record(Outcome.Caught);
+                PolicePenalty.Settle(Outcome.Caught, staked);
                 CallOffTheNight();
                 return Outcome.Caught;
             }
@@ -439,6 +446,7 @@ namespace DripKings.MVP
             SetHeat(Heat + RunHeat);
             Count(RunsKey);
             Record(Outcome.GotAway);
+            PolicePenalty.Settle(Outcome.GotAway, staked);
             return Outcome.GotAway;
         }
 
@@ -474,16 +482,16 @@ namespace DripKings.MVP
         }
 
         /// <summary>
-        /// What the page says when the lights come on: what is happening, what is on the line,
-        /// and - said rather than left to be found out - that neither answer costs anything yet.
+        /// What the page says when the lights come on: what is happening, and - said before the
+        /// pick rather than discovered after it - what each answer costs.
         /// </summary>
         public static string Notice()
         {
             if (!ShowsUpTonight) return "";
-            return HeatTell() + "  Pull over and the race is off and they lose interest; run " +
-                   "and the race still stands and they want you more. Neither costs credits or " +
-                   "a licence in this build: fines and suspension are the next item on the " +
-                   "queue, and there is still no street race for a stop to interrupt.";
+            return HeatTell() + "  Pull over and the race is off, they lose interest, and you " +
+                   "pay a fine out of what is on you. Run and the race still stands and they " +
+                   "want you more - but if they have you it is a heavier fine, your licence " +
+                   "for " + PolicePenalty.SuspensionNights + " nights, and a bent car.";
         }
 
         /// <summary>The badge beside the choice, in two or three words.</summary>
@@ -505,17 +513,15 @@ namespace DripKings.MVP
             switch (outcome)
             {
                 case Outcome.PulledOver:
-                    return "You pull over and take the talking-to. The race is off and the " +
-                           "night out here is over. Nothing was charged: what a stop costs is " +
-                           "the next item on the queue.";
+                    return ("You pull over and take the talking-to. The race is off and the " +
+                            "night out here is over. " + PolicePenalty.ChargeLine()).TrimEnd();
                 case Outcome.GotAway:
                     return "You get away. The race still stands and nothing was taken - but " +
                            "they have your car now, and the next time out they will be looking " +
                            "harder.";
                 case Outcome.Caught:
-                    return "They have you. The race is off and this car is as known as it " +
-                           "gets. Nothing was charged yet: fines and the licence are the next " +
-                           "item on the queue.";
+                    return ("They have you. The race is off and this car is as known as it " +
+                            "gets. " + PolicePenalty.ChargeLine()).TrimEnd();
                 default:
                     return WhyNoStop() ?? "Nobody is on you.";
             }

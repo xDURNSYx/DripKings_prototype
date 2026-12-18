@@ -120,10 +120,20 @@ namespace DripKings.EditorTools
             // SLIPS, and whether anybody turns up to stop it is this. It runs after all three
             // because a stop is drawn by a stake those suites own - a cadence or a band that
             // moved should name itself there rather than surface here as police who never come.
-            // It runs after REPAIR and HISTORY for the sharper reason: this suite's load-bearing
-            // claim is that a season of stops charges nothing and damages nothing, and the
-            // condition and the rebuild record it reads to prove that belong to those two.
+            // It runs after REPAIR and HISTORY for the sharper reason: this suite reads a car's
+            // condition and its rebuild record to prove that a season of stops takes no car and
+            // writes no rebuild, and both of those belong to those two.
             ("POLICE",      StreetPoliceSmokeTests.Run),
+            // Then what a stop costs, which is the other half of the same night. POLICE runs
+            // first because a price can only be proved on a stop that happened, and every
+            // catch in this suite is got through the real verbs. It runs after CIRCUIT because
+            // the one thing a suspension blocks is that card, after DAYWORK because every fine
+            // ceiling is measured in days of that board and the way out of a ban is walked on
+            // it, and after REPAIR because the wreck is read as a bill through the repair item
+            // rather than as a cost of its own - a purse, a board or an impact rule that moved
+            // should name itself in those three rather than surface here as a fine nobody can
+            // work off.
+            ("PENALTY",     PolicePenaltySmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),

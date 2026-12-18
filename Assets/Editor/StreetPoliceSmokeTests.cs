@@ -39,11 +39,12 @@ namespace DripKings.EditorTools
     /// <see cref="StreetPolice.NoteStake"/> exists at all rather than the police reading the
     /// standing stake.</para>
     ///
-    /// <para><b>Nothing is charged.</b> A season of stops moves no credits, no cars, no
-    /// condition and no repair history, because fines, the licence and the worse wreck are the
-    /// next item on the queue. The wager and slip suites assert the same of a handshake and of
-    /// a slip, and for the same reason: an item that quietly paid out would rebuild the
-    /// unbounded finish reward the circuit item closed.</para>
+    /// <para><b>Every stop is charged, and nothing else about it has changed.</b> A season of
+    /// stops now costs credits - the fines item made this suite's old "nothing is charged"
+    /// false on purpose - and the credits gone agree to the credit with what
+    /// <see cref="PolicePenalty.FinesPaid"/> recorded, which is how the gate knows no stop went
+    /// round the price. What a stop still never does is take a car or write a rebuild on one.
+    /// The prices, the ban and the wreck belong to the PENALTY suite.</para>
     ///
     /// <para><b>The tell never carries a digit.</b> A player who can read the exact bar off the
     /// screen has an inequality rather than a choice, so the gate fails on a figure appearing
@@ -83,7 +84,7 @@ namespace DripKings.EditorTools
                     RunningEscalates(ref assertions);
                     HeatCools(ref assertions);
                     ThroughTheRealVerbs(ref assertions);
-                    NothingIsCharged(ref assertions);
+                    TheStopIsPriced(ref assertions);
                     CorruptSaves(ref assertions);
                     KeysAndClearing(ref assertions);
                     Wording(ref assertions);
@@ -650,14 +651,18 @@ namespace DripKings.EditorTools
                 "the car is still the player's - a stop is not a seizure", ref count);
         }
 
-        // --------------------------------------------------------------- nothing is charged
+        // ------------------------------------------------------------ the stop is priced
 
         /// <summary>
-        /// Fines, the licence and the worse wreck are the next item on the queue, so a season
-        /// of being stopped moves no credits, no cars, no condition and no repair history. The
-        /// wager and slip suites hold the same line about a handshake, for the same reason.
+        /// A season of stops costs credits, and costs them through the market's one debit verb.
+        /// This section used to assert the opposite, on purpose: the police item deliberately
+        /// shipped without a price and said so, and the fines item is what made it false. What
+        /// it holds now is the join rather than the prices - that no stop resolves without
+        /// being charged, that the credits gone and the fines recorded agree to the credit, and
+        /// that a stop still takes no car and writes no rebuild. The figures themselves,
+        /// the ban and the wreck are PENALTY's.
         /// </summary>
-        private static void NothingIsCharged(ref int count)
+        private static void TheStopIsPriced(ref int count)
         {
             ResetWorld();
             StandNightOn(60, ref count);
@@ -686,20 +691,32 @@ namespace DripKings.EditorTools
                 stops++;
             }
 
-            Assert(stops > 0, "the season carried stops to be charged for", ref count);
-            Assert(ClassifiedsMarket.Credits == credits,
-                "and not one credit moved in either direction", ref count);
+            Assert(stops > 0, "the season carried stops to be priced", ref count);
+            Assert(StreetPolice.Encounters == stops,
+                "every stop in the season is on the record", ref count);
+
+            // What this suite still owns after the fines item: a stop costs credits and
+            // nothing else, and every credit it costs went through the market's one debit
+            // verb. The fines, the ban and the wreck are PENALTY's to prove in detail.
+            Assert(ClassifiedsMarket.Credits < credits,
+                "a season of stops costs credits now - the fines item landed", ref count);
+            Assert(ClassifiedsMarket.Credits + PolicePenalty.FinesPaid == credits,
+                "and every credit it cost is on the fines record, to the credit", ref count);
             Assert(CarOwnership.Count == owned && CarOwnership.Owns(carId),
                 "no car was taken", ref count);
-            Assert(CarOwnership.FleetValue == fleet,
-                "and none was devalued", ref count);
-            Assert(CarOwnership.ConditionOf(carId) == condition,
-                "running damaged nothing - the worse wreck is the next item too", ref count);
             Assert(CarOwnership.RepairsOf(carId) == repairs,
-                "and nothing was written on the car's history", ref count);
-            Assert(StreetPolice.Encounters == stops,
-                "every stop in the season is on the record for the fines item to price",
-                ref count);
+                "and nothing was written on the car's rebuild record - a wreck is damage, " +
+                "not a repair", ref count);
+
+            // The fleet is worth less only because the car is bent, never because a stop
+            // reached past the condition into the valuation itself.
+            if (CarOwnership.ConditionOf(carId) == condition)
+                Assert(CarOwnership.FleetValue == fleet,
+                    "an unbent car is worth what it was", ref count);
+            else
+                Assert(CarOwnership.ConditionOf(carId) < condition &&
+                       CarOwnership.FleetValue < fleet,
+                    "a bent one is worth less, and bent is the only reason it is", ref count);
         }
 
         // ------------------------------------------------------------------- bad saves
@@ -861,6 +878,7 @@ namespace DripKings.EditorTools
         private static void ResetWorld()
         {
             StreetPolice.ClearRecord();
+            PolicePenalty.ClearRecord();
             StreetWager.ClearRecord();
             PinkSlip.ClearRecord();
             StreetHangout.ClearRecord();

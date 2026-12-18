@@ -502,10 +502,28 @@ namespace DripKings.MVP
             }
 
             // What the card last said back, or what the card is for. The same slot either
-            // way, so a refusal cannot land somewhere a player is not already looking.
-            DripKingsUi.Label(pageRoot, "Notice", 190f, 500f, 890f, 56f,
-                circuitNotice.Length > 0 ? circuitNotice : CircuitRacing.CardNotice, 14,
-                circuitNotice.Length > 0 ? DripKingsUi.Gold : DripKingsUi.Muted);
+            // way, so a refusal cannot land somewhere a player is not already looking. The
+            // licence line takes the slot while a ban is running, because this card is the
+            // only place in the build a suspension is felt and so the only place a player
+            // will come looking for the reason.
+            bool owing = PolicePenalty.InDebt && ClassifiedsMarket.Credits > 0;
+            DripKingsUi.Label(pageRoot, "Notice", 190f, 500f, owing ? 680f : 890f, 56f,
+                circuitNotice.Length > 0 ? circuitNotice
+                    : PolicePenalty.Suspended ? PolicePenalty.LicenceLine()
+                    : CircuitRacing.CardNotice, 14,
+                circuitNotice.Length > 0 || PolicePenalty.Suspended
+                    ? DripKingsUi.Gold
+                    : DripKingsUi.Muted);
+
+            // The way out of a ban, on the card the ban is read from. A debt with no button
+            // anywhere is a permanent suspension wearing a timer, which is the softlock this
+            // item was not allowed to build; the button is drawn only while something is
+            // owed, so it is never a control that refuses.
+            if (owing)
+                DripKingsUi.TextButton(pageRoot, "Pay Fines", 886f, 497f, 196f, 52f,
+                    PolicePenalty.CanClearDebt
+                        ? "PAY FINES  - " + PolicePenalty.Owed + " CR"
+                        : "PAY WHAT YOU CAN", PolicePenalty.CanClearDebt, 15, PayFines);
 
             DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO MENU",
                 false, 20, OpenHub);
