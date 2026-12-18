@@ -63,6 +63,15 @@ namespace DripKings.EditorTools
             // after CUES because a wrong part earns a cue, so a cue table that broke should
             // name itself above rather than surface here as a nudge pointing the wrong way.
             ("FITMENT",     PartFitmentSmokeTests.Run),
+            // Then the skill, which grades the same catalogue a third way: what a part costs
+            // is CLASSIFIEDS, what it goes on is FITMENT, and who is allowed to fit it is
+            // this. It runs after both because the simple/heavy line is derived from the
+            // catalogue's own labour charges, so a labour figure that moved should name
+            // itself there rather than surface here as a book with no shop jobs left in it.
+            // It runs before DAYWORK and CIRCUIT for the sharper reason: those two are where
+            // miles now come from, and a board or a card that stopped granting them should
+            // fail as a board or a card after this suite has proved the ladder itself.
+            ("SKILL",       MechanicSkillSmokeTests.Run),
             // Then the day-work board, which is priced off the parts catalogue and the
             // cheapest car and gated by the cycle table: a price, a discount or a lane that
             // moved should name itself in one of the suites above before it surfaces here as

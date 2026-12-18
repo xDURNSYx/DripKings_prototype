@@ -543,7 +543,11 @@ namespace DripKings.MVP
                         FontStyles.Bold, false);
                 else
                     DripKingsUi.SmallButton(root, "Install " + i, 875f, y + 7f, 220f, 35f,
-                        (ClassifiedsMarket.OwnsShop ? "SELF-INSTALL " : "INSTALL ")
+                        // Reads the one question about the bill rather than asking after the
+                        // shop: a player who has driven the miles fits a simple part
+                        // themselves and should be told so, and a shop owner reads exactly
+                        // what they read before.
+                        (MechanicSkill.NoLabourCharge(i) ? "SELF-INSTALL " : "INSTALL ")
                         + ClassifiedsMarket.LaborPrice(i) + " CR",
                         () => InstallPart(index, part.Name));
             }

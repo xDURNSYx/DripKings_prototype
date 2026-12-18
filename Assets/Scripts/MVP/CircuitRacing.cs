@@ -75,7 +75,7 @@ namespace DripKings.MVP
         public sealed class Event
         {
             internal Event(string id, string name, string sceneName, string description,
-                int entryFee, int purse)
+                int entryFee, int purse, int miles)
             {
                 Id = id;
                 Name = name;
@@ -83,6 +83,7 @@ namespace DripKings.MVP
                 Description = description;
                 EntryFee = entryFee;
                 Purse = purse;
+                Miles = miles;
             }
 
             /// <summary>
@@ -112,6 +113,14 @@ namespace DripKings.MVP
             /// <summary>What finishing pays, in whole credits. Known before the entry is paid.</summary>
             public int Purse { get; }
 
+            /// <summary>
+            /// How far the course is, in whole miles. The one thing on this card that is
+            /// genuinely driven rather than pressed: a purse is settled at a finish line in a
+            /// scene, so these miles are the only ones in the build a player actually covers.
+            /// The figures are this run's judgement and neither doc names them.
+            /// </summary>
+            public int Miles { get; }
+
             /// <summary>What a finish is actually worth once the entry is paid for.</summary>
             public int NetPurse => Purse - EntryFee;
         }
@@ -127,9 +136,9 @@ namespace DripKings.MVP
         private static readonly Event[] events =
         {
             new Event("street-sprint", "DISTRICT SPRINT", TrackCatalog.StreetTrackScene,
-                "Four gates round the test district. One lap, flag to flag.", 10, 60),
+                "Four gates round the test district. One lap, flag to flag.", 10, 60, 3),
             new Event("coast-open", "FRONT BEACH OPEN", TrackCatalog.CoastRunScene,
-                "The full coast run, west end to the Hathaway Bridge.", 25, 150)
+                "The full coast run, west end to the Hathaway Bridge.", 25, 150, 9)
         };
 
         private static ISimulationStore Store => SimulationStore.Current;
@@ -433,6 +442,12 @@ namespace DripKings.MVP
             Store.SetInt(WonKey(race.Id), SimulationClock.Day);
             Store.SetInt(EarnedKey, Earned + race.Purse);
             ClearEntry();
+
+            // The course was driven, so the miles go on the odometer from inside the verb
+            // that settles it rather than from the scene that called it. Only a settled
+            // finish earns them: a practice lap pays nothing and teaches nothing, which keeps
+            // the odometer a record of races run rather than of laps left running.
+            MechanicSkill.Drive(race.Miles);
             return race.Purse;
         }
 

@@ -26,6 +26,14 @@ namespace DripKings.EditorTools
                 "DripKings.Classifieds.MechanicShop",
                 "DripKings.Classifieds.MechanicApplication"
             };
+            // The odometer, because labour is now priced off it. This suite is the last one
+            // that still works against the player's own PlayerPrefs rather than an isolated
+            // store, and the skill item is what turned that from a style difference into a
+            // hazard: an owner's real save carrying a few hundred miles would make every
+            // labour charge below read as nought and fail this suite on their machine and
+            // nowhere else. Named through MechanicSkill.Keys() rather than spelled, so the
+            // next key the odometer gains is restored without this list being edited again.
+            keys.AddRange(MechanicSkill.Keys());
             for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
             {
                 keys.Add("DripKings.Classifieds.PartOwned." + i);

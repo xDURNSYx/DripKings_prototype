@@ -439,10 +439,18 @@ namespace DripKings.EditorTools
                         DayWork.ClearRecord();
                     }
 
-                    Assert(DayWork.HighestReachableBalance <
-                           ClassifiedsMarket.MechanicShopPrice,
+                    // Read before the grind rather than after it, which the skill item made
+                    // load-bearing: the ceiling is priced at what this player pays for a car
+                    // and a part, and a player who drives two hundred days of errands learns
+                    // to fit the simple ones and so pays less. The bound therefore falls part
+                    // way through the loop below, and the balance earned under the old one is
+                    // bounded by the old one. Since the ceiling can only ever fall - the next
+                    // assertion in TheCeiling holds that for the shop and this one for skill -
+                    // the figure read here bounds every day of the grind.
+                    int bound = DayWork.HighestReachableBalance;
+                    Assert(bound < ClassifiedsMarket.MechanicShopPrice,
                         "the most day work can ever leave in a balance is under the price of " +
-                        "a shop: " + DayWork.HighestReachableBalance + " against " +
+                        "a shop: " + bound + " against " +
                         ClassifiedsMarket.MechanicShopPrice + " (shop owned: " + ownsShop + ")",
                         ref count);
 
@@ -458,9 +466,14 @@ namespace DripKings.EditorTools
                         SimulationClock.AdvanceDay();
                     }
 
-                    Assert(highest <= DayWork.HighestReachableBalance,
+                    Assert(highest <= bound,
                         GrindDays + " days of grinding never passed the stated bound: " +
-                        highest + " against " + DayWork.HighestReachableBalance, ref count);
+                        highest + " against " + bound, ref count);
+                    Assert(DayWork.HighestReachableBalance <= bound,
+                        "and the bound itself only ever fell across the grind: " +
+                        DayWork.HighestReachableBalance + " against " + bound +
+                        ". A bound that rose while the board was being worked would mean the " +
+                        "figure read before the loop stopped bounding it", ref count);
                     Assert(highest > 0, "and the grind did earn something", ref count);
                 }
             }

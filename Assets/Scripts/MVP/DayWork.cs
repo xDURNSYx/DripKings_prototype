@@ -64,12 +64,13 @@ namespace DripKings.MVP
         /// <summary>One listing on the board: who wants what, and what it pays.</summary>
         public sealed class Job
         {
-            internal Job(string id, string name, string description, int pay)
+            internal Job(string id, string name, string description, int pay, int miles)
             {
                 Id = id;
                 Name = name;
                 Description = description;
                 Pay = pay;
+                Miles = miles;
             }
 
             /// <summary>
@@ -87,6 +88,15 @@ namespace DripKings.MVP
 
             /// <summary>What one round pays, in whole credits.</summary>
             public int Pay { get; }
+
+            /// <summary>
+            /// How far the round is driven, in whole miles. Stated per round rather than
+            /// derived from <see cref="Pay"/>, which would have been the easy derivation and
+            /// the wrong one: the lot shuffle pays best and is the shortest drive of the
+            /// three, so pay is not a distance wearing another name. These figures are the
+            /// run's judgement and neither doc names them.
+            /// </summary>
+            public int Miles { get; }
         }
 
         // Three rounds, cheapest first, so the board reads as a ladder within a day rather
@@ -99,11 +109,11 @@ namespace DripKings.MVP
         private static readonly Job[] jobs =
         {
             new Job("parts-run", "PARTS COUNTER RUN",
-                "Fetch a box from DAUTO ZONE and drop it at the garage.", 18),
+                "Fetch a box from DAUTO ZONE and drop it at the garage.", 18, 4),
             new Job("beach-delivery", "FRONT BEACH DELIVERY",
-                "Six drops along Front Beach Road before the traffic builds.", 28),
+                "Six drops along Front Beach Road before the traffic builds.", 28, 18),
             new Job("lot-shuffle", "DEALER LOT SHUFFLE",
-                "Shift a dealer's trade-ins across the lot. Cash at the end of the day.", 40)
+                "Shift a dealer's trade-ins across the lot. Cash at the end of the day.", 40, 2)
         };
 
         private static ISimulationStore Store => SimulationStore.Current;
@@ -311,6 +321,15 @@ namespace DripKings.MVP
             Store.SetInt(WorkedKey(job.Id), SimulationClock.Day);
             Store.SetInt(EarnedKey, Earned + job.Pay);
             Store.Save();
+
+            // The round was driven, so the miles go on the odometer here rather than being
+            // left to whichever screen pressed the button: miles a caller has to remember to
+            // add are miles that get forgotten, and a skill that unlocks on one screen and
+            // not another is worse than no skill. The refusal is ignored on purpose - Drive
+            // only ever refuses an overflow, and a save two billion miles in passed every
+            // threshold in the catalogue a very long time ago, so an ignored refusal cannot
+            // cost a player a skill they have not already earned.
+            MechanicSkill.Drive(job.Miles);
             return true;
         }
 

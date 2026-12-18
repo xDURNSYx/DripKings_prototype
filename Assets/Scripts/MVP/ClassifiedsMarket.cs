@@ -109,6 +109,14 @@ namespace DripKings.MVP
         public static Part GetPart(int index) => IsValid(index) ? Catalog[index] : default;
 
         /// <summary>
+        /// Whether this index names a listing at all. Public because
+        /// <see cref="MechanicSkill"/> has to answer questions about a listing without being
+        /// able to tell a missing one from a free one: a skill class that read a defaulted
+        /// part would have said a non-listing was a simple job with nought labour on it.
+        /// </summary>
+        public static bool IsListing(int index) => IsValid(index);
+
+        /// <summary>
         /// What a listing fits. <see cref="PartFitment.Unknown"/> when the index is not a listing,
         /// following the market's habit of answering an invalid index with nothing rather than
         /// throwing.
@@ -160,7 +168,10 @@ namespace DripKings.MVP
         public static bool InstalledPart(int index) =>
             IsValid(index) && Store.GetInt(InstalledKey(index), 0) == 1;
 
-        // Owning a mechanic shop unlocks wholesale discounts and the skill to self-install.
+        // Owning a mechanic shop unlocks wholesale discounts, and fits anything for nothing
+        // because the job is done on the owner's own lift. What a player without a shop can
+        // fit themselves is miles driven, and only for the simple half of the catalogue:
+        // see MechanicSkill.
 
         /// <summary>What a listing costs over the counter, before any discount.</summary>
         public static int RetailPartPrice(int index) => IsValid(index) ? Catalog[index].Price : 0;
@@ -183,10 +194,28 @@ namespace DripKings.MVP
         public static int PartPrice(int index) =>
             OwnsShop ? WholesalePartPrice(index) : RetailPartPrice(index);
 
+        /// <summary>
+        /// What a shop charges to fit this listing, before anyone's hands or lift come into
+        /// it. The labour twin of <see cref="RetailPartPrice"/>, and split out for the same
+        /// kind of reason: <see cref="MechanicSkill"/> grades a job by how much labour it
+        /// carries, and grading it by <see cref="LaborPrice"/> - which asks the skill class
+        /// whether the job is free - would be an unbounded recursion rather than a wrong
+        /// figure.
+        /// </summary>
+        public static int RetailLaborPrice(int index) => IsValid(index) ? Catalog[index].Labor : 0;
+
+        /// <summary>
+        /// What fitting this listing costs <i>this</i> player: nothing when they can do it
+        /// themselves or own the shop it would be done in, the counter charge otherwise.
+        ///
+        /// The two ways of paying nothing are one question here and two in
+        /// <see cref="MechanicSkill.NoLabourCharge"/>, which is where they belong: this verb
+        /// only ever wanted a price.
+        /// </summary>
         public static int LaborPrice(int index)
         {
             if (!IsValid(index)) return 0;
-            return OwnsShop ? 0 : Catalog[index].Labor;
+            return MechanicSkill.NoLabourCharge(index) ? 0 : Catalog[index].Labor;
         }
 
         public static bool BuyPart(int index)
