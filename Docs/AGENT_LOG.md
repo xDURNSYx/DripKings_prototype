@@ -80,7 +80,7 @@ Editor was shut, so the run took an item.
   lines.
 - In-game credits only. No token, no convertibility, no real-world value.
 
-Verdict: PASS. Commit `64100db`.
+Verdict: PASS. Commit `d15108d`.
 
 **The answer, with the figures the suite now prints into its own marker line.** The forecourt
 pays for itself on **day 30** - 950 CR back at 3 CR a fill - and over 150 days captures **96%**
