@@ -3,6 +3,104 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-18 00:36 — risk 4: fines and licence suspension
+
+Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run took an item.
+
+- Baseline gate before any edit: PASS, 29 suites, return code 0, 12975 assertions, 79 seconds.
+  Nothing pre-existing to reveal.
+- `PolicePenalty` prices what `StreetPolice` decided. The queue split police in two and this is
+  the second half, so the class decides nothing about whether they turn up; it is called from
+  inside `PullOver` and `Run` as their last act, which is the one structural decision worth
+  naming: **a price a caller has to remember to apply is a price that gets forgotten**, and the
+  gate can only assert that no stop goes unpriced if no stop can go round the verb. The two
+  `NoteStake` calls last run took the same shape.
+- **The two picks are different kinds of thing rather than two sizes of one, and that is how
+  the item's own sentence reads.** "Heavier fines, suspension, worse wreck" is three
+  escalations, so a pull-over is a roadside fine and nothing else, a catch is all three at
+  once, and getting away costs only the heat the police item already wrote. The gate asserts
+  the three separately: a suite that only compared the two fines would pass a build where
+  pulling over also took your licence.
+- **Fines are a share of the stake, capped in days of the day-work board.** A share alone is a
+  trap - a pink slip on the dearest car in the paper fines a broke player more than this
+  economy can produce in a month, and **a punishment nobody can work off is not a punishment,
+  it is the end of the save**. So the ceiling is `DayWork.FullBoardPay` times a stated number
+  of days, derived rather than typed, which means re-pricing the jobs moves the ceiling with
+  them: one day's board for a pull-over, a week for a catch. The gate sweeps every car value in
+  the paper against both picks.
+- **A pull-over is capped a second time at what is on you, and that is load-bearing rather than
+  flavour.** The licence is held while anything is owed, so if a pull-over could leave a debt it
+  would leak a suspension into the pick that is not supposed to carry one. Capping it at the
+  balance means only a catch can ever owe, and a catch always imposes a ban, so "banned or in
+  debt" is one honest condition needing no second flag. Swept across every stake in the paper
+  against a pocket from empty upward, because the case that matters is the one nobody would
+  think to try: a broke player stopped over a car.
+- **What suspension blocks is the sanctioned circuit and nothing else. That is the run's one
+  real design decision and the item asked for it by name.** Three answers were on the table.
+  Blocking everything bricks the save - a banned player with no income has no way back, which
+  is the dead end the repair item closed and the relief ceiling exists to prevent. Blocking the
+  yard is self-defeating twice: it would mean the law's punishment for street racing is that
+  you may not street race, which removes the tension instead of creating it, and it strands a
+  player whose only asset is a stake. The circuit is the answer with teeth and no softlock -
+  the best legal income in the build, and a sanctioned card is exactly the thing a licence is
+  for. The board stays open because it is the floor under the whole economy, and the tablet
+  keeps no hours, so selling a car or a part back is reachable at any time. **A banned player is
+  pushed toward the two things this game has always offered a broke one and loses only the
+  thing they were caught abusing.** The circuit's own "no police" survives intact: nobody
+  patrols a sanctioned event, there is a gate that reads your licence.
+- **The way out is walked rather than asserted.** A caught, broke, banned player with no car to
+  sell is put on the board and the days are played until the fines are paid and the licence
+  comes back, inside a bound this suite imposes rather than reads. That is the only honest
+  check on the fine ceiling: a figure compared with another figure would pass on a build where
+  the board could not actually reach it. The button that clears a debt is on the circuit card,
+  drawn only while something is owed and only while there is something to pay with, because a
+  debt with no button anywhere is a permanent suspension wearing a timer.
+- **The ban is a date, not a counter.** Nights are read off the clock the way `Heat` is, so
+  nothing steps it, no verb can forget to, and the gate skips a month in one call to prove a
+  save left alone comes back legal without those nights being played. A second ban extends from
+  tonight rather than stacking, so two bad nights cannot compound into a save nobody waits out.
+- **The wreck is damage, not a rebuild.** It writes condition down and leaves the rebuild record
+  alone, so it arrives at the shop as a bill through the repair item rather than as a second
+  currency; a wreck that aged the history would price the next repair twice. Sized at twice
+  `CarRepair.WorstImpactDamage`, so "worse wreck" is stated against that item's scale. The
+  loaner takes it too.
+- A ban laid down after an entry was paid for does not eat the fee: the card answers a paid grid
+  before it reads the licence, and the gate holds exactly that ordering.
+- 681 assertions in a new `PENALTY` suite. **The police suite's old "nothing is charged" section
+  was rewritten rather than deleted.** That section asserted a deliberate not-yet, and this item
+  is what made it false; it now holds the join instead - that a season of stops costs credits,
+  that the credits gone and `FinesPaid` agree to the credit, and that a stop still takes no car
+  and writes no rebuild.
+
+Gate after the change: PASS on the third run. 30 suites, return code 0, no `error CS`, no
+`_FAIL`. `DRIP_KINGS_PENALTY_PASS` 681 assertions (new). Every other suite unchanged: STORE 54,
+CLOCK 13, CYCLE 569, CUSTOMERS 61, DEMAND 70, METRICS 57, TUNING 139, CLASSIFIEDS 54,
+VALUATION 78, CARS 115, OWNERSHIP 99, SELLING 116, ALLOWANCE 24, CUES 105, FITMENT 193,
+DAYWORK 868, CIRCUIT 1326, HANGOUT 2766, WAGER 1118, SLIPS 286, REPAIR 1459, HISTORY 1597,
+POLICE 1460, TESTER 51, FEEDBACK 85, MVP_SMOKE 26, TRACK 45, BUILD_FLAVOUR 127. 12975
+assertions to 13656. CIRCUIT unchanged in particular, which is what says the licence check added
+to its entry gate costs a clean save nothing.
+
+The two failures, because both were the suite assuming something the build never promised. The
+first: a pull-over sweep stood a stake up and expected the lights, but the smallest car in the
+paper draws nobody on its stake alone - that is the police item's own rule and its own gate
+proves it. The heat is now written to the ceiling there, since the subject of that section is
+the price rather than the turning up. The second: the wreck section expected a bought car to
+start at mint, and a car off the paper arrives in the condition its listing sold it in, which is
+CARS' business. It now reads the condition rather than assuming it.
+
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `2b08cc4`.
+
+For the owner: **the fine shares, the day caps and the seven nights are mine** - neither doc
+names a figure for any of them, so they are the numbers to argue with first. And the thing five
+runs have now said: **there is still no street race.** A fine is charged for a handshake that
+was interrupted, and the suspension takes away a circuit the player could have entered rather
+than one they were going to. The prices and the record are real; what they are attached to is
+not a race yet. Nothing on the queue builds one.
+
 ## 2026-12-17 18:36 — risk 3: police in street races
 
 Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The

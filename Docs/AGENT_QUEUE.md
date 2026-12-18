@@ -601,9 +601,34 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       landed here. And **there is still no street race**: four runs have now said it, so a stop
       interrupts a stake rather than a race, and "keep the winnings if you get away" keeps a night
       that pays nothing. See the log entry.
-- [ ] **Fines and licence suspension.** Running and getting caught costs more than
+- [x] **Fines and licence suspension.** Running and getting caught costs more than
       pulling over: heavier fines, suspension, worse wreck. Decide what suspension
       actually blocks. Keep police away from a beginner's first races.
+      Done on 2026-12-18. `PolicePenalty` prices what `StreetPolice` decided.
+      **The two picks are different kinds of thing rather than two sizes of one**: pulling over
+      is a roadside fine and nothing else, being caught is a heavier fine plus the licence plus
+      a wreck worse than anything a course can do, and getting away still costs only the heat.
+      **Every fine is capped in days of the day-work board** rather than at a figure, because
+      the stake can be a whole car and a punishment the economy cannot pay off is the end of a
+      save rather than a punishment. A pull-over is capped a second time at what is on you, so
+      only a catch can leave a debt - which is what keeps a suspension out of the pick that is
+      not meant to carry one.
+      **What suspension blocks is the sanctioned circuit and nothing else**, which is this
+      item's one real decision: blocking everything bricks the save, blocking the yard would
+      mean the punishment for street racing is that you may not street race, and the circuit is
+      both the best legal income and the one thing a licence is actually for. The board, the
+      tablet and the yard stay open, and the way back out is walked in the gate on the board
+      inside a bounded number of days rather than asserted as a figure.
+      The ban is a date read against the clock, so nothing ticks it, and both picks call the
+      price from inside the verb that resolves them so no stop can go round it. The beginner
+      grace this item asked for was already filed under the item above. 681 assertions in a new
+      `PENALTY` suite, and the police suite's old "nothing is charged" section was rewritten
+      rather than deleted: it now holds the join.
+      **Three judgement calls, and the same missing thing.** The two fine shares, the day caps
+      and the seven nights are mine; neither doc names any of them. And **there is still no
+      street race**: five runs have said it, so a fine is charged for an interrupted handshake
+      and the ban takes away a circuit the player could have entered rather than one they were
+      going to. See the log entry.
 
 ## Skills and businesses
 
