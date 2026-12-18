@@ -581,16 +581,35 @@ namespace DripKings.MVP
                 }
             }
 
-            // One control, and only while there is somewhere to go. A shut yard gets the
-            // reason in the notice line instead of a button that refuses.
-            if (shut == null && StreetHangout.TrackLoadable)
+            // The lights, when they come, drawn in place of the way out rather than beside it.
+            // A player being stopped is not also driving off somewhere, and the choice has to
+            // sit where the night is happening: both staking cards are one level below this
+            // page, so a stop announced down there with its buttons up here would be the dead
+            // control this project has now met from eight directions.
+            bool lights = StreetPolice.ShowsUpTonight;
+            if (lights)
+            {
+                DripKingsUi.Label(pageRoot, "Police Badge", 886f, 470f, 196f, 24f,
+                    StreetPolice.StatusLabel(), 13, DripKingsUi.Gold,
+                    TextAlignmentOptions.MidlineRight);
+                DripKingsUi.TextButton(pageRoot, "Pull Over", 886f, 494f, 196f, 32f,
+                    "PULL OVER", false, 15, PullOverForPolice);
+                DripKingsUi.TextButton(pageRoot, "Run", 886f, 528f, 196f, 32f,
+                    "RUN", true, 15, RunFromPolice);
+            }
+            else if (shut == null && StreetHangout.TrackLoadable)
+            {
+                // One control, and only while there is somewhere to go. A shut yard gets the
+                // reason in the notice line instead of a button that refuses.
                 DripKingsUi.TextButton(pageRoot, "Drive Out", 886f, 497f, 196f, 52f,
                     StreetHangout.VisitedTonight ? "BACK OUT THERE" : "DRIVE OUT", true, 17,
                     DriveOutToHangout);
+            }
 
             DripKingsUi.Label(pageRoot, "Notice", 190f, 500f, 680f, 60f,
-                hangoutNotice.Length > 0 ? hangoutNotice : StreetHangout.VenueNotice, 14,
-                hangoutNotice.Length > 0 ? DripKingsUi.Gold : DripKingsUi.Muted);
+                hangoutNotice.Length > 0 ? hangoutNotice
+                    : lights ? StreetPolice.Notice() : StreetHangout.VenueNotice, 14,
+                hangoutNotice.Length > 0 || lights ? DripKingsUi.Gold : DripKingsUi.Muted);
 
             DripKingsUi.TextButton(pageRoot, "Back", 60f, 525f, 285f, 57f, "‹  BACK TO MENU",
                 false, 20, OpenHub);

@@ -115,6 +115,15 @@ namespace DripKings.EditorTools
             // stopped tearing its keys up should fail as a sale before it surfaces here as a
             // brand-new car wearing somebody else's rebuilds.
             ("HISTORY",     CarHistorySmokeTests.Run),
+            // Then the law at the yard, which is the night read one level further down again:
+            // who is out there is HANGOUT, what he will take is WAGER, what he will race for is
+            // SLIPS, and whether anybody turns up to stop it is this. It runs after all three
+            // because a stop is drawn by a stake those suites own - a cadence or a band that
+            // moved should name itself there rather than surface here as police who never come.
+            // It runs after REPAIR and HISTORY for the sharper reason: this suite's load-bearing
+            // claim is that a season of stops charges nothing and damages nothing, and the
+            // condition and the rebuild record it reads to prove that belong to those two.
+            ("POLICE",      StreetPoliceSmokeTests.Run),
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),

@@ -402,6 +402,7 @@ namespace DripKings.MVP
         {
             StreetWager.Reply reply = StreetWager.Offer(wagerRacer, wagerOffer);
             wagerNotice = StreetWager.ReplyLine(wagerRacer, reply, wagerOffer);
+            if (reply == StreetWager.Reply.Agreed && ShowPoliceIfTheyCame()) return;
             MarkUiDirty();
         }
 
@@ -471,6 +472,48 @@ namespace DripKings.MVP
             string carId = CarOwnership.IdAt(slipCarIndex);
             PinkSlip.Reply reply = PinkSlip.Offer(wagerRacer, carId);
             slipNotice = PinkSlip.ReplyLine(wagerRacer, reply, carId);
+            if (reply == PinkSlip.Reply.Agreed && ShowPoliceIfTheyCame()) return;
+            MarkUiDirty();
+        }
+
+        /// <summary>
+        /// Puts the player in front of the lights if a stake has just brought them. Both
+        /// staking cards call it, because a stop belongs to the night rather than to whichever
+        /// card arranged it, and both of those cards are one level down from the lot where the
+        /// choice is drawn.
+        ///
+        /// <para>The page is changed rather than a line being printed where the player is
+        /// standing. A notice on the slip card saying the police have arrived, with the two
+        /// buttons one BACK away, is the dead control this project keeps finding from the other
+        /// side: a thing a player is told about and cannot act on where they are told.</para>
+        /// </summary>
+        private bool ShowPoliceIfTheyCame()
+        {
+            if (!StreetPolice.ShowsUpTonight) return false;
+            OpenHangout();
+            hangoutNotice = StreetPolice.ArrivalNotice();
+            MarkUiDirty();
+            return true;
+        }
+
+        /// <summary>
+        /// Takes the stop. The race is off and the night out there is over; nothing is charged,
+        /// because what a stop costs is the next item on the queue.
+        /// </summary>
+        private void PullOverForPolice()
+        {
+            hangoutNotice = StreetPolice.OutcomeLine(StreetPolice.PullOver());
+            MarkUiDirty();
+        }
+
+        /// <summary>
+        /// Drives off. Whether it works depends on what the law already has on this car and on
+        /// the night, which is the gamble rather than a dice roll - see
+        /// <see cref="StreetPolice.Run"/>.
+        /// </summary>
+        private void RunFromPolice()
+        {
+            hangoutNotice = StreetPolice.OutcomeLine(StreetPolice.Run());
             MarkUiDirty();
         }
 

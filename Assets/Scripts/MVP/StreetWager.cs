@@ -415,6 +415,12 @@ namespace DripKings.MVP
             Store.SetInt(AgreedStakeKey, credits);
             Store.SetInt(AgreedDayKey, SimulationClock.Day);
             Store.Save();
+
+            // The law is told what was arranged, and is told here rather than left to read the
+            // handshake above. A handshake can be walked away from and the police record must
+            // not be: a player who calls the race off as the lights come on has called off the
+            // race, not the police. See StreetPolice.NoteStake.
+            StreetPolice.NoteStake(credits);
             return Reply.Agreed;
         }
 

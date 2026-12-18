@@ -330,6 +330,11 @@ namespace DripKings.MVP
             Store.SetString(StakedCarKey, carId);
             Store.SetInt(StakedDayKey, SimulationClock.Day);
             Store.Save();
+
+            // The law is told what is on the line, for the reason StreetWager.Offer gives, and
+            // a whole car is most of what it takes to be noticed: the biggest stake in the game
+            // is the one that brings the police, which is the shape this is meant to have.
+            StreetPolice.NoteStake(StakeValueOf(carId));
             return Reply.Agreed;
         }
 
