@@ -77,6 +77,16 @@ namespace DripKings.EditorTools
             // moved should name itself in one of the suites above before it surfaces here as
             // a floor that funds a shop or a board that is shut all day.
             ("DAYWORK",     DayWorkSmokeTests.Run),
+            // Then the forecourt, which is the demand model asked of a second business. It
+            // runs after DEMAND because it shares that model's weights, threshold, reputation
+            // deltas and loyalty floor out of the one settings object, so a scoring rule that
+            // moved should name itself there rather than surface here as motorists who will
+            // not stop. It runs after CLASSIFIEDS because the station is priced as the garage
+            // plus its fuel, and after DAYWORK because the one thing this suite asserts about
+            // the board - that relief work can never buy a business - belongs to that board:
+            // a ceiling that moved should fail as a board before it surfaces here as a
+            // forecourt a grinder can afford.
+            ("STATION",     GasStationSmokeTests.Run),
             // Then the circuit, which is priced against the day-work board above it and gated
             // by the same cycle table: a board that moved should name itself as a day-work
             // failure before it surfaces here as relief work out-earning a race. It also runs

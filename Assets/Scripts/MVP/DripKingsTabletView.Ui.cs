@@ -751,35 +751,84 @@ namespace DripKings.MVP
             SetNotice(DayWork.PaidNotice(index));
         }
 
-        /// <summary>The standing positions: an application, and the shop the queue is aimed at.</summary>
+        /// <summary>
+        /// The standing positions and the businesses for sale: an application, the garage, and
+        /// the forecourt.
+        ///
+        /// <para>Three rows rather than two, which is why the geometry moved. The page runs
+        /// out at the footer rule, so a third row at the old step would have been drawn
+        /// underneath it - the clipping this project has found twice before, once on the hub's
+        /// sixth button and once in a screenshot. The rows are shorter and the step is smaller
+        /// so all three sit above the rule; nothing in the tablet's other lists shares these
+        /// numbers, so none of them moved.</para>
+        ///
+        /// <para><b>The forecourt row is two rows in one, and that is deliberate.</b> Before
+        /// it is bought it is a listing with a price. Afterwards it is the only control the
+        /// business has: what is in the ground and what a top-up costs. A station that could
+        /// be bought and never refilled would be a business a player watches die, which is the
+        /// dead end this queue keeps arriving at from new directions - so the row that sells
+        /// it is also the row that runs it, until the property items give it a page.</para>
+        /// </summary>
         private void DrawCareers(RectTransform root)
         {
-            DripKingsUi.Panel(root, "Job Row", 154f, 330f, 970f, 91f, DripKingsUi.Tile);
-            DripKingsUi.Label(root, "Job Title", 170f, 340f, 601f, 30f, "MECHANIC WANTED", 21,
-                DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
-            DripKingsUi.Label(root, "Job Note", 170f, 374f, 620f, 24f,
-                "An application, not a wage. Paid rounds are on the DAY WORK page.", 15,
+            const float rowTop = 330f;
+            const float rowStep = 80f;
+            const float rowHeight = 72f;
+
+            DripKingsUi.Panel(root, "Job Row", 154f, rowTop, 970f, rowHeight, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Job Title", 170f, rowTop + 6f, 601f, 28f, "MECHANIC WANTED",
+                20, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Job Note", 170f, rowTop + 36f, 620f, 24f,
+                "An application, not a wage. Paid rounds are on the DAY WORK page.", 14,
                 DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
             if (ClassifiedsMarket.MechanicApplicationSent)
-                DripKingsUi.Label(root, "Job Applied", 886f, 349f, 219f, 49f, "APPLICATION SENT",
-                    16, DripKingsUi.Gold, TextAlignmentOptions.Center, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Job Applied", 886f, rowTop + 22f, 219f, 32f,
+                    "APPLICATION SENT", 15, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                    FontStyles.Bold, false);
             else
-                DripKingsUi.SmallButton(root, "Apply", 903f, 353f, 194f, 38f, "APPLY", ApplyForJob);
+                DripKingsUi.SmallButton(root, "Apply", 903f, rowTop + 19f, 194f, 36f, "APPLY",
+                    ApplyForJob);
 
-            DripKingsUi.Panel(root, "Shop Row", 154f, 433f, 970f, 91f, DripKingsUi.Tile);
-            DripKingsUi.Label(root, "Shop Title", 170f, 442f, 602f, 30f,
-                "MECHANIC SHOP FOR SALE", 21, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft,
-                FontStyles.Bold, false);
-            DripKingsUi.Label(root, "Shop Note", 170f, 473f, 638f, 24f,
-                "Wholesale parts and self-install privileges. 500 CR.", 15, DripKingsUi.Muted,
+            float shopTop = rowTop + rowStep;
+            DripKingsUi.Panel(root, "Shop Row", 154f, shopTop, 970f, rowHeight, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Shop Title", 170f, shopTop + 6f, 602f, 28f,
+                "MECHANIC SHOP FOR SALE", 20, DripKingsUi.Cream,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Shop Note", 170f, shopTop + 36f, 638f, 24f,
+                "Wholesale parts and self-install privileges. " +
+                ClassifiedsMarket.MechanicShopPrice + " CR.", 14, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
             if (ClassifiedsMarket.OwnsShop)
-                DripKingsUi.Label(root, "Shop Owned", 884f, 454f, 213f, 43f, "SHOP OWNED", 18,
-                    DripKingsUi.Gold, TextAlignmentOptions.Center, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Shop Owned", 884f, shopTop + 22f, 213f, 32f,
+                    "SHOP OWNED", 17, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                    FontStyles.Bold, false);
             else
-                DripKingsUi.SmallButton(root, "Buy Shop", 903f, 454f, 194f, 38f, "BUY 500 CR",
-                    BuyShop);
+                DripKingsUi.SmallButton(root, "Buy Shop", 903f, shopTop + 19f, 194f, 36f,
+                    "BUY " + ClassifiedsMarket.MechanicShopPrice + " CR", BuyShop);
+
+            float stationTop = rowTop + 2f * rowStep;
+            bool owned = GasStation.OwnsStation;
+            DripKingsUi.Panel(root, "Station Row", 154f, stationTop, 970f, rowHeight,
+                DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Station Title", 170f, stationTop + 6f, 602f, 28f,
+                owned ? "YOUR GAS STATION" : "GAS STATION FOR SALE", 20, DripKingsUi.Cream,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Station Note", 170f, stationTop + 36f, 700f, 24f,
+                GasStation.ForecourtNotice, 14, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+            string refill = GasStation.RefillLabel;
+            if (!owned)
+                DripKingsUi.SmallButton(root, "Buy Station", 884f, stationTop + 19f, 213f, 36f,
+                    "BUY " + GasStation.PurchasePrice + " CR", BuyStation);
+            else if (refill.Length > 0)
+                DripKingsUi.SmallButton(root, "Refill Station", 884f, stationTop + 19f, 213f, 36f,
+                    refill, RefillStation);
+            else
+                DripKingsUi.Label(root, "Station Status", 884f, stationTop + 22f, 213f, 32f,
+                    "TANK FULL", 17, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                    FontStyles.Bold, false);
         }
 
         private void ApplyForJob()
@@ -793,7 +842,34 @@ namespace DripKings.MVP
         {
             SetNotice(ClassifiedsMarket.BuyMechanicShop()
                 ? "Mechanic shop purchased. Wholesale access unlocked."
-                : "You need 500 saved game credits to own this shop.");
+                : "You need " + ClassifiedsMarket.MechanicShopPrice +
+                  " saved game credits to own this shop.");
+        }
+
+        /// <summary>
+        /// Takes on the forecourt. The notice names what arrived with it, because the fuel is
+        /// most of the price and a player who read only the number would think they had been
+        /// charged for an empty hole in the ground.
+        /// </summary>
+        private void BuyStation()
+        {
+            SetNotice(GasStation.TryBuy()
+                ? "Gas station purchased, with " + GasStation.TankFills +
+                  " fills in the tank. It trades while the days pass."
+                : "You need " + GasStation.PurchasePrice +
+                  " saved game credits to take on this station.");
+        }
+
+        /// <summary>
+        /// Buys fuel into the ground, as much as the balance covers. The notice carries what
+        /// was spent and what is in the tank, since a press that changes one number in a row
+        /// is the kind of feedback a player misses.
+        /// </summary>
+        private void RefillStation()
+        {
+            SetNotice(GasStation.TryRefillToFull()
+                ? "Fuel delivered. " + GasStation.TankLine + "."
+                : "No fuel bought: " + GasStation.ForecourtNotice);
         }
 
         // ----------------------------------------------------------------------- gazette

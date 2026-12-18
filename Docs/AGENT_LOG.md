@@ -3,6 +3,118 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-18 12:36 — skills and businesses 2: gas station as a business
+
+Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run took an item.
+
+- Baseline gate before any edit: PASS, 31 suites, return code 0, 13781 assertions, about 120
+  seconds. Nothing pre-existing to reveal.
+- **The item is two words and they fail in different directions.** "Purchasable" is a price and
+  a refusal. "With its own demand" is a loop, and the way it breaks is by *looking* like one -
+  a revenue line with no customer behind it, which is the false success the demand doc warns
+  about and which this project has already produced once from a uniform draw. So the price is
+  asserted and the payback is **run**: the suite buys the station on an empty isolated balance
+  and lives with it day after day, refilling out of its own takings, which is also the proof
+  that a forecourt funds itself - after the purchase, the only money that ever reaches that
+  tank is money the tank earned.
+- **What makes it a second business rather than a second copy of the garage: its stock costs
+  money.** `ShopDemand` credits only the margin on a sale, and the comment there says exactly
+  why - the shelf was stocked for nothing. A forecourt cannot open without fuel in the ground
+  and the fuel is bought before it is sold, so this is the first thing in the build with
+  working capital: a tank is bought at wholesale through `TrySpend` and sold a fill at a time
+  through `Receive`, and the payback curve carries the dip of every refill. The price says the
+  same thing - `MechanicShopPrice` plus a full tank at wholesale, **950 CR** as these numbers
+  stand - and `TryBuy` hands that tank over, because an owner who had paid for a station and
+  could not afford to fill it would be standing in the dead end this queue has now reached
+  from six directions. A **part tank** is allowed for the same reason: a forecourt whose only
+  delivery was a full one would strand an owner whose takings were under a tankful.
+- **The demand is the model's own, not a second one.** The five weights, the buy threshold,
+  the reputation deltas and the loyalty floor all come out of `DemandSettings`, which the spec
+  is explicit about ("keep the weights in one place"), and the six fields added there are only
+  what a forecourt has and a parts shop does not. The wholesale share is deliberately *not*
+  among them: a forecourt buys fuel at `CostPercentOfRetail` of the pump price, the same share
+  the shop pays for a part, because it is the same question and two spellings of one share is
+  one chance for it to drift - the trap `WholesalePartPrice` was split out to avoid.
+- **Two factors are made of different things, and both are argued where they are written.**
+  Stock is read against the tank's own capacity rather than per unit, because scoring fifty
+  fills at `StockScorePerUnit` saturates on the second fill and never moves again. Turnaround
+  is how much of the day's pumps have gone rather than a queue in days, because nobody waits
+  two days for a pump. And traffic is the **site** rather than the morning: the first version
+  counted who was still due when a motorist pulled in, which made the factor fall through the
+  day as motorists were served - turnaround wearing traffic's name, and two of five factors
+  measuring one thing is exactly how the seventh item on this queue spent a run discovering
+  that its weights were inert. It reads a derived `ExpectedArrivalsPerDay` instead.
+- **Nothing here draws a need, and nothing here borrows the shop's clientele.** Every car that
+  pulls in wants the one thing sold, so `CustomerFlow.NeedFor` - a modulus over `PartCount`
+  that five runs have now been warned about - is untouched, and `TUNING` is unchanged at 139,
+  which is what says the 180-day sweep still reads the table the demand finding was taken off.
+  The motorists are this class's own, keyed separately, because **a dry pump must not cost the
+  garage a parts customer** and a prune driven by fuel service must not evict somebody who was
+  buying brake kits.
+- **The return edge is structural here where the shop had to engineer it.** The parts shop's
+  hard problem was that a part is bought once; a tank empties on its own. What that buys is a
+  clientele bounded without a ring or an eviction cursor - a fixed catchment of 60 motorists,
+  each with its own refuel interval, each due back on its own date, staggered off its own id
+  so a catchment's first year of trade does not all arrive on one morning. **And a lapsed
+  motorist is replaced rather than lost for good**: a catchment that could only shrink would
+  decay monotonically however the weights moved, which is precisely the false finding the
+  uniform draw produced and which took two runs to unpick. The lapses are counted rather than
+  silent, which is what lets a badly run forecourt be told from a well run one.
+- **Settling is the hub's, and only the hub's.** `AdvanceClock` - the one verb in the game that
+  moves the day - calls `SettleDueDays`, which catches up every untraded day and refuses a day
+  already settled. A screen that settled a day as a side effect of being drawn would make a
+  player's takings depend on which page they happened to open; a settle nobody called would
+  lose them silently. Idempotent per day, so a second press cannot double a day's takings and
+  the hub may call it as often as it likes. That comment in `AdvanceClock` saying nothing is
+  earned by time passing had to be rewritten: for one thing in the game, it now is.
+- **The honesty check is run as a comparison rather than as a threshold.** The demand doc calls
+  the capture rate the honest number - a forecourt with one fill left and a fat margin shows a
+  beautiful curve while turning nine motorists away in ten - so a station kept stocked and one
+  left dry are run over the same catchment for the same sixty days, and the stocked one has to
+  capture more trade and lose fewer regulars. A suite that only read the payback would have
+  passed both.
+- Gate after the change: PASS. 32 suites, return code 0, 13913 assertions, about 115 seconds.
+  `DRIP_KINGS_STATION_PASS` 132 in a new suite between DAYWORK and CIRCUIT. Every other suite
+  is to the assertion where it was: 13781 + 132 = 13913, so nothing was lost. No `error CS`
+  lines.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `64100db`.
+
+**The answer, with the figures the suite now prints into its own marker line.** The forecourt
+pays for itself on **day 30** - 950 CR back at 3 CR a fill - and over 150 days captures **96%**
+of the trade that passes it, with **59 of 60** motorists filling up more than once. Left dry
+for sixty days instead of refilled, the same forecourt captures **18%** and loses **175**
+motorists against 10. So **the tank is what binds, not the pumps**, and the one thing this
+business needs is the one thing it cannot do for itself. At 96% capture the turnaround factor
+is nearly idle at the defaults; the pump count only bites when a catchment is grown or the
+pumps cut, which the suite proves by cutting them to one rather than by assuming it.
+
+**Three figures here are mine and neither doc names them**: 12 CR a fill at the pump, 8 fills
+a pump a day, and a lapsed address staying empty for four of its own intervals. The first two
+together are what put payback at a month rather than a week or a year, and they are two
+constants to turn.
+
+**And two things the owner should know, neither of which this item could fix.**
+
+**Nothing in this build burns fuel.** The player's own car has no tank, so a player never buys
+a tankful at their own station or anybody else's - this demand is entirely NPC and the pump
+price prices nothing the player ever pays. The demand doc names "fuel burning down" as the
+first of the needs that regenerate on their own, and until that lands the forecourt is a
+business the player owns in a town where only the NPCs drive. It is honest as it stands and it
+gets better the day a tank is fitted to the player's car, not before.
+
+**This is the first passive income in the game, and the scope doc already flagged what that
+does.** The board, the card, the yard and every part fitted all want a press; this earns 33 CR
+a day for letting the days pass, and the only action it asks for is a refill. The scope doc's
+warning is about leasing - "if lease income comes close to what a player could earn running the
+place themselves, nobody runs anything" - and the same arithmetic now applies one item early.
+For scale: a full day of relief work is 86 CR and a day of racing 175, so the forecourt is
+about a third of a day's grinding for no effort, which seems the right side of the line. The
+leasing item two below this one is where it stops being a question of taste, and it should be
+read against this number rather than invented fresh.
+
 ## 2026-12-18 06:36 — skills 1: skill system
 
 Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The

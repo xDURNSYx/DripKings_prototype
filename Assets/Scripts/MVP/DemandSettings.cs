@@ -37,6 +37,12 @@ namespace DripKings.MVP
         /// <summary>Upper bound on how long a customer's own return interval may be.</summary>
         public const int MaxReturnIntervalLimit = 365;
 
+        /// <summary>Upper bound on the forecourt's catchment.</summary>
+        public const int MaxStationFleetSize = 999;
+
+        /// <summary>Upper bound on pumps; one is the minimum, since no pump means no trade.</summary>
+        public const int MaxStationPumpCount = 99;
+
         // The five factors from the spec's table. Reputation is weighted as heavily as price
         // because it is the only one that produces repeat business, which is the whole question.
         public int PriceWeight = 30;
@@ -90,6 +96,28 @@ namespace DripKings.MVP
         public int TrafficScorePerArrival = 10;
         public int TurnaroundScorePerWaitDay = 30;
 
+        // The forecourt's own numbers. They live here rather than in GasStation because the
+        // spec's rule is one settings object for the whole demand model, and because the two
+        // businesses share the five weights, the buy threshold, the reputation deltas and the
+        // loyalty floor: those are the model, not the shop. What is here is only what a
+        // forecourt has and a parts shop does not.
+        //
+        // Note which number is deliberately NOT here: the wholesale share. A forecourt buys
+        // its fuel at CostPercentOfRetail of the pump price, the same share the shop pays for
+        // a part, because it is the same question - what an owner pays for what they sell -
+        // and two spellings of one share is one chance for a resale floor to drift above a
+        // purchase price, which is the trap WholesalePartPrice was split out to avoid.
+        //
+        // The catchment is a population of motorists rather than arrivals a day: a tank
+        // empties on its own, so arrivals are derived from the fleet and the refuel band
+        // rather than set. See GasStation.ExpectedArrivalsPerDay.
+        public int StationFleetSize = 60;
+        public int StationPumpCount = 2;
+        public int StationPricePercentOfPump = 100;
+        public int StationMaxPricePercentOfPump = 150;
+        public int StationMinRefuelDays = 3;
+        public int StationMaxRefuelDays = 8;
+
         /// <summary>What the five weights sum to. A score is divided by this, never by 100.</summary>
         public int WeightTotal =>
             PriceWeight + StockWeight + TrafficWeight + TurnaroundWeight + ReputationWeight;
@@ -122,7 +150,14 @@ namespace DripKings.MVP
             InRange(LoyaltyReputationFloor, 0, 100) &&
             InRange(StockScorePerUnit, 0, 100) &&
             InRange(TrafficScorePerArrival, 0, 100) &&
-            InRange(TurnaroundScorePerWaitDay, 0, 100);
+            InRange(TurnaroundScorePerWaitDay, 0, 100) &&
+            InRange(StationFleetSize, 0, MaxStationFleetSize) &&
+            InRange(StationPumpCount, 1, MaxStationPumpCount) &&
+            InRange(StationPricePercentOfPump, 1, MaxPercentOfRetail) &&
+            InRange(StationMaxPricePercentOfPump, 1, MaxPercentOfRetail) &&
+            InRange(StationMinRefuelDays, 1, MaxReturnIntervalLimit) &&
+            InRange(StationMaxRefuelDays, 1, MaxReturnIntervalLimit) &&
+            StationMaxRefuelDays >= StationMinRefuelDays;
 
         /// <summary>A detached copy, so a caller tuning one number cannot alter live settings.</summary>
         public DemandSettings Copy() => (DemandSettings)MemberwiseClone();

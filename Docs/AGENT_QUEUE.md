@@ -657,7 +657,39 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       grants miles for errands the player never actually drives, and the only heavy listing
       in the book is coupe-only, so a sedan player never meets the second half of this item.
       See the log entry.
-- [ ] **Gas station as a business.** Purchasable, with its own demand.
+- [x] **Gas station as a business.** Purchasable, with its own demand.
+      Done on 2026-12-18. `GasStation` is a forecourt and the motorists who fill up at it, and
+      what makes it a second business rather than a second copy of the garage is that
+      **its stock costs money**: the shop stocks its shelf for nothing, a forecourt buys its
+      fuel before it sells it, so this is the first thing in the build that has to be funded as
+      well as bought. The price says so — the garage's price plus a full tank at wholesale, 950
+      CR as these numbers stand — and a bought station arrives with that tank, because an owner
+      who could not afford to fill it would be standing in the dead end this queue keeps
+      reaching from new directions.
+      **The demand is the model's own, not a second one.** The five weights, the buy threshold,
+      the reputation deltas and the loyalty floor come out of `DemandSettings`, which the spec
+      insists is one object; what is new there is only what a forecourt has and a parts shop
+      does not. Two factors are made of different things and both are argued in the code: stock
+      is read against the tank's capacity rather than per unit, and turnaround is the day's
+      pumps rather than a queue in days.
+      **Nothing here draws a need and nothing here borrows the shop's clientele.** Every car
+      wants the one thing sold, so `CustomerFlow.NeedFor` is untouched and the 180-day table is
+      the same table — TUNING unchanged at 139. And the catchment is a fixed population of
+      motorists with their own refuel intervals, which bounds the clientele the way the shop
+      needed a ring and an eviction cursor to, because **a tank empties on its own: the return
+      edge is structural here where the shop had to engineer it.** A motorist who gives up on
+      the place is replaced rather than lost, or the catchment could only shrink and revenue
+      would decay however the weights moved — the exact false finding two runs went to unpick.
+      **Answered positive, with real figures.** Payback on day 30 at 3 CR a fill; 96% of trade
+      captured over 150 days with 59 of 60 motorists repeating. Run dry for sixty days instead:
+      18% captured and 175 motorists lost against 10. So **the tank is what binds, not the
+      pumps**, and the one thing the business asks of its owner is the one thing it cannot do
+      for itself. 132 assertions in a new `STATION` suite, 13913 in all, none lost.
+      **Three things for the owner.** The pump price, the pump throughput and the lapse delay
+      are figures neither doc names. Nothing in this build burns fuel, so the player's own car
+      never buys a tankful — this demand is NPC-only until needs regenerate. And this is the
+      **first passive income in the game**: 33 CR a day for pressing nothing, which the scope
+      doc's runaway-wealth warning is about. See the log entry.
 - [ ] **Paint shop as a business.** Purchasable; the garage already has paint pricing.
 - [ ] **Property listings.** For sale and for lease, appearing and disappearing over
       time, so property is watched for rather than unlocked by a balance.

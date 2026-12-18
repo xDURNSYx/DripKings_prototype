@@ -579,8 +579,15 @@ namespace DripKings.MVP
         /// gate calls, which is why what the hub does here is covered rather than merely
         /// plausible.</para>
         ///
-        /// <para>Nothing is spent and nothing is earned by time passing. Income arrives with
-        /// the jobs and races the next queue items add; until then a night is a night.</para>
+        /// <para><b>Time now earns, for one thing only, and this is where it does it.</b> A
+        /// forecourt trades whether or not its owner is standing on it, so
+        /// <see cref="GasStation.SettleDueDays"/> is called here - the one verb in the game
+        /// that moves the day - rather than from whichever screen happens to read the tank.
+        /// A screen that settled a day as a side effect of being drawn would make a player's
+        /// takings depend on which page they opened, and a settle nobody called would lose
+        /// them silently; settling is idempotent per day, so the only thing that can go wrong
+        /// here is nothing. Everything else is still earned: the board, the card and the yard
+        /// all want a press. See <see cref="GasStation"/>.</para>
         /// </summary>
         private void AdvanceClock()
         {
@@ -589,6 +596,7 @@ namespace DripKings.MVP
             // menu, so the cars come out or go home with the phase rather than at the next
             // scene load. The clock has no tick by design, so this is the moment it moved.
             HangoutGathering.RefreshLive();
+            GasStation.SettleDueDays();
             MarkUiDirty();
         }
 
