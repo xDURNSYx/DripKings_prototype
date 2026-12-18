@@ -690,9 +690,46 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       never buys a tankful — this demand is NPC-only until needs regenerate. And this is the
       **first passive income in the game**: 33 CR a day for pressing nothing, which the scope
       doc's runaway-wealth warning is about. See the log entry.
+- [ ] **Let the owner price the pumps.** The station ships at 100% of the pump baseline and
+      has no control surface, so the one number the demand model scores a forecourt on is the
+      one number a player cannot touch. Add the markup, defaulted to standard, with a cue
+      saying what the asking price is as a share of the baseline — what is true, never which
+      to pick, in the `PlayerCues` style. Owner's words: set standard with help cues, but they
+      can change the markup and be told what percentage over it is.
+      Two things to settle while in here. **The baseline is the only average that exists**
+      until a second station does, so the cue compares against `GasStation.PumpPricePerFill`
+      and says so, rather than implying a market that is not there. And **the optimum is
+      static**: a fixed catchment and fixed weights mean there is one best markup, which a
+      player finds once and never touches again — a dial with a right answer is a lookup, not
+      a decision, and it is the opposite of what the wager haggle earns its keep by. Either
+      accept that for beta one and say so on the page, or give the right answer a reason to
+      move: a wholesale price that changes week to week, a catchment that grows when it is
+      undercut, or a second station. Do not build the second station as part of this item.
+- [ ] **Break the tablet into sections and subsections.** Owner's words: the tablet does not
+      have to have any cramped pages, break it down into more pages for more sections.
+      CLASSIFIEDS opens HELP WANTED, FOR SALE, FOR LEASE, CLUBS, SOCIAL MEDIA; FOR SALE opens
+      AUTO, AUTO PARTS, BUSINESS; any section can break down again.
+      **More pages is not what fixes the cramping, and on its own it multiplies it.** Every
+      list on this tablet is a fixed count of fixed-height rows at hand-typed pixel
+      coordinates: the careers page had to be re-laid to fit a third row, and
+      `CatalogRowCapacity` is three, pinned by the gate so a fourth row fails a suite rather
+      than being found in a screenshot. Twelve pages built the same way each break at their
+      own fourth row. So the nav tree and a list that pages or scrolls are one job, not two.
+      **And give the gate the assertion that would have caught this by itself**: every row a
+      page draws sits above the footer rule. Batch mode has no eyes, which is why the careers
+      re-lay above had to be checked by hand; a layout invariant makes cramping fail a suite
+      instead.
+      Settle with the owner before starting: whether CLASSIFIEDS absorbs D-BAY, D AUTO ZONE
+      and DK JOBS or sits beside them. Those three already are cars for sale, parts for sale
+      and help wanted, so beside them means two routes to one screen, which the cycle table's
+      own rule treats as a defect.
 - [ ] **Paint shop as a business.** Purchasable; the garage already has paint pricing.
 - [ ] **Property listings.** For sale and for lease, appearing and disappearing over
       time, so property is watched for rather than unlocked by a balance.
+      **Needs the tablet section item above it first.** A listing that comes and goes needs a
+      FOR SALE → BUSINESS page to come and go on; until there is one, a listed business has
+      nowhere to be listed and the gas station's buy button stays what it is now — a button
+      that unlocks at a balance, which is the thing this item exists to replace.
 - [ ] **Leasing.** Lease one instead of buying, and lease out one you own. Watch the
       balance: lease income must stay well under what running the place earns, or
       nobody runs anything.
