@@ -79,6 +79,19 @@ price weight against the buy threshold rather than anything about the dial. And 
 the only business with a price control: the mechanic shop charges the catalogue's retail
 baseline and its owner cannot touch that either, which is the same item seen from the garage.
 
+**And one consequence this run created rather than found, which the sweep makes impossible to
+miss.** The gas station entry called the forecourt the first passive income in the game at 33 CR
+a day and pointed at the scope doc's runaway-wealth warning. The dial does not add a cap to that;
+it adds a multiplier. 5940 CR over sixty days at the top of the band is **99 CR a day for
+pressing nothing** — three times what the item above measured, against a cheapest car in the
+paper at 150 CR and a day-work board deliberately ceilinged below the price of a shop. Every
+earning item on this queue so far has been bounded on purpose (the board by
+`HighestReachableBalance`, the shop by what a part earns, the yard by one stake a night); this
+one is bounded only by the markup band, and the band's own best answer is its top. Nothing here
+is wrong on its own terms, and the item asked for exactly this dial — but the next item that
+prices anything should probably be a cost of living rather than another income, and that is an
+owner's call rather than a run's.
+
 ## 2026-12-18 12:36 — skills and businesses 2: gas station as a business
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
