@@ -64,7 +64,7 @@ Editor was shut, so the run took an item.
 - In-game credits only. The suite buys through the real verbs inside an isolated store: no
   token, no convertibility, no real-world value.
 
-Verdict: PASS on the gate, item **not ticked**. Commit `COMMIT_HASH`.
+Verdict: PASS on the gate, item **not ticked**. Commit `16b072b`.
 
 **The one thing the owner has to answer before the next run can take this item.** Does
 CLASSIFIEDS absorb D-BAY, D AUTO ZONE and DK JOBS, or sit beside them? The three already are
