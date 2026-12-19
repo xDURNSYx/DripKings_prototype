@@ -70,7 +70,7 @@ Editor was shut, so the run took an item.
 - In-game credits only. The dial moves what a simulated motorist pays inside the simulation:
   no token, no convertibility, no real-world value.
 
-Verdict: PASS. Commit `PENDING`.
+Verdict: PASS. Commit `88790f1`.
 
 **Three things for the owner.** The step of five points is the only figure this item adds and
 neither doc names it; both ends of the band are derived. The dial has a right answer and it is
