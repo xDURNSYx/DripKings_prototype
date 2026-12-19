@@ -3,6 +3,39 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-19 12:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run was free to take an item and did not.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 128 seconds. Nothing pre-existing to
+  reveal. Tree held only the five untracked items left for the owner, unchanged.
+- **Third run blocked on the same question, and nothing has changed since 06:36.** The item's
+  remaining halves are the nav tree and the paging list, which it reserves for the owner's
+  answer on whether CLASSIFIEDS absorbs D-BAY, D AUTO ZONE and DK JOBS or sits beside them.
+  No answer has appeared in the queue, the repository or the spec doc's run log. The argument
+  for not guessing is the 00:36 and 06:36 entries' and is not repeated here.
+- **What this run adds is the cost of the stall, which is larger than two queue items.** The
+  three lists the tablet draws are all at capacity: parts 3, cars 3, day-work rounds 3,
+  against a `CatalogRowCapacity` of 3. `LAYOUT` asserts each of them fits one page, so **a
+  fourth listing of any kind now fails the gate** — by design, since the parts screens draw
+  every listing and clamping would hide a part a player owns. There is zero headroom. Any
+  future item that adds a part, a car or a round therefore needs the paging list first, and
+  the paging list is bound to the unanswered question. For parts there is a second lock
+  beside it: `CustomerFlow.NeedFor` is a modulus over `PartCount`, so a fourth part also
+  rewrites the 180-day demand table two runs built the finding on.
+- So the answer unblocks the tablet item, property listings, and content growth on three
+  catalogues. The run did not drop to a lower item: the queue's topmost-only rule holds, and
+  a green entry would hide the stall.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Verdict: BLOCKED. No commit beyond this log entry. **Waiting on one owner answer**: does
+CLASSIFIEDS absorb D-BAY, D AUTO ZONE and DK JOBS, or sit beside them? Absorbing them is what
+the existing code is shaped for and what the cycle table's two-routes-to-one-screen rule
+points at; it retires three app names testers have been using, which is the owner's call.
+**Worth the owner's eye while deciding**: three consecutive runs have now spent a gate run and
+a log commit to report the same block, and nothing on this queue can move until it is answered.
+
 ## 2026-12-19 06:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
