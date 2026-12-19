@@ -690,7 +690,7 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       never buys a tankful — this demand is NPC-only until needs regenerate. And this is the
       **first passive income in the game**: 33 CR a day for pressing nothing, which the scope
       doc's runaway-wealth warning is about. See the log entry.
-- [ ] **Let the owner price the pumps.** The station ships at 100% of the pump baseline and
+- [x] **Let the owner price the pumps.** The station ships at 100% of the pump baseline and
       has no control surface, so the one number the demand model scores a forecourt on is the
       one number a player cannot touch. Add the markup, defaulted to standard, with a cue
       saying what the asking price is as a share of the baseline — what is true, never which
@@ -705,6 +705,22 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       accept that for beta one and say so on the page, or give the right answer a reason to
       move: a wholesale price that changes week to week, a catchment that grows when it is
       undercut, or a second station. Do not build the second station as part of this item.
+      Done on 2026-12-18. The markup is a dial on the save and not a figure in `DemandSettings`,
+      which is the decision the rest follows from: a tuning set is a designer's input and an
+      asking price is a player's state, so a sweep goes on reading the set it was handed while
+      a forecourt reads the dial, and an untouched dial falls back to the set's own share —
+      standard is whatever the tuning says standard is, spelled once. **Both ends of the band
+      are derived, not chosen**: the floor is what the fuel costs, where the forecourt still
+      serves its catchment and keeps nothing, and the ceiling is the share past which nobody
+      fills up at all, so the dial stops where the slope does and the cliff stays reachable
+      from a tuning set. **The static optimum was accepted and measured rather than asserted.**
+      Swept across the band: 5940 CR at 150% against 1989 CR at standard, best share the top of
+      the band, 95% of trade captured there — so the right answer is "ask the most you can",
+      the page says in as many words that this is a dial you set rather than watch, and the
+      remedies the item lists are the owner's to choose. 228 assertions in `STATION`, 96 new,
+      with `TUNING` unchanged at 139 so the 180-day table reads the same. DK JOBS grew a third
+      page (PUMPS) because the careers row had no room; the tab geometry is now spelled once
+      and the heading's rect stops short of it, so a fourth page fails the gate. See the log.
 - [ ] **Break the tablet into sections and subsections.** Owner's words: the tablet does not
       have to have any cramped pages, break it down into more pages for more sections.
       CLASSIFIEDS opens HELP WANTED, FOR SALE, FOR LEASE, CLUBS, SOCIAL MEDIA; FOR SALE opens

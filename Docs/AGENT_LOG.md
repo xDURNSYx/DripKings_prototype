@@ -3,6 +3,82 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-18 18:36 — skills and businesses 3: let the owner price the pumps
+
+Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run took an item.
+
+- Baseline gate before any edit: PASS, 32 suites, return code 0, 13913 assertions, 140 seconds.
+  Nothing pre-existing to reveal. Tree held only the five untracked items left for the owner.
+- **Where the markup lives is the decision the rest of the item follows from.** The obvious
+  home is `DemandSettings`, beside `StationPricePercentOfPump`, and it would have been wrong:
+  that object is the spec's one place for the numbers a *designer* sweeps, and an asking price
+  is a player's own state, like the fuel in the ground. So the dial is a key on the save,
+  `DripKings.GasStation.MarkupPercentV1`, and an **unwritten key falls back to the tuning set's
+  own share** rather than to a constant typed beside it — standard is whatever the tuning says
+  standard is, spelled once. That split is what lets the 180-day sweep go on reading the set it
+  was handed while a player's forecourt reads their dial: `TUNING` is unchanged at 139, which is
+  the regression test for a change that must not move the demand table.
+- **Both ends of the band are derived, and the derivations are the argument.** The floor is
+  `CostPercentOfRetail` — what the fuel costs — because nothing in this build gives a loss
+  leader anything to lead to: no second product, no catchment that grows when it is undercut,
+  so the whole region below cost is a position that can only leak. At the floor itself a
+  motorist still fills up and the forecourt keeps nothing, which is a statement a player reads
+  rather than a refusal they cannot, and the suite asserts it as that property rather than as
+  the number 75. The ceiling is `StationMaxPricePercentOfPump`, the share past which nobody
+  here fills up at all: one point beyond it is not a dearer forecourt but a closed one, so the
+  dial stops where the slope does. A **saved** share is clamped into the band and the
+  **fallback** is not, which is the one asymmetry here and is deliberate — a designer has to be
+  able to ask what happens past the cliff, which is the only way `loss_price_too_high` is
+  reachable at all, and the existing `DearFuel` case still reaches it untouched.
+- **The static optimum was accepted for beta one, and measured rather than assumed.** The item
+  allowed either: accept it and say so on the page, or give the right answer a reason to move.
+  Accepting is the smaller change and the owner's words asked for the dial, so the page says in
+  as many words that this is *a dial you set rather than watch*, and what would make it a
+  decision — fuel that costs more some weeks, or a second forecourt. Then the suite swept the
+  whole band, 75% to 150% in fives, sixty days each on its own store: **5940 CR at 150% against
+  1989 CR at standard 100%, best share the top of the band, 95% of trade captured there.** So
+  the right answer is "ask the most you can", and the reason is worth naming: price carries
+  30 of the 100 weight, so even at a price score of nought a stocked forecourt still scores 55
+  against a buy threshold of 40 — **the price factor cannot reach the threshold on its own**, so
+  nothing pushes back as the dial goes up. Raising `PriceWeight`, lowering the threshold or
+  cutting `StationMaxPricePercentOfPump` would each bite; none of them is this item's to do.
+- The sweep's own summary line was wrong on its first green run and was fixed before the
+  commit. It inferred "the best share is inside the band" from the curve not rising at *every*
+  step, when what actually happens is that rounding a share to a whole credit flattens pairs of
+  steps while the best point stays the ceiling. Monotonicity and where the best point is are
+  two facts; the line now reports them separately. **The shape is reported and never asserted**,
+  on purpose: the day somebody gives the right answer a reason to move, this suite should print
+  a different table rather than fail.
+- The cue is `GasStation.PumpPriceNotice`, in the `PlayerCues` style — what is true, never which
+  way to turn the dial. It names the share, what the share is a share *of*, how far it stands
+  over or under standard, and what is left of a fill once the fuel is paid for.
+  `PumpBaselineNotice` says the baseline is this district's only forecourt and therefore the
+  only average there is, because a percentage printed beside no baseline reads as a comparison
+  against a market the build has not got.
+- **DK JOBS grew a third page, because the careers row had nowhere to put a control.** That row
+  is already two rows in one (a listing before it is bought, the only control the business has
+  afterwards), the page's three rows end at 562 and the footer rule is at 572. The same
+  measurement that split D-BAY, DK JOBS and DEP BOYS before it. The tab geometry is now spelled
+  once — `TabCapacity`, `TabStep`, `TabX(slot)` — rather than as the same two literals in three
+  apps, and `Header`'s title rect is derived from it instead of running 780 wide underneath the
+  tabs. Nothing on screen moves (no app's name was ever that long), but the capacity is now a
+  statement the gate checks: a fourth page fails the suite rather than being found in a
+  screenshot.
+- Gate after the change: PASS, 32 suites, return code 0, 99 seconds. `DRIP_KINGS_STATION_PASS`
+  228 assertions (was 132); every other suite unchanged, `TUNING` included.
+- In-game credits only. The dial moves what a simulated motorist pays inside the simulation:
+  no token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `PENDING`.
+
+**Three things for the owner.** The step of five points is the only figure this item adds and
+neither doc names it; both ends of the band are derived. The dial has a right answer and it is
+its own ceiling — shipped that way deliberately, with the page saying so, and the cause is the
+price weight against the buy threshold rather than anything about the dial. And this is still
+the only business with a price control: the mechanic shop charges the catalogue's retail
+baseline and its owner cannot touch that either, which is the same item seen from the garage.
+
 ## 2026-12-18 12:36 — skills and businesses 2: gas station as a business
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The

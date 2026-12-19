@@ -47,6 +47,14 @@ namespace DripKings.EditorTools
         private const int ComparisonDays = 60;
 
         /// <summary>
+        /// The span each markup in the band is run for. Long enough that a share which costs
+        /// the forecourt its regulars has time to lose them - a lapse takes a refusal and then
+        /// an interval - and short enough that sweeping the whole band stays cheap now that
+        /// the simulation has a store of its own.
+        /// </summary>
+        private const int MarkupSweepDays = 60;
+
+        /// <summary>
         /// The figures the two long runs actually produced, carried into the marker line.
         /// A suite that only asserted properties would leave the owner reading a green gate
         /// and still not knowing what the forecourt earns, which is the question the item was
@@ -82,7 +90,10 @@ namespace DripKings.EditorTools
                 ItPaysForItself(ref assertions);
                 StockedAgainstDry(ref assertions);
                 TheCatchment(ref assertions);
+                TheDial(ref assertions);
+                MarkupSweep(ref assertions);
                 Screens(ref assertions);
+                ThePumpPage(ref assertions);
 
                 bool keysIntact = true;
                 for (int i = 0; i < stationKeys.Length; i++)
@@ -748,6 +759,259 @@ namespace DripKings.EditorTools
             }
         }
 
+        // --------------------------------------------------------------------- the dial
+
+        /// <summary>
+        /// The one control the business has: what it asks for a fill, as a share of the pump
+        /// baseline.
+        ///
+        /// <para><b>The band is derived at both ends and both derivations are held here.</b>
+        /// The floor is what the fuel costs, so a forecourt at the bottom of its dial serves
+        /// its catchment and earns nothing - asserted as the property rather than as the
+        /// number, because a re-priced wholesale share should move the floor and not fail the
+        /// gate. The ceiling is the share past which nobody fills up at all, so the dial stops
+        /// where the slope does and the cliff stays a designer's question.</para>
+        ///
+        /// <para><b>And the price a motorist actually pays is read off a row</b>, not off the
+        /// property that was just set. A dial that moved a label and not the till would pass
+        /// any assertion made against itself.</para>
+        /// </summary>
+        private static void TheDial(ref int count)
+        {
+            using (SimulationStore.Isolate())
+            {
+                SimulationClock.Reset();
+                GasStation.Reset();
+
+                int standard = GasStation.StandardMarkupPercent;
+                int floor = GasStation.MinMarkupPercent;
+                int ceiling = GasStation.MaxMarkupPercent;
+                int step = GasStation.MarkupStepPercent;
+
+                Assert(step > 0, "a press of the dial moves it", ref count);
+                Assert(floor >= 1 && floor <= standard && standard <= ceiling,
+                    "the band holds the share the forecourt ships at, so standard is a " +
+                    "position on the dial rather than a value off it", ref count);
+                Assert(ceiling - floor >= step * 2,
+                    "and is wide enough to be worth turning", ref count);
+                Assert(GasStation.MarkupPercent == standard && GasStation.MarkupIsStandard,
+                    "a forecourt ships at standard; the dial is a thing a player moves, not a " +
+                    "thing they must set before the business works", ref count);
+
+                Assert(!GasStation.TrySetMarkup(standard + step),
+                    "nobody prices a forecourt they do not own", ref count);
+                Assert(!GasStation.TryNudgeMarkup(1) && !GasStation.TryNudgeMarkup(-1),
+                    "and the dial does not turn for them either", ref count);
+                Assert(GasStation.MarkupPercent == standard,
+                    "a refused price leaves the asking price where it was", ref count);
+                Assert(!GasStation.CanRaiseMarkup && !GasStation.CanLowerMarkup,
+                    "so no screen offers the press", ref count);
+
+                Own();
+                Assert(!GasStation.TrySetMarkup(floor - 1) &&
+                       !GasStation.TrySetMarkup(ceiling + 1),
+                    "a share outside the band is refused rather than clamped, the way a " +
+                    "delivery the tank cannot hold is", ref count);
+                Assert(GasStation.MarkupPercent == standard,
+                    "and neither refusal moved the asking price", ref count);
+                Assert(!GasStation.TryNudgeMarkup(0),
+                    "a press of no steps changes nothing and says so", ref count);
+
+                int dearer = standard + step;
+                int priceAtStandard = GasStation.PricePerFill;
+                Assert(GasStation.TrySetMarkup(dearer), "the owner asks a step more", ref count);
+                Assert(GasStation.MarkupPercent == dearer && !GasStation.MarkupIsStandard,
+                    "the dial holds it", ref count);
+                Assert(GasStation.PricePerFill > priceAtStandard,
+                    "and a fill costs more than it did", ref count);
+                Assert(GasStation.MarginPerFill ==
+                       GasStation.PricePerFill - GasStation.WholesaleCostPerFill,
+                    "with the whole of the rise falling to the owner, since the fuel costs " +
+                    "what it always did", ref count);
+
+                Assert(GasStation.TryAskStandard() && GasStation.MarkupIsStandard &&
+                       GasStation.PricePerFill == priceAtStandard,
+                    "and standard is one press away again", ref count);
+                Assert(!GasStation.TryAskStandard(),
+                    "which does nothing twice", ref count);
+
+                // Up to the ceiling a step at a time, then nowhere.
+                int guard = 0;
+                while (GasStation.CanRaiseMarkup && guard++ < 1000)
+                    Assert(GasStation.TryNudgeMarkup(1), "the dial goes up a step", ref count);
+                Assert(GasStation.MarkupPercent == ceiling,
+                    "and stops at the share past which nobody here fills up at all", ref count);
+                Assert(!GasStation.TryNudgeMarkup(1) && GasStation.MarkupUpLabel.Length == 0,
+                    "with no further press offered, because a button that would be refused is " +
+                    "a dead control", ref count);
+                Assert(GasStation.MarkupDownLabel.Length > 0,
+                    "while the way back is still open", ref count);
+
+                guard = 0;
+                while (GasStation.CanLowerMarkup && guard++ < 1000)
+                    Assert(GasStation.TryNudgeMarkup(-1), "the dial comes down a step", ref count);
+                Assert(GasStation.MarkupPercent == floor,
+                    "and stops at what the fuel costs the forecourt", ref count);
+                Assert(!GasStation.TryNudgeMarkup(-1) && GasStation.MarkupDownLabel.Length == 0,
+                    "there being no position below cost that is not simply a leak", ref count);
+                Assert(GasStation.MarginPerFill == 0,
+                    "a forecourt selling at cost keeps nothing of a fill", ref count);
+
+                // What the till actually takes, at the floor and at the ceiling.
+                SetBalance(0);
+                GasStation.ClearRows();
+                GasStation.Row row;
+                Assert(GasStation.TryServe(GasStation.FirstMotoristId, SimulationClock.Day,
+                           out row) && row.Sold,
+                    "a motorist still fills up at a forecourt selling at cost", ref count);
+                Assert(row.Price == GasStation.WholesaleCostPerFill && row.Margin == 0,
+                    "and pays exactly what the fuel cost, so the trade happened and earned " +
+                    "nothing", ref count);
+                Assert(ClassifiedsMarket.Credits == row.Price,
+                    "the till took the asking price the dial was on", ref count);
+
+                int atCost = row.Price;
+                Assert(GasStation.TrySetMarkup(ceiling), "the owner asks the most it can",
+                    ref count);
+                Assert(row.Price == atCost,
+                    "a row already written is not re-priced by a dial moved afterwards: what a " +
+                    "motorist paid is a fact about that day", ref count);
+                Assert(GasStation.TryServe(GasStation.FirstMotoristId + 1, SimulationClock.Day,
+                           out row) && row.Sold && row.Price > atCost,
+                    "and the next motorist pays the new price rather than the old one",
+                    ref count);
+                Assert(row.Margin == row.Price - row.Cost && row.Margin > 0,
+                    "with the difference recorded as the forecourt's own", ref count);
+
+                GasStation.Reset();
+                Assert(GasStation.MarkupPercent == standard,
+                    "forgetting the forecourt forgets the price it was asking, so a fresh run " +
+                    "starts at standard", ref count);
+            }
+        }
+
+        /// <summary>
+        /// Whether the dial is a decision or a lookup, answered by running it rather than
+        /// argued about.
+        ///
+        /// <para>Every share in the band is given the same catchment and the same span, and
+        /// what each one earns is recorded. If revenue rises at every step then the right
+        /// answer is the top of the band, a player finds it once and the dial is a lookup -
+        /// which is the thing the item says to either fix or admit to. The shape is
+        /// <i>reported</i> and not asserted, deliberately: the day somebody gives the right
+        /// answer a reason to move - fuel that costs more some weeks, a catchment that grows
+        /// when it is undercut, a second forecourt - this suite should print a different table,
+        /// not fail.</para>
+        /// </summary>
+        private static void MarkupSweep(ref int count)
+        {
+            int floor = GasStation.MinMarkupPercent;
+            int ceiling = GasStation.MaxMarkupPercent;
+            int step = GasStation.MarkupStepPercent;
+            int standard = GasStation.StandardMarkupPercent;
+
+            int plans = 0;
+            int bestMarkup = floor;
+            int bestMargin = int.MinValue;
+            int standardMargin = 0;
+            int standardCapture = -1;
+            int bestCapture = -1;
+            int floorMargin = -1;
+            int floorFills = 0;
+            int previousMargin = int.MinValue;
+            bool rises = true;
+            bool traded = false;
+
+            for (int markup = floor; markup <= ceiling; markup += step)
+            {
+                int margin;
+                int fills;
+                int capture;
+                RunMarkup(markup, out margin, out fills, out capture);
+                plans++;
+
+                Assert(fills >= 0 && margin >= 0,
+                    "a forecourt in its own band never pays a motorist to fill up", ref count);
+                traded |= fills > 0;
+                if (markup == floor)
+                {
+                    floorMargin = margin;
+                    floorFills = fills;
+                }
+                if (markup == standard)
+                {
+                    standardMargin = margin;
+                    standardCapture = capture;
+                }
+                if (margin > bestMargin)
+                {
+                    bestMargin = margin;
+                    bestMarkup = markup;
+                    bestCapture = capture;
+                }
+                if (previousMargin > int.MinValue && margin <= previousMargin) rises = false;
+                previousMargin = margin;
+            }
+
+            Assert(plans >= 3, "the band was swept rather than sampled", ref count);
+            Assert(traded, "somebody filled up somewhere in the band", ref count);
+            Assert(floorFills > 0 && floorMargin == 0,
+                "at the bottom of the dial the forecourt serves its catchment and keeps none " +
+                "of it: the floor is what the fuel costs, not a refusal to trade", ref count);
+            Assert(standardCapture >= 0,
+                "and the share the forecourt ships at trades, which is the one position in " +
+                "the band that has to work", ref count);
+            Assert(standardMargin > 0,
+                "a forecourt left on standard earns something, or the dial would not be a " +
+                "convenience but a requirement", ref count);
+
+            // Two separate facts, and conflating them would be the easy mistake to make here:
+            // whether revenue climbs at every single step, and where the best share actually
+            // is. The rounding of a share to a whole credit flattens pairs of steps, so the
+            // curve can be non-monotone while its best point is still the very top of the
+            // band - which is a lookup just the same.
+            bool bestAtCeiling = bestMarkup == ceiling;
+            findings += "markup " + floor + "-" + ceiling + "% in " + step + "s over " +
+                MarkupSweepDays + " days: best " + bestMarkup + "% at " + bestMargin +
+                " CR (" + bestCapture + "% captured) against " + standardMargin +
+                " CR at standard " + standard + "%" +
+                (bestAtCeiling
+                    ? "; the best share is the top of the band" +
+                      (rises
+                          ? " and revenue rises at every step"
+                          : " though rounding to whole credits flattens some steps") +
+                      ", so beta one ships a lookup"
+                    : "; the best share is inside the band, so the dial is a decision") + ". ";
+        }
+
+        /// <summary>
+        /// One markup, run for the sweep's span on a store of its own: what it earned, how
+        /// many fills were behind that, and what share of the trade it captured.
+        /// </summary>
+        private static void RunMarkup(int markup, out int margin, out int fills, out int capture)
+        {
+            using (SimulationStore.Isolate())
+            {
+                SimulationClock.Reset();
+                GasStation.Reset();
+                Own();
+                if (!GasStation.TrySetMarkup(markup))
+                    throw new InvalidOperationException(
+                        "the dial refused " + markup + "% inside its own band");
+
+                for (int i = 0; i < MarkupSweepDays; i++)
+                {
+                    if (!SimulationClock.AdvanceDay()) break;
+                    GasStation.SettleDueDays();
+                    GasStation.TryRefillToFull();
+                }
+
+                margin = GasStation.NetMargin;
+                fills = GasStation.FillCount;
+                capture = GasStation.CaptureRatePercent;
+            }
+        }
+
         // -------------------------------------------------------------------------- screens
 
         /// <summary>
@@ -800,6 +1064,107 @@ namespace DripKings.EditorTools
                     ref count);
                 Assert(GasStation.ForecourtNotice.Length > 0,
                     "while the line still says what is true, which is the cue style", ref count);
+            }
+        }
+
+        /// <summary>
+        /// The pumps page: the cue a player reads about the asking price, and the route to it.
+        ///
+        /// <para>The cue states the share, the baseline it is a share of, and how it stands
+        /// against standard - in the cue style, which here means it says what is true and
+        /// never which way to turn the dial. The baseline line is checked for saying what the
+        /// baseline is, because a percentage printed beside no baseline reads as a comparison
+        /// against a market this district has not got.</para>
+        ///
+        /// <para>The route is a tab, and the tab row is checked for fitting: three pages is
+        /// what the heading leaves room for, and the heading's own rect now stops short of
+        /// the leftmost one. A fourth page should fail here rather than be discovered in a
+        /// screenshot - the rule the catalogue row capacity already holds for lists.</para>
+        /// </summary>
+        private static void ThePumpPage(ref int count)
+        {
+            GameObject host = null;
+            using (SimulationStore.Isolate())
+            {
+                try
+                {
+                    SimulationClock.Reset();
+                    GasStation.Reset();
+
+                    Assert(DripKingsTabletView.TabCapacity >= 3,
+                        "the tab row holds the three pages DK JOBS now has", ref count);
+                    Assert(DripKingsTabletView.TabStep >= DripKingsTabletView.TabWidth,
+                        "and no two tabs are drawn over each other", ref count);
+                    Assert(DripKingsTabletView.LeftmostTabX > 154f,
+                        "the leftmost tab is on the slate rather than off its left edge",
+                        ref count);
+                    Assert(DripKingsTabletView.HeaderTitleWidth > 0f &&
+                           150f + DripKingsTabletView.HeaderTitleWidth <
+                           DripKingsTabletView.LeftmostTabX,
+                        "and the app's name stops before the tabs start, which is what makes " +
+                        "the capacity a statement rather than a hope", ref count);
+
+                    string unowned = DripKingsTabletView.NoticeFor(
+                        DripKingsTabletView.JobsSection.Pumps);
+                    Assert(unowned.Length > 0 && unowned.Contains("CAREERS"),
+                        "a player with no forecourt is told where one is sold rather than " +
+                        "shown a dial that does nothing", ref count);
+
+                    Own();
+                    string cue = GasStation.PumpPriceNotice;
+                    Assert(cue.Contains(GasStation.MarkupPercent + "%"),
+                        "the cue says what the forecourt asks as a share of the baseline",
+                        ref count);
+                    Assert(cue.Contains(GasStation.PumpPricePerFill + " CR"),
+                        "and names the baseline it is a share of, rather than implying a " +
+                        "market this district has not got", ref count);
+                    Assert(cue.Contains(GasStation.PricePerFill + " CR"),
+                        "and what that comes to in credits", ref count);
+                    Assert(cue.Contains("standard"),
+                        "a forecourt on the shipped share is told it is standard", ref count);
+
+                    Assert(GasStation.TryNudgeMarkup(1), "the owner asks a step more",
+                        ref count);
+                    string dearer = GasStation.PumpPriceNotice;
+                    Assert(dearer.Contains(GasStation.MarkupStepPercent + "% over standard"),
+                        "and is told how far over standard that is, which is the owner's own " +
+                        "words for what this page is for", ref count);
+                    Assert(GasStation.TryNudgeMarkup(-2) &&
+                           GasStation.PumpPriceNotice.Contains(
+                               GasStation.MarkupStepPercent + "% under standard"),
+                        "and under it, read the same way", ref count);
+
+                    Assert(GasStation.PumpBaselineNotice.Contains("only"),
+                        "the page says the baseline is the only average there is, because one " +
+                        "forecourt is not a market", ref count);
+                    Assert(GasStation.MarkupDialNotice.Length > 0,
+                        "and says what the dial is not: one catchment and one set of weights " +
+                        "mean one best share, which beta one ships as a lookup", ref count);
+
+                    Assert(DripKingsTabletView.NoticeFor(
+                            DripKingsTabletView.JobsSection.Pumps) ==
+                        GasStation.PumpPriceNotice,
+                        "an owner's page says exactly what the model says, so the two cannot " +
+                        "disagree about the asking price", ref count);
+
+                    host = new GameObject("Drip Kings Pump Page Smoke");
+                    var tablet = host.AddComponent<DripKingsTabletView>();
+                    Assert(tablet.CurrentJobsSection == DripKingsTabletView.JobsSection.DayWork,
+                        "DK JOBS still opens on the board that pays today", ref count);
+                    tablet.OpenJobsSection(DripKingsTabletView.JobsSection.Pumps);
+                    Assert(tablet.CurrentJobsSection == DripKingsTabletView.JobsSection.Pumps,
+                        "and turns to the pumps", ref count);
+                    tablet.OpenJobsSection((DripKingsTabletView.JobsSection)99);
+                    Assert(tablet.CurrentJobsSection == DripKingsTabletView.JobsSection.Pumps,
+                        "a section that is not one is refused and changes nothing", ref count);
+                    tablet.OpenJobsSection(DripKingsTabletView.JobsSection.Careers);
+                    Assert(tablet.CurrentJobsSection == DripKingsTabletView.JobsSection.Careers,
+                        "and the station is still sold where it always was", ref count);
+                }
+                finally
+                {
+                    if (host != null) UnityEngine.Object.DestroyImmediate(host);
+                }
             }
         }
 

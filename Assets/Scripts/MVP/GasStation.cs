@@ -82,6 +82,20 @@ namespace DripKings.MVP
         /// <summary>How many motorists have given up on this forecourt over its life.</summary>
         public const string LapseCountKey = Prefix + "LapsesV1";
 
+        /// <summary>
+        /// What the owner asks for a fill, as a share of <see cref="PumpPricePerFill"/>.
+        ///
+        /// <para>The owner's asking share lives in the save and not in
+        /// <see cref="DemandSettings"/>, which is the one decision in this item worth stating.
+        /// The tuning set is a run's <i>inputs</i> - what the designer is sweeping - and a
+        /// player's price is their own state, like the fuel in the ground. Keeping them apart
+        /// is what lets a tuning sweep go on reading the set it was handed while a player's
+        /// forecourt reads the dial they set, and is why an unwritten key falls back to the
+        /// set's own share rather than to a constant: standard is whatever the tuning says
+        /// standard is, spelled once.</para>
+        /// </summary>
+        public const string MarkupKey = Prefix + "MarkupPercentV1";
+
         private const string MotoristPrefix = Prefix + "Motorist.";
 
         /// <summary>CSV <c>event</c> value for a motorist who filled up.</summary>
@@ -150,6 +164,14 @@ namespace DripKings.MVP
         /// than the number.
         /// </summary>
         public const int LapsedRefuelIntervals = 4;
+
+        /// <summary>
+        /// How far one press of the dial moves the asking share, in points of the baseline.
+        /// A judgement call, and the only figure this item adds: the band it moves across is
+        /// derived from the tuning set at both ends, so this is the one number here that
+        /// nothing else already states.
+        /// </summary>
+        public const int MarkupStepPercent = 5;
 
         /// <summary>Motorists are 1-based, so an unwritten key is never a real motorist.</summary>
         public const int FirstMotoristId = 1;
@@ -280,6 +302,48 @@ namespace DripKings.MVP
         /// <summary>What the forecourt asks for one fill.</summary>
         public static int PricePerFill => PriceOf(Settings);
 
+        /// <summary>
+        /// What the owner is asking, as a share of the pump baseline. Standard until the
+        /// owner moves it, and standard is the tuning set's own share rather than a constant
+        /// typed beside it.
+        /// </summary>
+        public static int MarkupPercent => MarkupOf(Settings);
+
+        /// <summary>The share a forecourt ships at: what the tuning set calls standard.</summary>
+        public static int StandardMarkupPercent => Settings.StationPricePercentOfPump;
+
+        /// <summary>
+        /// The least the dial will ask: what the fuel costs the forecourt.
+        ///
+        /// <para>Derived rather than chosen, and the derivation is the argument. Below cost
+        /// every fill is a credit out of the owner's pocket, and nothing in this build gives
+        /// a loss-leader anything to lead to - there is no second product and no catchment
+        /// that grows when it is undercut - so the whole region below cost is a dial position
+        /// that can only lose. At the floor itself a fill still happens and earns nothing,
+        /// which is a statement a player can read rather than a refusal they cannot.</para>
+        /// </summary>
+        public static int MinMarkupPercent => MinMarkupOf(Settings);
+
+        /// <summary>
+        /// The most the dial will ask: the share above which nobody here fills up at all.
+        ///
+        /// <para>Also derived, from <see cref="DemandSettings.StationMaxPricePercentOfPump"/>.
+        /// One point past it is not a dearer forecourt, it is a closed one -
+        /// <see cref="LossPriceTooHigh"/> on every motorist, every day - so the dial stops
+        /// where the slope does. The cliff is still reachable from a tuning set, which is
+        /// where a designer asking what happens past it belongs.</para>
+        /// </summary>
+        public static int MaxMarkupPercent => MaxMarkupOf(Settings);
+
+        /// <summary>Whether the owner is asking what the forecourt shipped at.</summary>
+        public static bool MarkupIsStandard => MarkupPercent == StandardMarkupPercent;
+
+        /// <summary>Whether the dial has anywhere left to go up.</summary>
+        public static bool CanRaiseMarkup => OwnsStation && MarkupPercent < MaxMarkupPercent;
+
+        /// <summary>Whether the dial has anywhere left to go down.</summary>
+        public static bool CanLowerMarkup => OwnsStation && MarkupPercent > MinMarkupPercent;
+
         /// <summary>What the forecourt makes on one fill. Negative if it undercuts its own cost.</summary>
         public static int MarginPerFill => PricePerFill - WholesaleCostPerFill;
 
@@ -365,6 +429,46 @@ namespace DripKings.MVP
             int fills = AffordableRefillFills;
             return fills > 0 && TryRefill(fills);
         }
+
+        /// <summary>
+        /// Sets what the forecourt asks, as a share of the pump baseline. Refuses a share
+        /// outside the band and a forecourt nobody owns, and writes nothing when refused, as
+        /// every verb in this ledger does.
+        ///
+        /// <para>Refused rather than clamped, the way <see cref="TryRefill"/> refuses a
+        /// delivery the tank cannot hold: a caller asking for a share the dial does not have
+        /// is a caller with a bug, and quietly charging something else would hide it. The
+        /// screen asks <see cref="CanRaiseMarkup"/> and <see cref="CanLowerMarkup"/> first,
+        /// so a player never meets a button that refuses.</para>
+        /// </summary>
+        public static bool TrySetMarkup(int percent)
+        {
+            if (!OwnsStation) return false;
+            DemandSettings settings = Settings;
+            if (percent < MinMarkupOf(settings) || percent > MaxMarkupOf(settings)) return false;
+            Store.SetInt(MarkupKey, percent);
+            Store.Save();
+            return true;
+        }
+
+        /// <summary>
+        /// Moves the dial by whole steps, stopping at the band's ends rather than running
+        /// past them. False when it changes nothing - no forecourt, no steps, or the dial is
+        /// already against the end it was pushed toward.
+        /// </summary>
+        public static bool TryNudgeMarkup(int steps)
+        {
+            if (!OwnsStation || steps == 0) return false;
+            DemandSettings settings = Settings;
+            int current = MarkupOf(settings);
+            int wanted = Mathf.Clamp(current + steps * MarkupStepPercent,
+                MinMarkupOf(settings), MaxMarkupOf(settings));
+            return wanted != current && TrySetMarkup(wanted);
+        }
+
+        /// <summary>Puts the asking price back to standard. False when it is already there.</summary>
+        public static bool TryAskStandard() =>
+            !MarkupIsStandard && TrySetMarkup(StandardMarkupPercent);
 
         /// <summary>This motorist's opinion of the forecourt, 0 to 100.</summary>
         public static int ReputationFor(int motoristId) =>
@@ -663,6 +767,80 @@ namespace DripKings.MVP
             }
         }
 
+        /// <summary>
+        /// What the forecourt is asking, as a share of the pump baseline, and what is left of
+        /// it once the fuel is paid for. The cue the item asks for: the one number the demand
+        /// model scores a forecourt on, stated in the terms the dial moves it in.
+        ///
+        /// <para>In the <see cref="PlayerCues"/> style, which here means the line says what is
+        /// true and never which way to turn the dial. It names the share, and what the share
+        /// is a share <i>of</i>, because a percentage with no baseline beside it reads as a
+        /// comparison against a market - and there is no market, which
+        /// <see cref="PumpBaselineNotice"/> says in as many words.</para>
+        /// </summary>
+        public static string PumpPriceNotice
+        {
+            get
+            {
+                int markup = MarkupPercent;
+                int standard = StandardMarkupPercent;
+                string against = markup == standard
+                    ? ", which is standard"
+                    : markup > standard
+                        ? ", " + (markup - standard) + "% over standard"
+                        : ", " + (standard - markup) + "% under standard";
+                int margin = MarginPerFill;
+                string yours = margin > 0
+                    ? " " + margin + " CR of every fill is yours."
+                    : margin == 0
+                        ? " Every credit of it goes back on the fuel."
+                        : " Every fill is " + (-margin) + " CR out of your own pocket.";
+                return "Asking " + PricePerFill + " CR a fill: " + markup + "% of the " +
+                       PumpPricePerFill + " CR pump baseline" + against + "." + yours;
+            }
+        }
+
+        /// <summary>
+        /// What the baseline is, said plainly, because the cue above is a share of it.
+        ///
+        /// <para>There is one forecourt in the district, so there is no average pump price to
+        /// be above or below. The baseline is what a fill goes for before an owner marks it,
+        /// and saying so is the difference between a true statement and one that implies a
+        /// market the build has not got.</para>
+        /// </summary>
+        public static string PumpBaselineNotice =>
+            "The baseline is what a fill goes for before your markup. This is the district's " +
+            "only forecourt, so it is the only average there is.";
+
+        /// <summary>
+        /// What the dial is and is not, for beta one.
+        ///
+        /// <para>A fixed catchment and a fixed set of weights mean there is one best share,
+        /// which a player finds once and never revisits - a lookup rather than a decision,
+        /// and the opposite of what the wager haggle earns its keep by. The honest thing is
+        /// to say so on the page rather than to dress a lookup up as a choice. What would
+        /// move the right answer is a wholesale price that changes week to week, a catchment
+        /// that grows when it is undercut, or a second forecourt to be dearer than.</para>
+        /// </summary>
+        public static string MarkupDialNotice =>
+            "One catchment and one set of weights mean one best markup, so this is a dial you " +
+            "set rather than watch. Fuel that costs more some weeks, or a second forecourt, " +
+            "is what would make it a decision.";
+
+        /// <summary>The label the raise button carries, or empty when the dial is at the top.</summary>
+        public static string MarkupUpLabel =>
+            CanRaiseMarkup
+                ? "+" + MarkupStepPercent + "%  ASK " +
+                  Mathf.Min(MaxMarkupPercent, MarkupPercent + MarkupStepPercent) + "%"
+                : string.Empty;
+
+        /// <summary>The label the lower button carries, or empty when the dial is at the bottom.</summary>
+        public static string MarkupDownLabel =>
+            CanLowerMarkup
+                ? "-" + MarkupStepPercent + "%  ASK " +
+                  Mathf.Max(MinMarkupPercent, MarkupPercent - MarkupStepPercent) + "%"
+                : string.Empty;
+
         /// <summary>The label a refill button carries, or empty when there is nothing to buy.</summary>
         public static string RefillLabel
         {
@@ -684,7 +862,8 @@ namespace DripKings.MVP
         /// </summary>
         public static string[] Keys() => new[]
         {
-            OwnedKey, FuelKey, LastTradedDayKey, ServedDayKey, ServedCountKey, LapseCountKey
+            OwnedKey, FuelKey, LastTradedDayKey, ServedDayKey, ServedCountKey, LapseCountKey,
+            MarkupKey
         };
 
         /// <summary>
@@ -719,7 +898,7 @@ namespace DripKings.MVP
         {
             if (fills <= 0) return LossNoFuel;
             if (served >= CapacityOf(settings)) return LossForecourtBusy;
-            if (settings.StationPricePercentOfPump > settings.StationMaxPricePercentOfPump)
+            if (MarkupOf(settings) > settings.StationMaxPricePercentOfPump)
                 return LossPriceTooHigh;
             if (score < settings.BuyThreshold) return LossLowInterest;
             return null;
@@ -753,7 +932,11 @@ namespace DripKings.MVP
         private static int ScoreOf(DemandSettings settings, int motoristId, int day, int served)
         {
             int capacity = CapacityOf(settings);
-            int priceScore = Mathf.Clamp(150 - settings.StationPricePercentOfPump, 0, MaxScore);
+            // Reads the share in force rather than the tuning set's, so the owner's own dial
+            // is what a motorist weighs. This is the factor the item exists to put in a
+            // player's hands: the one number the model scores a forecourt on that nobody
+            // could touch.
+            int priceScore = Mathf.Clamp(150 - MarkupOf(settings), 0, MaxScore);
             int stockScore = Mathf.Clamp(FillsInTank * MaxScore / TankFills, 0, MaxScore);
             int trafficScore = Mathf.Clamp(
                 ArrivalsOf(settings) * settings.TrafficScorePerArrival, 0, MaxScore);
@@ -858,7 +1041,30 @@ namespace DripKings.MVP
             Percent(PumpPricePerFill, settings.CostPercentOfRetail);
 
         private static int PriceOf(DemandSettings settings) =>
-            Percent(PumpPricePerFill, settings.StationPricePercentOfPump);
+            Percent(PumpPricePerFill, MarkupOf(settings));
+
+        /// <summary>
+        /// The share in force: the owner's dial, or the tuning set's own share while the dial
+        /// has never been touched.
+        ///
+        /// <para>A saved share is clamped into the band and the fallback is not, which is the
+        /// one asymmetry here and is deliberate. A player's dial can only hold a share the
+        /// dial itself offers, so a save carried over from different tuning cannot price a
+        /// forecourt somewhere the band no longer goes. A tuning set, on the other hand, is
+        /// a designer's instrument and has to be able to ask what happens past the cliff -
+        /// which is how <see cref="LossPriceTooHigh"/> is reached at all.</para>
+        /// </summary>
+        private static int MarkupOf(DemandSettings settings) =>
+            Store.HasKey(MarkupKey)
+                ? Mathf.Clamp(Store.GetInt(MarkupKey, settings.StationPricePercentOfPump),
+                    MinMarkupOf(settings), MaxMarkupOf(settings))
+                : settings.StationPricePercentOfPump;
+
+        private static int MinMarkupOf(DemandSettings settings) =>
+            Mathf.Clamp(settings.CostPercentOfRetail, 1, DemandSettings.MaxPercentOfRetail);
+
+        private static int MaxMarkupOf(DemandSettings settings) =>
+            Mathf.Max(MinMarkupOf(settings), settings.StationMaxPricePercentOfPump);
 
         /// <summary>A share of a baseline, rounded to the nearest credit.</summary>
         private static int Percent(int value, int percent) => (value * percent + 50) / 100;

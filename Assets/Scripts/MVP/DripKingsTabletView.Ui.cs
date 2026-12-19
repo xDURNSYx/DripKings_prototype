@@ -193,13 +193,58 @@ namespace DripKings.MVP
         private const float RowTop = 340f;
         private const float RowStep = 66f;
 
+        /// <summary>
+        /// How many page tabs fit in the gap right of an app heading, and the geometry they
+        /// sit on. Spelled here rather than as literals in each app that grew a second page,
+        /// because DK JOBS has just grown a third and three apps were already repeating the
+        /// same two numbers - the drift <see cref="PageTab"/> itself was factored out to stop,
+        /// met one level up.
+        ///
+        /// <para>The capacity is what the heading leaves room for: <see cref="Header"/>'s own
+        /// title rect now stops short of the leftmost tab, so a fourth tab would have to be
+        /// drawn over the app's name. Read by the gate, as <see cref="CatalogRowCapacity"/>
+        /// is, so a fourth page fails the suite rather than being found in a screenshot.</para>
+        /// </summary>
+        public const int TabCapacity = 3;
+
+        /// <summary>Where the rightmost tab sits, and where the row of them is.</summary>
+        public const float TabRightmost = 1017f;
+
+        /// <summary>The row of tabs, in the gap beside an app heading.</summary>
+        public const float TabRow = 262f;
+
+        /// <summary>One tab's width, and the step between two of them.</summary>
+        public const float TabWidth = 100f;
+
+        /// <summary>The step between tabs: a tab's width and the gap after it.</summary>
+        public const float TabStep = 112f;
+
+        /// <summary>
+        /// Where a tab sits, counted from the right. Slot 0 is the rightmost, which is the
+        /// page an app opened on before it had tabs at all.
+        /// </summary>
+        public static float TabX(int slotFromRight) => TabRightmost - slotFromRight * TabStep;
+
+        /// <summary>The left edge of the leftmost tab an app may draw.</summary>
+        public static float LeftmostTabX => TabX(TabCapacity - 1);
+
+        /// <summary>The gap the heading keeps clear of the leftmost tab.</summary>
+        public const float HeaderTitleGap = 12f;
+
+        /// <summary>
+        /// How wide an app's name may be drawn: up to the leftmost tab, less the gap. Derived
+        /// rather than typed, so adding a page and moving the tab row cannot leave a heading
+        /// rect reaching underneath the tabs.
+        /// </summary>
+        public static float HeaderTitleWidth => LeftmostTabX - HeaderTitleGap - 150f;
+
         private void DrawMarket(RectTransform root)
         {
             Header(root, "D-BAY", CurrentSection == DBaySection.Cars
                 ? "Pre-built cars listed by local sellers. Prices are asking prices."
                 : "Buy local classified parts; seller postings are coming later.");
-            SectionTab(root, "Cars Tab", 905f, 262f, DBaySection.Cars, "CARS");
-            SectionTab(root, "Parts Tab", 1017f, 262f, DBaySection.Parts, "PARTS");
+            SectionTab(root, "Cars Tab", TabX(1), TabRow, DBaySection.Cars, "CARS");
+            SectionTab(root, "Parts Tab", TabX(0), TabRow, DBaySection.Parts, "PARTS");
 
             if (CurrentSection == DBaySection.Cars) DrawCarListings(root);
             else DrawCatalog(root, true);
@@ -223,9 +268,9 @@ namespace DripKings.MVP
         private static void PageTab(RectTransform root, string name, float x, float y,
             bool selected, string label, UnityEngine.Events.UnityAction onClick)
         {
-            DripKingsUi.Panel(root, name + " Marker", x, y + 34f, 100f, 3f,
+            DripKingsUi.Panel(root, name + " Marker", x, y + 34f, TabWidth, 3f,
                 selected ? DripKingsUi.Gold : DripKingsUi.Hairline);
-            DripKingsUi.SmallButton(root, name, x, y, 100f, 32f, label, onClick);
+            DripKingsUi.SmallButton(root, name, x, y, TabWidth, 32f, label, onClick);
         }
 
         /// <summary>
@@ -477,9 +522,9 @@ namespace DripKings.MVP
             Header(root, "DEP BOYS", fitting
                 ? "Choose a visible paint color, or pay labor to install an owned part."
                 : "Panel and bodywork. Parts and labour, quoted against the car you drive.");
-            PageTab(root, "Fitting Tab", 905f, 262f, fitting, "FITTING",
+            PageTab(root, "Fitting Tab", TabX(1), TabRow, fitting, "FITTING",
                 () => OpenServiceSection(ServiceSection.Fitting));
-            PageTab(root, "Bodywork Tab", 1017f, 262f, !fitting, "BODY",
+            PageTab(root, "Bodywork Tab", TabX(0), TabRow, !fitting, "BODY",
                 () => OpenServiceSection(ServiceSection.Bodywork));
 
             if (!fitting)
@@ -663,22 +708,143 @@ namespace DripKings.MVP
         // -------------------------------------------------------------------------- jobs
 
         /// <summary>
-        /// DK JOBS, on one of its two pages: the day-work board that pays today, or the
-        /// standing positions that do not.
+        /// DK JOBS, on one of its three pages: the day-work board that pays today, the
+        /// standing positions that do not, and the pumps of a forecourt the player owns.
+        ///
+        /// <para>The tabs read left to right in the order the pages were added, so the two a
+        /// player already knows have not swapped places - they have both moved one slot left,
+        /// which is what the tab geometry is now spelled once for.</para>
         /// </summary>
         private void DrawJobs(RectTransform root)
         {
-            bool board = CurrentJobsSection == JobsSection.DayWork;
-            Header(root, AppTitle(App.Jobs), board
-                ? "Errands and deliveries off the paper. Daylight hours, one round each a day."
-                : "Employment and business opportunities across the district.");
-            PageTab(root, "Day Work Tab", 905f, 262f, board, "DAY WORK",
+            JobsSection section = CurrentJobsSection;
+            Header(root, AppTitle(App.Jobs), SubtitleFor(section));
+            PageTab(root, "Day Work Tab", TabX(2), TabRow,
+                section == JobsSection.DayWork, "DAY WORK",
                 () => OpenJobsSection(JobsSection.DayWork));
-            PageTab(root, "Careers Tab", 1017f, 262f, !board, "CAREERS",
+            PageTab(root, "Careers Tab", TabX(1), TabRow,
+                section == JobsSection.Careers, "CAREERS",
                 () => OpenJobsSection(JobsSection.Careers));
+            PageTab(root, "Pumps Tab", TabX(0), TabRow,
+                section == JobsSection.Pumps, "PUMPS",
+                () => OpenJobsSection(JobsSection.Pumps));
 
-            if (board) DrawDayWork(root);
-            else DrawCareers(root);
+            if (section == JobsSection.DayWork) DrawDayWork(root);
+            else if (section == JobsSection.Careers) DrawCareers(root);
+            else DrawPumps(root);
+        }
+
+        /// <summary>The line under the app's name, per page.</summary>
+        private static string SubtitleFor(JobsSection section)
+        {
+            switch (section)
+            {
+                case JobsSection.Careers:
+                    return "Employment and business opportunities across the district.";
+                case JobsSection.Pumps:
+                    return "What your forecourt asks for a fill, against the pump baseline.";
+                default:
+                    return "Errands and deliveries off the paper. Daylight hours, one round " +
+                           "each a day.";
+            }
+        }
+
+        /// <summary>
+        /// The forecourt's pumps: what it is asking, what the asking price is a share of, and
+        /// the two presses that move it.
+        ///
+        /// <para><b>Every line on this page comes from <see cref="GasStation"/>.</b> The share,
+        /// the baseline, what is left of a fill once the fuel is paid for, and what the next
+        /// press would ask - the screen states none of them in its own words, so a re-tuned
+        /// forecourt cannot leave the page saying something the model does not.</para>
+        ///
+        /// <para><b>A dial at the end of its band gets a mark and no button</b>, which is the
+        /// rule this project has now applied to the same bug class four times: a button that
+        /// would be refused is a dead control, and <see cref="GasStation.MarkupUpLabel"/> is
+        /// empty exactly when <see cref="GasStation.CanRaiseMarkup"/> is false.</para>
+        ///
+        /// <para><b>And the page says what the dial is not.</b> One catchment and one set of
+        /// weights mean one best share, so this is a lookup rather than a decision for beta
+        /// one. Saying so on the page is the honest half of shipping it.</para>
+        /// </summary>
+        private void DrawPumps(RectTransform root)
+        {
+            if (!GasStation.OwnsStation)
+            {
+                DripKingsUi.Panel(root, "Pump Row", 154f, 330f, 970f, 76f, DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Pump Title", 172f, 336f, 700f, 30f,
+                    "NO FORECOURT YET", 20, DripKingsUi.Cream,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Pump Note", 172f, 368f, 930f, 26f,
+                    "A station is listed for sale on CAREERS. Pricing the pumps is the " +
+                    "owner's to do.", 15, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+                return;
+            }
+
+            DripKingsUi.Panel(root, "Pump Row", 154f, 330f, 970f, 112f, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Pump Title", 172f, 336f, 600f, 30f,
+                "PUMP PRICE  " + GasStation.MarkupPercent + "%", 20, DripKingsUi.Gold,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Pump Price Note", 172f, 368f, 690f, 26f,
+                GasStation.PumpPriceNotice, 15, DripKingsUi.Cream,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            DripKingsUi.Label(root, "Pump Baseline Note", 172f, 398f, 690f, 38f,
+                GasStation.PumpBaselineNotice, 14, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, true);
+
+            string up = GasStation.MarkupUpLabel;
+            if (up.Length > 0)
+                DripKingsUi.SmallButton(root, "Pump Up", 884f, 340f, 213f, 36f, up, RaiseMarkup);
+            else
+                DripKingsUi.Label(root, "Pump Ceiling", 884f, 342f, 213f, 32f,
+                    "TOP OF THE BAND", 15, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                    FontStyles.Bold, false);
+
+            string down = GasStation.MarkupDownLabel;
+            if (down.Length > 0)
+                DripKingsUi.SmallButton(root, "Pump Down", 884f, 388f, 213f, 36f, down,
+                    LowerMarkup);
+            else
+                DripKingsUi.Label(root, "Pump Floor", 884f, 390f, 213f, 32f,
+                    "AT COST", 15, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                    FontStyles.Bold, false);
+
+            DripKingsUi.Panel(root, "Pump Trade Row", 154f, 452f, 970f, 76f, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Pump Trade Title", 172f, 458f, 600f, 28f,
+                "THE FORECOURT TODAY", 19, DripKingsUi.Cream,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Pump Trade Note", 172f, 488f, 930f, 26f,
+                GasStation.ServedOn(SimulationClock.Day) + " of " +
+                GasStation.DailyFillCapacity + " fills through the pumps. " +
+                GasStation.TankLine + ".", 15, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+            DripKingsUi.Label(root, "Pump Dial Note", 172f, 536f, 930f, 26f,
+                GasStation.MarkupDialNotice, 13, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+        }
+
+        /// <summary>
+        /// Puts the asking price up a step. The notice carries what the forecourt now asks
+        /// and what is left of it, because a press that moves one percentage in a heading is
+        /// the kind of feedback a player misses.
+        /// </summary>
+        private void RaiseMarkup()
+        {
+            SetNotice(GasStation.TryNudgeMarkup(1)
+                ? GasStation.PumpPriceNotice
+                : "The pumps are already at the top of the band: " +
+                  GasStation.MaxMarkupPercent + "% of the baseline.");
+        }
+
+        /// <summary>Puts the asking price down a step.</summary>
+        private void LowerMarkup()
+        {
+            SetNotice(GasStation.TryNudgeMarkup(-1)
+                ? GasStation.PumpPriceNotice
+                : "The pumps are already at what the fuel costs you: " +
+                  GasStation.MinMarkupPercent + "% of the baseline.");
         }
 
         /// <summary>
@@ -896,9 +1062,18 @@ namespace DripKings.MVP
 
         // ---------------------------------------------------------------------- helpers
 
+        /// <summary>
+        /// An app's name and the line under it.
+        ///
+        /// <para>The title's rect now stops a gap short of the leftmost tab rather than
+        /// running 780 wide into the tab row. No app's name was ever long enough to reach
+        /// that far, so nothing on screen moves; what changes is that the heading and the
+        /// tabs no longer overlap as rectangles, which is what makes
+        /// <see cref="TabCapacity"/> a statement the gate can check instead of a hope.</para>
+        /// </summary>
         private static void Header(RectTransform root, string title, string subtitle)
         {
-            DripKingsUi.Label(root, "Header", 150f, 259f, 780f, 42f, title, 31,
+            DripKingsUi.Label(root, "Header", 150f, 259f, HeaderTitleWidth, 42f, title, 31,
                 DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
             DripKingsUi.Label(root, "Header Note", 152f, 298f, 960f, 23f, subtitle, 16,
                 DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);

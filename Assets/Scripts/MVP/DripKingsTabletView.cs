@@ -39,8 +39,14 @@ namespace DripKings.MVP
         ///
         /// Not saved, for the same reason a D-BAY section is not: it is where a player is
         /// standing this minute, not a decision about their game.
+        ///
+        /// <para>A third page now, for the forecourt's pumps. The careers page sells the
+        /// station on a row that is already two rows in one, and the page runs out at the
+        /// footer rule with no fourth row to have - so the one control the business has could
+        /// not go there without pushing something off the bottom of the slate. The same
+        /// measurement that split D-BAY, DK JOBS and DEP BOYS before it.</para>
         /// </summary>
-        public enum JobsSection { DayWork, Careers }
+        public enum JobsSection { DayWork, Careers, Pumps }
 
         /// <summary>
         /// What DEP BOYS is showing: the fitting counter it has always been, or the bodywork
@@ -132,9 +138,7 @@ namespace DripKings.MVP
         {
             if (!Enum.IsDefined(typeof(JobsSection), section)) return;
             CurrentJobsSection = section;
-            notice = section == JobsSection.DayWork
-                ? DayWork.BoardNotice
-                : "Standing positions and businesses for sale. These do not pay today.";
+            notice = NoticeFor(section);
             Changed?.Invoke();
         }
 
@@ -154,6 +158,29 @@ namespace DripKings.MVP
                 ? BodyworkNotice
                 : "Paint and part fitting. Labour is free once you own the shop.";
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// What each DK JOBS page says it is for, in one line.
+        ///
+        /// <para>A switch rather than a conditional pair, now that there are three pages: the
+        /// pumps line is read off <see cref="GasStation"/> rather than written here, so the
+        /// notice and the page below it cannot disagree about what the forecourt is asking -
+        /// the habit <see cref="BodyworkNotice"/> set.</para>
+        /// </summary>
+        public static string NoticeFor(JobsSection section)
+        {
+            switch (section)
+            {
+                case JobsSection.Careers:
+                    return "Standing positions and businesses for sale. These do not pay today.";
+                case JobsSection.Pumps:
+                    return GasStation.OwnsStation
+                        ? GasStation.PumpPriceNotice
+                        : "The forecourt's own page. The station is listed for sale on CAREERS.";
+                default:
+                    return DayWork.BoardNotice;
+            }
         }
 
         /// <summary>
