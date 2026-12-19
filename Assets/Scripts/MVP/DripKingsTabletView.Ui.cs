@@ -43,23 +43,33 @@ namespace DripKings.MVP
                     "DEV +1000 CR", AddTestCredits);
 #endif
 
-            DripKingsUi.Panel(root, "Tablet Hairline", 124f, 241f, 1032f, 1f,
+            DripKingsUi.Panel(root, "Tablet Hairline", 124f, ContentCeilingY, 1032f, 1f,
                 DripKingsUi.Hairline);
 
-            if (AtHome) DrawHome(root);
+            // Every page draws into its own node rather than straight onto the slate, and
+            // that node is what lets the gate see cramping. The chrome above and below it -
+            // the frame, the screen, the footer rule and the notice line under the rule -
+            // legitimately reaches past the bottom of the content area, so a walk measuring
+            // the slate as a whole would have to carry a list of names to excuse. With the
+            // page in a node of its own the rule is a statement about a subtree: nothing a
+            // page draws may fall outside the content area. A full-size node, so every
+            // coordinate on every page below still means what it meant.
+            RectTransform page = DripKingsUi.Fill(root, PageNodeName);
+
+            if (AtHome) DrawHome(page);
             else
             {
                 switch (CurrentApp)
                 {
-                    case App.DBay: DrawMarket(root); break;
-                    case App.DepBoys: DrawService(root, buyPaint); break;
-                    case App.DAutoZone: DrawPartsStore(root); break;
-                    case App.Jobs: DrawJobs(root); break;
-                    case App.Gazette: DrawGazette(root); break;
+                    case App.DBay: DrawMarket(page); break;
+                    case App.DepBoys: DrawService(page, buyPaint); break;
+                    case App.DAutoZone: DrawPartsStore(page); break;
+                    case App.Jobs: DrawJobs(page); break;
+                    case App.Gazette: DrawGazette(page); break;
                 }
             }
 
-            DripKingsUi.Panel(root, "Tablet Footer Rule", 126f, 572f, 1028f, 1f,
+            DripKingsUi.Panel(root, "Tablet Footer Rule", 126f, FooterRuleY, 1028f, 1f,
                 new Color(1f, 1f, 1f, 0.16f));
             DripKingsUi.Label(root, "Tablet Notice", 145f, 576f, 990f, 28f, notice, 15,
                 DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
@@ -176,6 +186,31 @@ namespace DripKings.MVP
                 () => OpenApp(app));
         }
 
+        // ----------------------------------------------------------------- content area
+
+        /// <summary>
+        /// The bottom of the content area: the rule the notice line sits under. Nothing a
+        /// page draws may reach past it, which is now measured rather than remembered — see
+        /// <c>DripKings.EditorTools.TabletLayoutSmokeTests</c>, which renders every page and
+        /// walks the rects it produced.
+        /// </summary>
+        public const float FooterRuleY = 572f;
+
+        /// <summary>
+        /// The top of the content area: the hairline under the slate's own header, where the
+        /// title, the credit balance and the bug-report button live. A page drawn over that
+        /// header is the same failure as a row drawn through the footer rule, and the same
+        /// walk catches it.
+        /// </summary>
+        public const float ContentCeilingY = 241f;
+
+        /// <summary>
+        /// The node every page draws into. Named here rather than at the one call site
+        /// because the gate has to find it: the whole point of the node is that what a page
+        /// drew can be told apart from the chrome drawn around it.
+        /// </summary>
+        public const string PageNodeName = "Tablet Page";
+
         // ---------------------------------------------------------------------- catalogs
 
         /// <summary>
@@ -187,6 +222,15 @@ namespace DripKings.MVP
         /// of three literals, because the catalogues this screen draws are the ones the
         /// queue's remaining items grow: a fourth car added without a second page should
         /// fail the gate here rather than be discovered by looking at the screen.
+        ///
+        /// <para><b>Two of the lists honour it and three screens do not.</b> Cars and
+        /// day-work rounds clamp to it with a <c>Mathf.Min</c>. The parts lists — D-BAY,
+        /// DAUTO ZONE and the DEP BOYS fitting counter — draw every listing instead, because
+        /// the fitment item requires the order to be a permutation of the whole catalogue
+        /// and never a subset, and clamping would silently hide a part a player owns. So for
+        /// parts this constant is not enforced where the rows are drawn; what enforces it is
+        /// the layout suite's assertion that the catalogue has no more listings than this,
+        /// which is the tripwire a fourth part trips.</para>
         /// </summary>
         public const int CatalogRowCapacity = 3;
 

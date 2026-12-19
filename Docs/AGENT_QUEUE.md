@@ -739,6 +739,18 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       and DK JOBS or sits beside them. Those three already are cars for sale, parts for sale
       and help wanted, so beside them means two routes to one screen, which the cycle table's
       own rule treats as a defect.
+      **Half of it landed on 2026-12-19 and the item stays open.** The gate assertion this
+      item asks for is built and is not waiting on the owner: whichever way the nav tree goes,
+      no page may draw through the footer rule. `LAYOUT` renders all ten pages for real, in a
+      fresh save and an owner's, and walks every rect they produce; a row that falls past the
+      rule now fails a suite instead of being found in a screenshot, which was checked by
+      moving the rule 12 px and watching it fail. **The nav tree and the paging list were not
+      started, and must not be until the owner answers the question above** — it decides how
+      many apps exist, so guessing it is a guess a later run has to unpick twice over. What a
+      run found on the way: the parts lists on three screens draw every listing with no clamp,
+      so the capacity the queue believed was pinned was pinned for cars and rounds only; the
+      tripwire for that now lives in `LAYOUT` rather than in a `Mathf.Min`, because clamping
+      would hide a part a player owns. See the log entry.
 - [ ] **Paint shop as a business.** Purchasable; the garage already has paint pricing.
 - [ ] **Property listings.** For sale and for lease, appearing and disappearing over
       time, so property is watched for rather than unlocked by a balance.

@@ -156,6 +156,13 @@ namespace DripKings.EditorTools
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),
+            // Then the slate itself, measured rather than reasoned about: every page drawn
+            // for real and every rect it produced walked, so a row that falls through the
+            // footer rule fails here. It runs last of the tablet suites on purpose - it
+            // renders what the suites above it have each proved the content of, so a price,
+            // a badge or a notice that moved should name itself as its own suite's failure
+            // before it surfaces here as a widget in the wrong place.
+            ("LAYOUT",      TabletLayoutSmokeTests.Run),
             ("TRACK",       TrackSelectionSmokeTests.Run),
             ("BUILD_FLAVOUR", BuildFlavourSmokeTests.Run),
         };

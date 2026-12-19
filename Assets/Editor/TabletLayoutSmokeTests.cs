@@ -1,0 +1,301 @@
+#if UNITY_EDITOR
+using System;
+using DripKings.MVP;
+using UnityEditor;
+using UnityEngine;
+
+namespace DripKings.EditorTools
+{
+    /// <summary>
+    /// Measures what the tablet actually draws, page by page, and holds every widget inside
+    /// the slate: below the header hairline, above the footer rule, and within the screen's
+    /// left and right edges.
+    ///
+    /// <para><b>Why this is a render and not arithmetic.</b> Every other layout statement in
+    /// this project is a constant compared against a copy of itself —
+    /// <see cref="DripKingsTabletView.CatalogRowCapacity"/> says three rows fit, and three
+    /// rows fitting is then never checked. Twice now a page has been re-laid and verified by
+    /// eye, because batch mode has no eyes: the careers page when it grew a third row, and
+    /// DK JOBS when it grew a third tab. This suite builds the real widgets through the real
+    /// draw calls and measures the rects they land in, so cramping fails a suite rather than
+    /// being found in a screenshot.</para>
+    ///
+    /// <para><b>Two saves, not one.</b> A row swaps a single BUY button for a SELL and a
+    /// DRIVE, a careers row swaps a price for a refill, and the pumps page is a notice until
+    /// a forecourt exists — so the widest a page ever gets is the owner's version of it, and
+    /// a sweep of a fresh save alone would measure the narrow half of the screen and call the
+    /// page safe. Both sweeps run inside an isolated store, so nothing here reads or writes
+    /// the player's own save.</para>
+    /// </summary>
+    public static class TabletLayoutSmokeTests
+    {
+        /// <summary>The design box every tablet coordinate is measured in.</summary>
+        private const float DesignWidth = 1280f;
+        private const float DesignHeight = 720f;
+
+        /// <summary>
+        /// The slate's own left and right edges, from the "Tablet Screen" panel in
+        /// <see cref="DripKingsTabletView"/>: a row that runs past either is off the screen
+        /// the same way a row below the footer rule is, and the same walk catches it.
+        /// </summary>
+        private const float ScreenLeft = 100f;
+        private const float ScreenRight = 1180f;
+
+        /// <summary>Half a pixel, so a rect that lands exactly on an edge is not a failure.</summary>
+        private const float Tolerance = 0.5f;
+
+        private static int assertions;
+
+        /// <summary>
+        /// Every page the tablet can draw, and how to put the view on it. Spelled as the
+        /// routes a player presses rather than as a list of draw methods, so a page that is
+        /// reachable in the game is measured here and a page that is not cannot be listed.
+        /// </summary>
+        private static readonly (string Label, Action<DripKingsTabletView> Open)[] Pages =
+        {
+            ("HOME", t => t.GoHome()),
+            ("D-BAY / PARTS", t => Open(t, DripKingsTabletView.App.DBay,
+                () => t.OpenDBaySection(DripKingsTabletView.DBaySection.Parts))),
+            ("D-BAY / CARS", t => Open(t, DripKingsTabletView.App.DBay,
+                () => t.OpenDBaySection(DripKingsTabletView.DBaySection.Cars))),
+            ("DEP BOYS / FITTING", t => Open(t, DripKingsTabletView.App.DepBoys,
+                () => t.OpenServiceSection(DripKingsTabletView.ServiceSection.Fitting))),
+            ("DEP BOYS / BODY", t => Open(t, DripKingsTabletView.App.DepBoys,
+                () => t.OpenServiceSection(DripKingsTabletView.ServiceSection.Bodywork))),
+            ("DAUTO ZONE", t => Open(t, DripKingsTabletView.App.DAutoZone, null)),
+            ("DK JOBS / DAY WORK", t => Open(t, DripKingsTabletView.App.Jobs,
+                () => t.OpenJobsSection(DripKingsTabletView.JobsSection.DayWork))),
+            ("DK JOBS / CAREERS", t => Open(t, DripKingsTabletView.App.Jobs,
+                () => t.OpenJobsSection(DripKingsTabletView.JobsSection.Careers))),
+            ("DK JOBS / PUMPS", t => Open(t, DripKingsTabletView.App.Jobs,
+                () => t.OpenJobsSection(DripKingsTabletView.JobsSection.Pumps))),
+            ("DK GAZETTE", t => Open(t, DripKingsTabletView.App.Gazette, null)),
+        };
+
+        private static void Open(DripKingsTabletView tablet, DripKingsTabletView.App app,
+            Action section)
+        {
+            tablet.OpenApp(app);
+            section?.Invoke();
+        }
+
+        [MenuItem("Drip Kings/MVP/Run Tablet Layout Smoke Tests")]
+        public static void Run()
+        {
+            assertions = 0;
+            GameObject host = null;
+            try
+            {
+                host = new GameObject("Drip Kings Tablet Layout Smoke", typeof(RectTransform));
+                RectTransform root = Frame(host);
+                var tablet = host.AddComponent<DripKingsTabletView>();
+
+                Check(DripKingsTabletView.FooterRuleY > DripKingsTabletView.ContentCeilingY,
+                    "the footer rule sits below the header hairline");
+                Check(DripKingsTabletView.CatalogRowCapacity >= 1,
+                    "a list can draw at least one row");
+                Check(ScreenRight > ScreenLeft, "the slate has width");
+
+                // The three catalogues the row lists are drawn from. Cars and day-work rounds
+                // clamp to the capacity; the three screens that draw parts - D-BAY, DAUTO ZONE
+                // and the DEP BOYS fitting counter - iterate the whole catalogue instead,
+                // because the fitment item requires the order to be a permutation of every
+                // listing and never a subset. Clamping them would hide a part a player owns,
+                // so what stands between a fourth listing and a row drawn through the footer
+                // rule is this assertion rather than a Mathf.Min.
+                Check(ClassifiedsMarket.PartCount <= DripKingsTabletView.CatalogRowCapacity,
+                    "the parts catalogue fits one page: " + ClassifiedsMarket.PartCount +
+                    " listings against a capacity of " +
+                    DripKingsTabletView.CatalogRowCapacity +
+                    ". The parts screens draw every listing, so a further part needs a page " +
+                    "to go on before it is added");
+                Check(CarCatalog.Count <= DripKingsTabletView.CatalogRowCapacity,
+                    "the car catalogue fits one page: " + CarCatalog.Count +
+                    " listings against a capacity of " +
+                    DripKingsTabletView.CatalogRowCapacity);
+                Check(DayWork.Count <= DripKingsTabletView.CatalogRowCapacity,
+                    "the day-work board fits one page: " + DayWork.Count +
+                    " rounds against a capacity of " +
+                    DripKingsTabletView.CatalogRowCapacity);
+
+                using (SimulationStore.Isolate())
+                {
+                    int bare = Sweep(tablet, root, "a fresh save");
+                    StockUp();
+                    int owner = Sweep(tablet, root, "an owner's save");
+
+                    // Proves the second sweep measured something the first could not. Without
+                    // it a purchase verb that quietly refused would leave this suite running
+                    // the same ten pages twice and reporting twenty.
+                    Check(owner != bare,
+                        "an owner's save draws a different slate from a fresh one: " +
+                        owner + " widgets against " + bare);
+                }
+
+                Debug.Log("DRIP_KINGS_LAYOUT_PASS: " + assertions +
+                    " layout assertions across " + Pages.Length + " pages in two saves.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("DRIP_KINGS_LAYOUT_FAIL: " + exception);
+                if (Application.isBatchMode)
+                    EditorApplication.Exit(1);
+                throw;
+            }
+            finally
+            {
+                if (host != null)
+                    UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
+        /// <summary>
+        /// The rect the tablet is drawn into, measured the way the menu measures its own page
+        /// root: the top-left corner of a 1280x720 design box.
+        /// </summary>
+        private static RectTransform Frame(GameObject host)
+        {
+            var rect = (RectTransform)host.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(DesignWidth, DesignHeight);
+            return rect;
+        }
+
+        /// <summary>
+        /// Draws every page in turn against whatever the save currently says, and measures
+        /// each one. Returns the number of widgets drawn across the sweep, which is what
+        /// tells one save's slate from another's.
+        /// </summary>
+        private static int Sweep(DripKingsTabletView tablet, RectTransform root, string save)
+        {
+            int widgets = 0;
+            for (int i = 0; i < Pages.Length; i++)
+            {
+                Clear(root);
+                Pages[i].Open(tablet);
+                tablet.Render(root, null);
+                widgets += Measure(root, Pages[i].Label + ", " + save);
+            }
+
+            Clear(root);
+            return widgets;
+        }
+
+        /// <summary>
+        /// Measures one drawn page. Everything the page itself drew lives under the page
+        /// node, which is why that node exists: the chrome around it - the slate, its frame,
+        /// the footer rule and the notice line under it - legitimately reaches past the rule,
+        /// and a walk that could not tell the two apart would have to carry a list of names
+        /// to excuse, which is the drift this project keeps factoring out.
+        /// </summary>
+        private static int Measure(RectTransform root, string where)
+        {
+            Transform page = root.Find(DripKingsTabletView.PageNodeName);
+            Check(page != null, where + ": the page node is drawn");
+
+            var pageRect = (RectTransform)page;
+            var corners = new Vector3[4];
+            pageRect.GetWorldCorners(corners);
+            float originX = corners[1].x;
+            float originY = corners[1].y;
+
+            RectTransform[] drawn = pageRect.GetComponentsInChildren<RectTransform>(true);
+            Check(drawn.Length > 1, where + ": the page drew something");
+
+            string lowest = null, highest = null, leftmost = null, rightmost = null;
+            float bottomMost = float.MinValue, topMost = float.MaxValue;
+            float leftEdge = float.MaxValue, rightEdge = float.MinValue;
+
+            for (int i = 0; i < drawn.Length; i++)
+            {
+                if (drawn[i] == pageRect) continue;
+
+                drawn[i].GetWorldCorners(corners);
+                for (int c = 0; c < 4; c++)
+                {
+                    float x = corners[c].x - originX;
+                    float y = originY - corners[c].y;
+                    if (y > bottomMost) { bottomMost = y; lowest = Name(drawn[i]); }
+                    if (y < topMost) { topMost = y; highest = Name(drawn[i]); }
+                    if (x < leftEdge) { leftEdge = x; leftmost = Name(drawn[i]); }
+                    if (x > rightEdge) { rightEdge = x; rightmost = Name(drawn[i]); }
+                }
+            }
+
+            Check(bottomMost <= DripKingsTabletView.FooterRuleY + Tolerance,
+                where + ": every row sits above the footer rule - '" + lowest +
+                "' runs to " + bottomMost.ToString("0.#") + ", the rule is at " +
+                DripKingsTabletView.FooterRuleY);
+            Check(topMost >= DripKingsTabletView.ContentCeilingY - Tolerance,
+                where + ": nothing is drawn over the header - '" + highest +
+                "' starts at " + topMost.ToString("0.#") + ", the hairline is at " +
+                DripKingsTabletView.ContentCeilingY);
+            Check(leftEdge >= ScreenLeft - Tolerance,
+                where + ": nothing runs off the left of the slate - '" + leftmost +
+                "' starts at " + leftEdge.ToString("0.#"));
+            Check(rightEdge <= ScreenRight + Tolerance,
+                where + ": nothing runs off the right of the slate - '" + rightmost +
+                "' runs to " + rightEdge.ToString("0.#"));
+
+            return drawn.Length - 1;
+        }
+
+        /// <summary>
+        /// A widget's name with its parent's in front of it, because a button's caption is a
+        /// child called "Label" and a failure naming "Label" names nothing.
+        /// </summary>
+        private static string Name(RectTransform rect)
+        {
+            Transform parent = rect.parent;
+            if (parent == null || parent.name == DripKingsTabletView.PageNodeName)
+                return rect.name;
+            return parent.name + " / " + rect.name;
+        }
+
+        /// <summary>
+        /// Buys everything a player can own, so the second sweep measures the widest each
+        /// page gets: an owned part carries SELL beside its badge where a listing carries one
+        /// BUY, a bought car carries SELL and DRIVE, the careers rows become the controls of
+        /// two businesses, and the pumps page stops being a notice. Every verb is the real
+        /// one and a refusal is tolerated - whether a purchase is allowed belongs to the
+        /// suites that own it, and this one only needs the screen it leaves behind.
+        /// </summary>
+        private static void StockUp()
+        {
+            ClassifiedsMarket.Receive(1000000);
+            CarOwnership.TryBuy(0);
+
+            for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+            {
+                ClassifiedsMarket.BuyPart(i);
+                ClassifiedsMarket.PayToInstall(i);
+            }
+
+            ClassifiedsMarket.ApplyForMechanicJob();
+            ClassifiedsMarket.BuyMechanicShop();
+            GasStation.TryBuy();
+
+            // A dented car, so the bodywork counter draws a quote and a REPAIR button rather
+            // than the one line it shows for a car with nothing wrong with it. Half condition
+            // is picked only to be clearly short of showroom; what a bill comes to is the
+            // repair suite's business, not this one's.
+            CarOwnership.SetConditionOf(CarOwnership.ActiveCarId, 500);
+        }
+
+        private static void Clear(RectTransform root)
+        {
+            for (int i = root.childCount - 1; i >= 0; i--)
+                UnityEngine.Object.DestroyImmediate(root.GetChild(i).gameObject);
+        }
+
+        private static void Check(bool condition, string label)
+        {
+            if (!condition) throw new InvalidOperationException(label);
+            assertions++;
+        }
+    }
+}
+#endif

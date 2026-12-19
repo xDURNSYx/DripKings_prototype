@@ -3,6 +3,85 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-19 00:36 — beta one: break the tablet into sections (part: the gate assertion)
+
+Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run took an item.
+
+- Baseline gate before any edit: PASS, 32 suites, return code 0, 140 seconds. Nothing
+  pre-existing to reveal. Tree held only the five untracked items left for the owner.
+- **The item was not taken whole, and the reason is in its own last paragraph.** It says to
+  settle with the owner first whether CLASSIFIEDS absorbs D-BAY, D AUTO ZONE and DK JOBS or
+  sits beside them. That answer decides how many apps the launcher has and which screens
+  survive, and an unattended run guessing it buys a nav tree that the owner's answer may
+  require pulling apart again — twelve pages of hand-typed coordinates re-laid twice. So the
+  nav tree and the paging list were left untouched and the queue item is **not ticked**.
+- **What was taken is the half no answer can change**: the assertion the item asks for in its
+  own words — every row a page draws sits above the footer rule. It holds whichever way the
+  tree goes, and the item argues it is wanted precisely because batch mode has no eyes.
+- **It is a render, not arithmetic, which is the whole of its value.** Every other layout
+  statement in this project is a constant checked against a copy of itself:
+  `CatalogRowCapacity` says three rows fit and three rows fitting is then never measured.
+  `LAYOUT` builds the real widgets through the real draw calls — all ten pages, every
+  section — and walks the rects they land in, holding each one below the header hairline,
+  above the footer rule, and inside the slate's left and right edges. 127 assertions.
+- **Two saves, not one.** An owned row swaps one BUY for a SELL and a DRIVE, a careers row
+  swaps a price for a refill, and the pumps page is a notice until a forecourt exists — so a
+  page is at its widest in an owner's save, and a sweep of a fresh save alone would measure
+  the narrow half and call the page safe. Both sweeps run inside an isolated store, so the
+  suite neither reads nor writes the player's own save, and one assertion compares the two
+  widget counts so a purchase verb that quietly refused cannot leave the suite running the
+  same ten pages twice and reporting twenty.
+- **Page content now draws into a node of its own**, `Tablet Page`, and that node is what
+  makes the rule expressible. The chrome around it — the frame, the slate, the footer rule
+  and the notice line *under* the rule — legitimately reaches past the content area, so a
+  walk over the whole slate would have had to carry a list of names to excuse, which is the
+  drift this project keeps factoring out. A full-size `Fill` node, so every coordinate on
+  every page still means exactly what it meant: `TUNING` is unchanged at 139 and `STATION`
+  at 228, which is the regression test for a change that must move nothing.
+- **The assertion was checked by making it fail**, not by trusting a green run. The footer
+  rule was moved up 12 px and the gate came back `DRIP_KINGS_LAYOUT_FAIL: HOME, a fresh save:
+  every row sits above the footer rule - 'Home Cue' runs to 569, the rule is at 560`, naming
+  the widget and both numbers. Then reverted, and PASS again. The same habit
+  `agent-verify.ps1` itself was given a `-JudgeLog` switch for.
+- **The capacity the queue believed was pinned is pinned for two lists out of five.** Cars
+  and day-work rounds clamp with a `Mathf.Min(..., CatalogRowCapacity)`. The three screens
+  that draw parts — D-BAY, DAUTO ZONE and the DEP BOYS fitting counter — iterate the whole
+  catalogue with no clamp at all, because the fitment item requires the drawing order to be a
+  permutation of every listing and never a subset. So a fourth part would have drawn through
+  the footer rule on three pages with nothing to stop it, and the item's claim that a fourth
+  row "fails a suite" was true of cars only. Clamping the parts lists would be the wrong fix —
+  it would hide a part a player owns and can sell — so the tripwire is an assertion instead:
+  `LAYOUT` holds each of the three catalogues to no more listings than the capacity, and the
+  message says a further part needs a page to go on before it is added. That is the next
+  item's job, which is where it belongs.
+- `[assembly: InternalsVisibleTo("DripKings.EditorTools")]` was added so the gate can call
+  `Render`, which is internal and should stay internal: exactly one screen calls it, and
+  making it public to get a test at it would widen a shipping class for a test's sake. The
+  editor assembly is Editor-only and ships in no player.
+- Gate after the change: PASS, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `DRIP_KINGS_LAYOUT_PASS` 127 assertions (new), 14040 in all; every other suite unchanged.
+- In-game credits only. The suite buys through the real verbs inside an isolated store: no
+  token, no convertibility, no real-world value.
+
+Verdict: PASS on the gate, item **not ticked**. Commit `COMMIT_HASH`.
+
+**The one thing the owner has to answer before the next run can take this item.** Does
+CLASSIFIEDS absorb D-BAY, D AUTO ZONE and DK JOBS, or sit beside them? The three already are
+cars for sale, parts for sale and help wanted, so beside them means two routes to one screen,
+which the cycle table's own rule treats as a defect — but absorbing them retires three app
+tiles a tester has already learned, and the home screen has no free pixels either way. Until
+that is settled no run should start the nav tree; everything else on this item was finished
+tonight.
+
+**And one thing worth knowing whichever way that goes.** Nothing on this tablet scrolls or
+pages within a list — every list is a fixed count of fixed-height rows at hand-typed pixel
+coordinates, and the capacity is three on every one of them. The queue is right that more
+pages on their own multiply the cramping rather than fix it: twelve pages built this way each
+break at their own fourth row, and `LAYOUT` will now fail on each of them in turn rather than
+let it through. A list that pages is the real unit of work in this item, and it is bigger than
+the nav tree it is bundled with.
+
 ## 2026-12-18 18:36 — skills and businesses 3: let the owner price the pumps
 
 Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
