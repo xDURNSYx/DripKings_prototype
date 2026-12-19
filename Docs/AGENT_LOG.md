@@ -3,6 +3,39 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-19 06:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
+Editor was shut, so the run was free to take an item and did not.
+
+- Baseline gate: **PASS**, 33 suites, return code 0. Nothing pre-existing to reveal. Tree
+  held only the five untracked items left for the owner, unchanged.
+- **The topmost unchecked item is blocked on the owner, and the half that was not blocked
+  landed six hours ago.** The 00:36 run built the layout assertion the item asks for in its
+  own words and left the nav tree and the paging list untouched, because the item says to
+  settle with the owner first whether CLASSIFIEDS absorbs D-BAY, D AUTO ZONE and DK JOBS or
+  sits beside them. That answer is still outstanding, so what remains of the item is the same
+  guess it was this morning.
+- **No code was written, deliberately, and that is the whole of this run.** The question
+  decides how many apps the launcher has and which screens survive. Guessing it buys twelve
+  pages of hand-typed coordinates re-laid once on the guess and again on the answer, and the
+  item's own argument is that more pages without a paging list multiplies the cramping rather
+  than fixing it. A wrong nav tree is not a compile error the next run can see; it is a shape
+  the queue would then be built on top of.
+- **The queue is stalled, not merely paused, and this is the second run to say so.** Nothing
+  below this item is reachable under the queue's own topmost-only rule, and the item directly
+  under it — property listings — states that it needs a FOR SALE → BUSINESS page to exist
+  before it can be started, so the answer unblocks two items rather than one. The run did not
+  drop to a lower item: skipping down would have hidden the stall behind a green log entry,
+  which is the one thing an owner reading this from a phone cannot afford.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Verdict: BLOCKED. No commit beyond this log entry. **Waiting on one owner answer**: does
+CLASSIFIEDS absorb D-BAY, D AUTO ZONE and DK JOBS, or sit beside them? Beside them means two
+routes to one screen, which the cycle table's own rule treats as a defect — so absorbing them
+is the answer the existing code is already shaped for, but it retires three app names a tester
+has been using and that is the owner's call, not a run's.
+
 ## 2026-12-19 00:36 — beta one: break the tablet into sections (part: the gate assertion)
 
 Scheduled run, 00:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
