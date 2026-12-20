@@ -3,6 +3,36 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-20 00:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 00:36 fire, delivered 05:11 local (11:11 UTC) — 4h35m late, platform-side, nothing
+in the repo. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run was free
+to take an item and did not. Fifth consecutive block on the same question.
+
+- Baseline gate: **PASS**, 33 suites, return code 0. Tree held only the five untracked items left
+  for the owner, unchanged. `Logs/agent-verify-20261220-051244.log`.
+- **The answer is still outstanding**, checked in the queue, the repository, `git log` since 18:36,
+  and the spec doc. The case for not guessing is the four entries below and is not repeated.
+- **What this run adds is the reason the owner has not answered, which is not that they declined to.**
+  Four runs wrote the question into this file and into the doc's run log. Neither is a place a
+  question gets asked: the log is a file on this machine that only a run reads, and a run-log bullet
+  is a status line. The doc's comment threads — the one surface the owner has actually replied on,
+  on 2026-12-10 — held no thread posing this question at all. So five runs have been waiting on an
+  answer to a question that, until today, had never been put to anybody. That is a fault in how the
+  runs escalate, not in the owner's attention.
+- **Fixed, in the only way a run can.** The question is now a comment on the spec doc
+  (`#comment-14fde05c-251e`), in the owner's own surface, naming both options, what each costs, and
+  what is stuck behind it. A push notification went out with the same question. The 2026-12-10
+  thread is still open and was flagged in the same comment.
+- The stall itself is unchanged and is still two things: this answer, or an amendment to rule 1 that
+  lets a run skip an owner-blocked item and take the next unblocked one. **Paint shop as a business**
+  and **leasing** are both reachable and both untouched. A run must not amend its own queue's rules,
+  so this one did not.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Verdict: BLOCKED. No commit beyond this log entry. **Waiting on one owner answer**: does CLASSIFIEDS
+absorb D-BAY, D AUTO ZONE and DK JOBS, or sit beside them? Now asked on the doc rather than only here.
+
 ## 2026-12-19 18:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so
