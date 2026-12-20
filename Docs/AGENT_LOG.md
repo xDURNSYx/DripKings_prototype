@@ -3,6 +3,37 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-20 12:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the
+run was free to take an item and did not. Seventh consecutive block on the same question.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261220-123750.log`. Tree held only the five untracked items left for the
+  owner, unchanged.
+- **This is the first entry that can fairly be called a wait, and it is a short one.** The question
+  was put in the owner's own surface at 11:16 UTC as `#comment-14fde05c-251e`; this run read the
+  thread at 18:37 UTC. Seven hours, one fire, no reply, and `git log` since 06:00 holds nothing but
+  the previous run's own log commit. Nothing here reads as a refusal to answer. The escalation route
+  is now correct and the answer simply has not arrived yet.
+- **What this run adds is a warning about what answering unblocks, which is not a small item.** The
+  item bundles two subsystems and says so in as many words — the nav tree and a list that pages or
+  scrolls "are one job, not two". Every one of the twelve pages behind it is a fixed count of
+  fixed-height rows at hand-typed pixel coordinates, and `CatalogRowCapacity` is three. An answer of
+  either kind therefore hands the next run a re-lay of every page plus a new paging widget plus a nav
+  tree, under a rule that says one item per run and a gate that cannot see a screen. The likely
+  outcome is a run that cannot finish in one fire and leaves the tablet half-re-laid, which is worse
+  than the current stall. **Suggested, as the owner's call and not a run's: split the item in the
+  queue** — nav tree first, paging list second — so each half is one run's work and each lands behind
+  a passing gate. The `LAYOUT` suite built on 2026-12-19 already guards both halves.
+- So there are now three things that end this, all three the owner's: the topology answer, an
+  amendment to rule 1 letting a run skip an owner-blocked item and take the next unblocked one, or
+  the split above. **Paint shop as a business** and **leasing** remain reachable and untouched.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Verdict: BLOCKED. No commit beyond this log entry. **Waiting on one owner answer**: does CLASSIFIEDS
+absorb D-BAY, D AUTO ZONE and DK JOBS, or sit beside them?
+
 ## 2026-12-20 06:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the
