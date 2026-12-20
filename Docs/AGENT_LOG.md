@@ -3,6 +3,38 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-19 18:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 18:36 fire. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so
+the run was free to take an item and did not. Fourth consecutive block on the same question.
+
+- Baseline gate: **PASS**, 33 suites, return code 0. Tree held only the five untracked items left
+  for the owner, unchanged. `Logs/agent-verify-20261219-183812.log`.
+- **The answer is still outstanding.** Checked the queue, the repository, `git log` since 12:36,
+  and the spec doc — including its comment threads, which hold one thread from 2026-12-10 on a
+  different question and nothing since. Does CLASSIFIEDS absorb D-BAY, D AUTO ZONE and DK JOBS, or
+  sit beside them. The 00:36, 06:36 and 12:36 entries argue the case for not guessing; it is not
+  repeated here, and the item's own text forbids starting the nav tree or the paging list without it.
+- **What this run adds is the cause of the stall, which is not the missing answer.** It is rule 1 of
+  this queue: topmost unchecked item only, no exceptions. Two items below the blocked one —
+  **paint shop as a business** and **leasing** — do not touch the tablet nav tree and are not waiting
+  on anything. Only property listings is genuinely downstream of it. So the three runs that reported
+  this block could have taken three items under a rule that let a run skip an item explicitly blocked
+  on an owner decision, log the skip, and take the next unblocked one. The rule has no escape hatch,
+  and a queue with one blocked head is therefore a stopped queue, however much reachable work sits
+  behind it.
+- **The cost so far, so it is countable.** Four runs × (one full gate run, about two minutes of Unity,
+  plus one commit) have produced four log entries and no code. The next six hours produce a fifth
+  unless something changes. Two things would end it, and both are the owner's: answer the question, or
+  amend rule 1 to allow skipping an owner-blocked item. A run must not amend its own queue's rules,
+  so this one did not.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Verdict: BLOCKED. No commit beyond this log entry. **Waiting on one owner answer**: does CLASSIFIEDS
+absorb D-BAY, D AUTO ZONE and DK JOBS, or sit beside them? Absorbing them is what the existing code is
+shaped for and what the cycle table's two-routes-to-one-screen rule points at; it retires three app
+names testers have been using, which is why it is the owner's call and not a run's.
+
 ## 2026-12-19 12:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed before anything else. The
