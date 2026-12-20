@@ -3,6 +3,32 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-20 06:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 06:36 fire. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the
+run was free to take an item and did not. Sixth consecutive block on the same question. Short entry
+on purpose: the case for not guessing is in the five entries below and does not need a sixth telling.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 73 seconds. Tree held only the five untracked
+  items left for the owner, unchanged. `Logs/agent-verify-20261220-063722.log`.
+- **Still unanswered, and this run looked where no earlier run had.** Four runs searched the NPC
+  demand model doc. The queue's own beta one header names a different spec — the **beta one scope and
+  checklist doc** — and no run had opened it. It holds nothing on app topology: no D-BAY, no D AUTO
+  ZONE, no DK JOBS, and no comment threads at all. So the answer is not sitting in the wrong doc. It
+  has not been given. Also checked: the queue, `git log` since 00:36 (no owner commits), the demand
+  model doc and its two threads.
+- **The 00:36 escalation is only 1h20m old.** It posted at 05:16 local; this run fired at 06:36. That
+  is not long enough to read as the owner declining to answer — it is shorter than the gap between
+  runs. The next fire is 12:36, and a seventh entry then would be the first that could fairly be
+  called a wait.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Verdict: BLOCKED. No commit beyond this log entry. **Waiting on one owner answer**: does CLASSIFIEDS
+absorb D-BAY, D AUTO ZONE and DK JOBS, or sit beside them? Asked on the spec doc as
+`#comment-14fde05c-251e`, still open. Two things end this, both the owner's: that answer, or an
+amendment to rule 1 letting a run skip an item blocked on an owner decision and take the next
+unblocked one. **Paint shop as a business** and **leasing** are both reachable and both untouched.
+
 ## 2026-12-20 00:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 00:36 fire, delivered 05:11 local (11:11 UTC) — 4h35m late, platform-side, nothing
