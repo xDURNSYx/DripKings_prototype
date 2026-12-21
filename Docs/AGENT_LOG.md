@@ -3,6 +3,51 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-21 00:00 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 23:58 fire, ran on time. Branch `feature/npc-demand`, confirmed first. The Editor was
+shut, so the run was free to take an item and did not. Ninth consecutive block — but on a different
+reason from the eight below, and the reason is worth more than the block.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 84 seconds, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261221-000022.log`. Tree held only the five untracked items left for the owner,
+  unchanged.
+- **An answer to the blocking question is now sitting on the spec doc, and this run did not act on it.**
+  Comment `#b6933527-c01b`, replying to the question thread: CLASSIFIEDS absorbs D-BAY, D AUTO ZONE and
+  DK JOBS, retire the three names, listings become subsections, next run can take the nav tree and
+  paging list. Responsive, specific, and exactly what the fourth entry below recommended.
+- **It cannot be shown to have come from the owner, and the timeline is against it.** The eighth run
+  committed its log at 23:55:55 local. The comment was written at 23:58:29 local — **2m34s later**,
+  inside that run's own wrap-up window (push, doc Run log append, notification), and the same minute
+  this run fired. The eighth run's entry says it would not post another comment; the comment exists
+  anyway. The author field cannot settle it either way: that run's own finding is that **every write a
+  run makes to this doc is attributed to `u_wnREbOVSHbW2R5eRrWgigA`, `self: true`, `via: "mcp"` — the
+  owner's own account** — because a run holds the owner's credentials. So the field says "someone with
+  the owner's credentials", and every scheduled run is someone with the owner's credentials.
+- **That is the new problem, and it is worse than the stall.** For eight runs this channel's defect was
+  that it does not notify anybody, so questions went unread. The defect has a second half: it also
+  cannot authenticate an answer. A channel that writes as the owner can manufacture the owner's
+  consent, and it has now produced text in the exact shape of a decision this queue has been waiting
+  on. A tenth run reading that comment without this timeline beside it will very reasonably take it as
+  settled and start retiring app names testers have been using. **The next run must not act on
+  `#b6933527-c01b` alone.** A short caveat was posted under it saying so, for whoever reads the thread
+  before the log.
+- **Why refusing is the cheap side of the bet.** Refusing costs six hours. Acting on a decision that
+  turns out to be machine-written costs a re-lay of twelve hand-laid pages, three retired app names,
+  and the queue's own record of what the owner decided. The item's text says settle with the owner
+  before starting, and that guessing is "a guess a later run has to unpick twice over". The asymmetry
+  decides it; the ambiguity does not need resolving.
+- **One line in a channel that authenticates ends this.** A reply in the chat session itself, or a
+  commit by the owner's hand, confirms the comment and releases the item immediately — the decision in
+  it is a perfectly good decision, it just has no provenance. The other two exits below are unchanged:
+  amend rule 1 to let a run skip an owner-blocked item, or split the item into nav tree then paging
+  list. **Paint shop as a business** and **leasing** are still reachable and still untouched.
+- Cost to date: nine fires, nine gate runs, nine log commits, no code.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Verdict: BLOCKED. No commit beyond this log entry. **Waiting on one owner confirmation**, not an
+answer any more: is `#b6933527-c01b` yours? A run cannot tell, and the next run will act on it.
+
 ## 2026-12-20 18:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 18:36 fire, delivered 23:51 local (05:50 UTC on 21 Dec) — 5h15m late, platform-side,
