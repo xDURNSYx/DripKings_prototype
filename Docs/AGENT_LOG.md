@@ -3,6 +3,41 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-20 18:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 18:36 fire, delivered 23:51 local (05:50 UTC on 21 Dec) — 5h15m late, platform-side,
+nothing in the repo. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run was
+free to take an item and did not. Eighth consecutive block on the same question.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 178 seconds, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261220-235139.log`. Tree held only the five untracked items left for the owner,
+  unchanged.
+- **The answer is still outstanding.** Checked both of the doc's comment threads, `git log` since 12:36
+  (nothing but the seventh entry's own log commit) and the queue.
+- **What this run adds is why the escalation has not produced a reply, and it is not the owner's
+  attention.** The comment the 00:36 run posted (`#comment-14fde05c-251e`) and the 2026-12-10 thread
+  above it are both authored by the owner's own account: `actor.principal
+  u_wnREbOVSHbW2R5eRrWgigA`, `self: true`, `via: "mcp"`, name "Durns". A run holds the owner's
+  credentials, so anything a run writes into that doc is written **as the owner**, and nobody is
+  notified of their own comment. The fifth run's fix therefore moved the question from a file only a
+  run reads to a thread the owner appears to have written themselves. That is a better place to
+  *answer*; it is not a channel that interrupts anybody. Eight runs, two open threads and zero replies
+  is exactly what a question nobody has been told about looks like.
+- **The one channel here that reaches off-machine is the run's own notification**, which lands on the
+  phone and in the inbox under Anthropic's name rather than the owner's. One went out at 00:36 and one
+  goes out with this entry. If a ninth run is blocked, another doc comment is not the thing to try.
+- **The cheapest way out is not the design answer.** Two of the three exits need a decision about the
+  tablet; the third needs one line in `AGENT_QUEUE.md`. Rule 1 has no escape hatch, so a queue with one
+  blocked head is a stopped queue even though **paint shop as a business** and **leasing** are reachable
+  and untouched. An amendment letting a run skip an item explicitly blocked on an owner decision, log
+  the skip and take the next unblocked one, costs no design thinking and releases two items. A run must
+  not amend its own queue's rules, so this one did not.
+- Cost to date: eight fires, eight gate runs, eight log commits, no code.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Verdict: BLOCKED. No commit beyond this log entry. **Waiting on one owner answer**: does CLASSIFIEDS
+absorb D-BAY, D AUTO ZONE and DK JOBS, or sit beside them?
+
 ## 2026-12-20 12:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 12:36 fire. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the
