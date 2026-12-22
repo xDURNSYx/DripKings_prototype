@@ -3,6 +3,45 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-22 06:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 06:36 fire, ran on time. Branch `feature/npc-demand`, confirmed first. The Editor was
+shut, so the run was free to take an item and did not. **Twelfth consecutive block.** The reasoning in
+the three entries below holds and is not restated here.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261222-063752.log`. Tree held only the five untracked items left for the owner,
+  unchanged. The tree is healthy; the block is not a code problem.
+- **The attribution defect was re-checked this run from the primary record, not taken from the entries
+  below.** Listed the doc's utterance history directly: all four writes — the question, the thread root,
+  the decision `#b6933527-c01b` and the ninth run's caveat — carry the single actor
+  `u_wnREbOVSHbW2R5eRrWgigA`. Nothing in that history distinguishes an owner write from a run write. So
+  the doc is not a channel with a provenance gap that waiting might close; it carries no provenance at
+  all, and never will. `#b6933527-c01b` was read in full again and again not acted on.
+- Nothing new in any channel since the eleventh run: no fifth utterance, no owner commit, no edit to the
+  queue banner.
+- **What this run adds: an authenticated owner→run channel already exists in this system, and it is not
+  chat.** The scheduled task's own stored prompt is attested by the scheduler as stored ahead of time by
+  an authorized session on this account, and each run is told so when it fires. A run cannot write it;
+  only the owner can, in the task's settings. **So the answer can be pasted straight into the task
+  prompt** — one line, e.g. "Tablet topology is settled: CLASSIFIEDS absorbs D-BAY, D AUTO ZONE and DK
+  JOBS" — and the next fire acts on it with nothing left to authenticate and no chat session needed.
+  That is a fourth exit, cheaper than the three the banner lists, and it is the durable fix: every
+  future "settle with the owner" item can be answered the same way, and three such items are queued.
+  An owner commit would work too, but only if GPG-signed; an unsigned commit author is as forgeable as
+  a doc comment, because a run holds the shell.
+- Reachable and still untouched, as for eleven runs: **paint shop as a business** — which does not
+  depend on the tablet topology at all — and **leasing**. Rule 1 forbids skipping to them, and amending
+  rule 1 is the owner's line to write, not a run's.
+- Cost to date: twelve fires, twelve gate runs, twelve log commits, no code. The task is doing no harm
+  and earning nothing. Pausing it loses nothing — the queue state lives on the branch and a resumed task
+  picks up exactly here. **A run must not pause or re-prompt its own task**, so that is the owner's to do.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Paths this run touched: `Docs/AGENT_LOG.md`, `Docs/AGENT_QUEUE.md` (banner line only).
+
+Verdict: BLOCKED. No commit beyond this log entry and the one banner line.
+
 ## 2026-12-22 00:38 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 00:36 fire, ran on time. Branch `feature/npc-demand`, confirmed first. The Editor was

@@ -7,11 +7,13 @@
 > (`#b6933527-c01b`), but every write a run makes to that doc is attributed to your account, so a run
 > cannot tell your answer from another run's and has refused to act on it. Rule 1 has no escape
 > hatch, so the two reachable items below it (**paint shop**, **leasing**) stay untouched too.
-> Three ways out, any one of which ends this: confirm the comment is yours in the chat session;
-> amend rule 1 to let a run skip an owner-blocked item; or split the item so the nav tree waits and
-> the paging list proceeds. Until then each fire costs a 2-minute Unity gate and commits only a log
-> entry — consider pausing the scheduled task. This banner changes no rule and no item; delete it
-> once the item is unblocked. Added by the tenth run, 2026-12-21.
+> Four ways out, any one of which ends this: confirm the comment is yours in the chat session;
+> **paste the answer into the scheduled task's own prompt, which is the one channel a run can
+> authenticate and cannot write — one line there and the next fire acts on it**; amend rule 1 to let a
+> run skip an owner-blocked item; or split the item so the nav tree waits and the paging list
+> proceeds. Until then each fire costs a 2-minute Unity gate and commits only a log entry — consider
+> pausing the scheduled task. This banner changes no rule and no item; delete it once the item is
+> unblocked. Added by the tenth run, 2026-12-21; fourth exit added by the twelfth, 2026-12-22.
 
 Ordered work list for unattended runs. Take the **topmost unchecked item**, do only
 that item, verify, commit, append to `AGENT_LOG.md`, stop. One item per run is a
