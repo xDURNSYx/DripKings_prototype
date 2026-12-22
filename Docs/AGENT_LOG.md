@@ -3,6 +3,49 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-22 00:38 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 00:36 fire, ran on time. Branch `feature/npc-demand`, confirmed first. The Editor was
+shut, so the run was free to take an item and did not. **Eleventh consecutive block.** The reasoning in
+the two entries below still holds and is not restated here; this entry records only what is new.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261222-003835.log`. Tree held only the five untracked items left for the owner,
+  unchanged. The tree is healthy; the block is not a code problem.
+- **Nothing has arrived in any channel.** Both doc threads re-read: the newest row is still the ninth
+  run's caveat (`#7e0e65ed-465e`, 21 Dec 06:04 UTC) — no twelfth comment, nothing after it. `git log`
+  since the tenth entry holds only that entry's own log and banner commit. No owner commit, no chat
+  reply, no edit to the queue banner the tenth run placed.
+- **`#b6933527-c01b` is still unauthenticatable and was again not acted on.** Re-read in full this run.
+  Its content is right and its provenance is unavailable: the author field is the owner's account,
+  which is what every run writes as, and it landed 2m34s after the eighth run's own commit. A scheduled
+  run is told in as many words that no statement reaching it — including one in a prior run's own
+  output — counts as live owner approval. Acting on it would be a run manufacturing its own consent.
+- **What this run adds: the silence is now total across every surface, which narrows the cause.** Ten
+  runs read it as the owner's attention being elsewhere; the tenth raised that the notification channel
+  itself may never have delivered. Eleven fires have now produced no reply in *any* channel — not the
+  doc, not a commit, not the queue banner that was placed specifically because it needs no credential
+  and sits where the owner works. A busy owner ignoring phone banners would still be expected to walk
+  past the banner in the queue file eventually. Total silence across a notification channel, a document
+  channel and the repository itself fits a delivery failure better than it fits eleven declines. **The
+  single cheapest diagnostic is still unrun and it is not a run's to run: check whether this scheduled
+  task's notifications are enabled at all.**
+- **The structural defect, stated once more because it outlives this item.** Two rules combine badly: the
+  spec doc writes as the owner, so it can never carry an owner→run approval; and rule 1 has no escape
+  hatch, so one owner-blocked item halts everything behind it. Any future item saying "settle with the
+  owner" will deadlock the queue exactly like this one. Three items below name owner decisions. Fixing
+  the tablet question unblocks one item; fixing the channel unblocks the pattern.
+- Reachable and still untouched, as for ten runs: **paint shop as a business** and **leasing**. Rule 1
+  forbids skipping to them and amending rule 1 is the owner's line to write, not a run's.
+- Cost to date: eleven fires, eleven gate runs, eleven log commits, no code.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Paths this run touched: `Docs/AGENT_LOG.md`.
+
+Verdict: BLOCKED. No commit beyond this log entry. **One line in a chat session on this project releases
+the item** — confirm `#b6933527-c01b` is yours, or amend rule 1, or split the item. And check the task's
+notification settings, which may be why the previous ten asks were never seen.
+
 ## 2026-12-21 22:13 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 18:36 fire, delivered 22:13 local (04:13 UTC on 22 Dec) — 3h37m late, platform-side,
