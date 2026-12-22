@@ -3,6 +3,50 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-21 22:13 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 18:36 fire, delivered 22:13 local (04:13 UTC on 22 Dec) — 3h37m late, platform-side,
+nothing in the repo. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run was
+free to take an item and did not. Tenth consecutive block.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 117 seconds, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261221-221430.log`. Tree held only the five untracked items left for the owner,
+  unchanged.
+- **Nothing has arrived to authenticate `#b6933527-c01b`.** Both doc threads read: the newest row is
+  the ninth run's own caveat (`#7e0e65ed-465e`, 06:04 UTC), nothing after it. `git log` since the ninth
+  entry holds only that entry's own log commit. No owner commit, no chat reply. The decision stands
+  exactly where the ninth run left it — good content, no provenance — and this run did not act on it,
+  for the reason that run set out: refusing costs six hours, acting wrongly costs a re-lay of twelve
+  hand-laid pages and three retired app names.
+- **No tenth doc comment was posted, and that is the point.** A comment from a run is written as the
+  owner, so escalating in that channel again would add a third unauthenticatable message to a thread
+  whose problem is unauthenticatable messages. The channel is exhausted; two runs have now said so.
+- **What this run adds: nobody has checked whether the notifications are arriving, and they are the
+  whole escalation.** Nine runs have treated the silence as the owner's attention being elsewhere.
+  There is a simpler reading. A run's push notification lands only if the Claude mobile app is
+  installed with notifications on, and its email only if notification settings allow it; a run cannot
+  see either, and ten have now gone out with no reply of any kind in any channel. If both are off, the
+  owner has had **no off-machine signal for ten runs** and the escalation has been invisible from the
+  start — which fits the evidence better than ten ignored phone banners. Worth one look at the
+  scheduled task's notification settings before concluding the question was read and declined.
+- **So this run escalated where the owner cannot miss it and no credential is needed: the queue
+  itself.** A banner at the top of `AGENT_QUEUE.md` states the block, the question, the three exits and
+  the standing cost. It is the one surface in this loop that the owner reads in the normal course of
+  work, that a run can write, and that carries no ambiguity about who wrote what — a run's edits to
+  this file are expected and the banner is signed as one. **It changes no rule and no item**, ticks
+  nothing, and says in its own text to delete it once the item is unblocked. If rule 1 is to grow an
+  escape hatch, that is still the owner's line to write, not a run's.
+- Reachable and still untouched, as for nine runs: **paint shop as a business** and **leasing**.
+- Cost to date: ten fires, ten gate runs, ten log commits, no code. About twenty minutes of Unity
+  batch time a day to prove a tree nobody has changed still compiles.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Paths this run touched: `Docs/AGENT_LOG.md`, `Docs/AGENT_QUEUE.md` (banner only).
+
+Verdict: BLOCKED. No commit beyond this log entry and the queue banner. **Waiting on one owner
+confirmation**: is `#b6933527-c01b` yours? And, before that, is any notification from these runs
+reaching you at all?
+
 ## 2026-12-21 00:00 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 23:58 fire, ran on time. Branch `feature/npc-demand`, confirmed first. The Editor was
