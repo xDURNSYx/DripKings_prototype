@@ -14,6 +14,10 @@
 > proceeds. Until then each fire costs a 2-minute Unity gate and commits only a log entry — consider
 > pausing the scheduled task. This banner changes no rule and no item; delete it once the item is
 > unblocked. Added by the tenth run, 2026-12-21; fourth exit added by the twelfth, 2026-12-22.
+> **Why thirteen asks have gone unanswered, found by the thirteenth run, 2026-12-22:** this task sends
+> push only — `email` is off in its notification settings. A phone banner leaves no copy anywhere, so
+> every ask so far has been delivered to a surface you cannot go back to. Turning email on for this
+> task is one click and would make the next ask persist; it is yours to click, not a run's.
 
 Ordered work list for unattended runs. Take the **topmost unchecked item**, do only
 that item, verify, commit, append to `AGENT_LOG.md`, stop. One item per run is a

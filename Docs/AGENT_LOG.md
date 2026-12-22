@@ -3,6 +3,51 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-22 12:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 12:36 fire, ran on time. Branch `feature/npc-demand`, confirmed first. The Editor was
+shut, so the run was free to take an item and did not. **Thirteenth consecutive block.** The reasoning
+in the entries below holds and is not restated here.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261222-123820.log`. Tree held only the five untracked items left for the owner,
+  unchanged. The tree is healthy; the block is not a code problem.
+- Nothing new in any channel. The doc's utterance history is still the same four writes, newest
+  `#7e0e65ed-465e` (21 Dec 06:04 UTC), all four carrying the one actor `u_wnREbOVSHbW2R5eRrWgigA`.
+  No owner commit since the twelfth run's own (`cbdbb2b`). No edit to the queue banner.
+- **The twelfth run's exit was not taken: this run's stored prompt is unchanged.** It was read as
+  delivered and carries no answer line, so `#b6933527-c01b` is still unauthenticatable and was again
+  not acted on. The cheapest exit remains open and unused.
+- **What this run adds: the notification diagnostic that eleven runs called "not a run's to run" has
+  been run — it is read-only, so it was a run's to run all along.** Listing this task's own record,
+  `notifications.channel` is `{push: true, email: false}`. That makes the eleventh run's
+  delivery-failure hypothesis half wrong and half right in the half that matters. Push is enabled at
+  the task, so thirteen banners have been sent and the setting is not the fault. **Email is off, and
+  that is the defect: a push banner is ephemeral and leaves nothing behind.** Thirteen asks have been
+  delivered to a surface that cannot be returned to — dismissed, missed, or read in a stack of other
+  banners, and the ask is gone with no copy in any inbox. That fits total silence far better than
+  thirteen deliberate declines, and it also explains why the queue banner and the doc comment went
+  unseen: nothing ever pointed the owner at them from a place that persists. **Turning email on for
+  this task is the one-click fix and it is the owner's click** — a run must not change its own task's
+  settings, and this run did not; it only read them.
+- For the record: `updated_at` on the task is 2026-12-22T04:12:58Z, which is 22:12 local on 21 Dec —
+  inside the tenth run's late delivery window, and consistent with the platform binding the folder
+  rather than an owner edit. Cron and stored prompt are otherwise as created.
+- The bridge to the machine dropped for about four minutes after the gate returned and before this
+  entry was written, then came back on its own. Nothing was mid-write when it went. Noted because a
+  run that had been editing a file at that moment would have left half of one.
+- Reachable and still untouched, as for twelve runs: **paint shop as a business** — which does not
+  depend on the tablet topology at all — and **leasing**. Rule 1 forbids skipping to them, and
+  amending rule 1 is the owner's line to write, not a run's.
+- Cost to date: thirteen fires, thirteen gate runs, thirteen log commits, no code. Pausing the task
+  loses nothing; the queue state lives on the branch and a resumed task picks up exactly here. A run
+  must not pause or re-prompt its own task, so that stays the owner's to do.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions.
+
+Paths this run touched: `Docs/AGENT_LOG.md`, `Docs/AGENT_QUEUE.md` (banner line only).
+
+Verdict: BLOCKED. No commit beyond this log entry and the one banner line.
+
 ## 2026-12-22 06:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 06:36 fire, ran on time. Branch `feature/npc-demand`, confirmed first. The Editor was
