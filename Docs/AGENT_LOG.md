@@ -3,6 +3,55 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-24 00:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, 00:36 fire, ran on time. Branch `feature/npc-demand`, confirmed first. The Editor was
+shut, so the run was free to take an item and did not. **Fifteenth consecutive block.**
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261224-003809.log`. The tree is healthy; the block is not a code problem.
+- Nothing new in any channel, each re-checked from the primary record rather than inherited. The doc's
+  utterance history is still the same four writes, newest `#7e0e65ed-465e` (21 Dec 06:04 UTC), all four
+  carrying the one actor `u_wnREbOVSHbW2R5eRrWgigA`. The stored prompt carries no answer line. The
+  task's `updated_at` is 2026-12-24T04:07:15Z, unchanged since the fourteenth run saw it, so there has
+  been no owner edit to the task. `#b6933527-c01b` is still unauthenticatable and was again not acted on.
+- **What this run found, and it falsifies the last two entries' main conclusion. The owner was at this
+  machine seven minutes after the fourteenth run finished.** `pier-park-unity-tiles.zip`, 14.2 MB,
+  created 2026-12-23 22:16:55, against the fourteenth run's commit `3a26b52` at 22:13. It is a sixth
+  untracked item where that run recorded five.
+- **So the delivery theory is not sufficient.** The thirteenth and fourteenth runs concluded that every
+  ask had gone only to push, a surface with no copy, and that nothing had ever pointed the owner at the
+  queue banner or this log. But the banner sits at the top of `AGENT_QUEUE.md` and this log sits beside
+  it, both in the working tree the owner was in at 22:16. Push being the only *notification* channel is
+  still true and turning email on is still worth one click; it is no longer a sufficient explanation for
+  fifteen silences, and a run should stop reporting it as the cause.
+- **What the zip suggests instead, offered as a reading and not a finding.** A Pier Park tile set is
+  building art for Panama City Beach, which is the coast run — that is *Source real building art*, an
+  item in the **Owner decisions** section at the foot of this queue. The owner appears to be working the
+  art decisions, by hand, while the code queue is stalled on a nav-tree question. The queue's order and
+  the owner's own order have diverged, and the question fifteen runs have asked may simply not be the
+  question in front of them.
+- **That changes which exit is cheapest, and it is no longer the one fourteen runs have led with.**
+  Answering the tablet-topology question unblocks the hardest item in the section. One line amending
+  rule 1 — or moving the nav-tree half of the item into the Owner decisions section, which is a
+  distinction this queue already makes and already tells runs to skip — releases **paint shop as a
+  business**, which depends on the tablet topology not at all and has been reachable for fourteen runs.
+  The owner can leave the topology question unanswered indefinitely and still get code out of this task.
+  Both lines are the owner's to write; a run must not widen its own licence.
+- **The banner was deliberately not added to, beyond correcting what this run falsified.** It is twenty
+  lines of accumulated run commentary at the top of the work list, and fourteen runs have each answered
+  silence by writing more of it. A fifteenth paragraph is not a fix, and a wall of text is plausibly now
+  part of why the banner goes past. Two sentences in it were untrue as of 22:16 last night and were
+  corrected; nothing else in it was touched, and condensing it is the owner's call, not a run's.
+- Cost to date: fifteen fires, fifteen gate runs, fifteen log commits, no code. Pausing the task loses
+  nothing; the queue state lives on the branch and a resumed task picks up exactly here.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions. The six untracked
+  items, the new zip included, were left exactly as found.
+
+Paths this run touched: `Docs/AGENT_LOG.md`, `Docs/AGENT_QUEUE.md` (two banner sentences).
+
+Verdict: BLOCKED. No commit beyond this log entry and the banner correction.
+
 ## 2026-12-23 22:09 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run was free

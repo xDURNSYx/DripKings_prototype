@@ -14,10 +14,16 @@
 > proceeds. Until then each fire costs a 2-minute Unity gate and commits only a log entry — consider
 > pausing the scheduled task. This banner changes no rule and no item; delete it once the item is
 > unblocked. Added by the tenth run, 2026-12-21; fourth exit added by the twelfth, 2026-12-22.
-> **Why thirteen asks have gone unanswered, found by the thirteenth run, 2026-12-22:** this task sends
-> push only — `email` is off in its notification settings. A phone banner leaves no copy anywhere, so
-> every ask so far has been delivered to a surface you cannot go back to. Turning email on for this
-> task is one click and would make the next ask persist; it is yours to click, not a run's.
+> **One theory of the silence, from the thirteenth run, 2026-12-22:** this task sends push only —
+> `email` is off in its notification settings. Turning email on for this task is one click and would
+> make the next ask persist; it is yours to click, not a run's.
+> **Corrected by the fifteenth run, 2026-12-24:** that is no longer a sufficient explanation. You were
+> at the machine at 22:16 on 23 Dec, seven minutes after the fourteenth run committed, with this banner
+> and `AGENT_LOG.md` in the tree you were working in. **So here is the cheapest exit, which is not the
+> one above:** you do not have to answer the topology question at all. One line amending rule 1, or
+> moving this item's nav-tree half into the Owner decisions section below, releases **paint shop as a
+> business** — which does not depend on the tablet topology in any way and has been reachable, and
+> untouched, for fourteen runs.
 
 Ordered work list for unattended runs. Take the **topmost unchecked item**, do only
 that item, verify, commit, append to `AGENT_LOG.md`, stop. One item per run is a
