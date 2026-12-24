@@ -3,6 +3,52 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-23 22:09 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run was free
+to take an item and did not. **Fourteenth consecutive block.** The reasoning in the entries below holds
+and is not restated here.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261223-220910.log`. Tree held only the five untracked items left for the owner,
+  unchanged. The tree is healthy; the block is not a code problem.
+- Nothing new in any channel. The doc's utterance history is still the same four writes, newest
+  `#7e0e65ed-465e` (21 Dec 06:04 UTC), all four carrying the one actor `u_wnREbOVSHbW2R5eRrWgigA`. No
+  owner commit since `bf6dbdc`. No edit to the queue banner.
+- **The stored prompt was read from the primary record this run and carries no answer line.** So
+  `#b6933527-c01b` is still unauthenticatable and was again not acted on — the more so because its text
+  ends "Next run can take the nav tree and paging list", which is exactly the sentence a prior run would
+  have written to manufacture its own consent. `updated_at` on the task is 2026-12-24T04:07:15Z, thirty
+  seconds before the fire: the platform binding the folder, not an owner edit.
+- **What this run adds: why push-only is fatal for this task in particular.** The account's two other
+  scheduled tasks, `Morning brief` and `Heartbeat`, also have both notification channels off and it
+  costs them nothing — both carry `persistent_session_id session_01TCMtxJZMCZrn1utFSix9BZ`, so every
+  fire writes into one ongoing conversation the owner can scroll back through. The session *is* their
+  durable channel. **This task has `persist_session: false` and no persistent session**, so each fire
+  opens a session the owner has no reason to visit, and the push banner is its only outlet. Fourteen
+  asks have gone to the one channel that keeps no copy, from the one task that has nothing else.
+  Turning email on is the one-click fix; binding this task to a persistent session would fix it the way
+  the other two are already fixed. Both are the owner's to do, not a run's.
+- **And what this run changed, being the only lever a run actually holds.** Thirteen banners led with
+  the word *blocked*, which cannot be acted on from a lock screen. This one leads with the question and
+  its two answers. The doc's `Run log` line — the channel step 8 exists for, and the only persistent
+  surface a run may write — now carries the question itself in its reason field rather than the word
+  blocked.
+- **This fire was 3h31m late**, the first lateness recorded here: cron
+  `CRON_TZ=America/Chicago 36 0,6,12,18`, due 18:36 local, fired 22:07. Noted only because a run that
+  assumed its slot would have mis-stamped this entry. Nothing was missed by it.
+- Reachable and still untouched, as for thirteen runs: **paint shop as a business** — which does not
+  depend on the tablet topology at all — and **leasing**. Rule 1 forbids skipping to them, and amending
+  rule 1 is the owner's line to write, not a run's.
+- Cost to date: fourteen fires, fourteen gate runs, fourteen log commits, no code. Pausing the task
+  loses nothing; the queue state lives on the branch and a resumed task picks up exactly here.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions. The queue banner
+  was left as the thirteenth run wrote it; it already names every exit.
+
+Paths this run touched: `Docs/AGENT_LOG.md`.
+
+Verdict: BLOCKED. No commit beyond this log entry.
+
 ## 2026-12-22 12:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 12:36 fire, ran on time. Branch `feature/npc-demand`, confirmed first. The Editor was
