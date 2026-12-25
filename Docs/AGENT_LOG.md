@@ -3,6 +3,38 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-25 02:42 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, the 00:36 slot, fired 02:41 local — 2h05m late. Branch `feature/npc-demand`, confirmed
+first. The Editor was shut, so the run was free to take an item and did not. **Seventeenth consecutive
+block.** No fresh analysis of the silence: sixteen entries below carry it, and the sixteenth was right
+that a seventeenth reading of it is not the missing piece.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261225-024258.log`. The tree is healthy; the block is not a code problem.
+- Nothing new in any channel, each read from the primary record. The doc's utterance history is still
+  the same four writes, newest `#7e0e65ed-465e` (21 Dec 06:04 UTC), all carrying the one actor
+  `u_wnREbOVSHbW2R5eRrWgigA`. The stored prompt carries no answer line, so `#b6933527-c01b` is still
+  unauthenticatable and was again not acted on. No owner commit since `8bd8c92`. The same six untracked
+  items. The task's notification channels are still `push: true, email: false`, and `updated_at` is
+  2026-12-25T08:40:39Z — 51 seconds before the fire, which is the platform binding the folder, not an
+  owner edit.
+- **One new fact, and it is not about the block: two of the last three slots never ran at all.** The
+  12:36 and 18:36 slots on 24 Dec left no commit, no log entry, and — decisively — no
+  `Logs/agent-verify-*.log`, so they never reached the machine rather than running and failing. This
+  fire was itself 2h05m late. The task is bound to this PC; a PC asleep over Christmas Eve puts a
+  device-bound task on hold, and the hold ends by itself, which is why `suspension_reason` reads empty
+  now. **It costs nothing today**, because a blocked queue produces nothing either way. **It will cost
+  something the day the queue is unblocked**: rule 5 makes this log the record of what ran, and a slot
+  that never reaches the machine writes nothing to it. The real cadence is "whenever the PC is awake",
+  and nothing in the log says so. Worth knowing before planning work against four runs a day.
+- Nothing was discarded, because nothing was touched. No `git checkout`, no deletions. The banner was
+  not added to.
+
+Paths this run touched: `Docs/AGENT_LOG.md`.
+
+Verdict: BLOCKED. No commit beyond this log entry.
+
 ## 2026-12-24 06:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, 06:36 fire, on time. Branch `feature/npc-demand`, confirmed first. The Editor was shut,
