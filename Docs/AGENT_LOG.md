@@ -3,6 +3,47 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-25 12:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, the 12:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The Editor was
+shut, so the run was free to take an item and did not. **Nineteenth consecutive block.** No fresh reading of
+the owner's silence as a choice — the entries below carry that, and it has not moved anything. One new
+mechanical fact is below, and it is the first that explains the silence without appealing to his priorities.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers, 117s.
+  `Logs/agent-verify-20261225-123748.log`. The tree is healthy; the block is not a code problem.
+- Nothing changed in the six hours since the eighteenth run. No commit since `5d14067` (06:43), no file
+  written anywhere in the working tree since 06:42 outside `Library/`, `Temp/` and `Logs/`, the same ten
+  untracked items, the stored prompt still carrying no answer line, and the design doc still holding the
+  same four `via: "mcp"` comments.
+- **This task has no conversation to report into, and the two tasks that do reach the owner have one.**
+  All three scheduled tasks on this account were read this run. *Morning brief* (08:00) and *Heartbeat*
+  (every six hours) both carry `persistent_session_id: session_01TCMtxM1py85fmSwUTeNtsD` — they fire into
+  one ongoing conversation, and both report `SUCCEEDED` on their latest run. **Both also have push and
+  email off**, and the owner plainly still reads them. This task carries `persist_session: false` and no
+  session id: every fire opens a conversation of its own that nobody has a reason to open, and its only
+  outward channel is a push banner, of which a phone shows the first sentence. So the comparison that
+  matters was never push-versus-email: the briefs the owner reads land in a thread he already opens, and
+  nineteen asks from this task have landed in nineteen conversations he has no path to. Thirteen runs
+  blamed the channel and five blamed the queue's shape; none looked at the two tasks that work.
+  **Binding this task to a session, as those two are, puts the next ask where the morning brief goes.**
+  That is a setting on the task, not something a run may write.
+- The exit through the queue is unchanged and still one line: amend rule 1 to let a run skip an
+  owner-blocked item, or move the nav-tree half of the head item into **Owner decisions**. Either releases
+  **paint shop as a business**, reachable and untouched for nineteen runs and dependent on the tablet
+  topology not at all. **Cheapest of all, and new this run: one line of reply in this run's own chat
+  session authorises a run to make that queue edit** — a phone-sized action rather than a trip to the
+  machine, and the one channel a run can authenticate.
+- The Pier Park tiles sit where the eighteenth run found them: four 155-byte `DefaultImporter` metas, no
+  glTF package in `Packages/manifest.json`, the doubled `Assets/Scenes/Assets/PierPark/Maps` path. Not
+  touched — that art is under **Owner decisions**, which this queue tells runs to skip.
+- Nothing was discarded. No `git checkout`, no deletions. The banner was not added to; it is twenty-five
+  lines of run commentary and a twentieth paragraph is not a fix.
+
+Paths this run touched: `Docs/AGENT_LOG.md`.
+
+Verdict: BLOCKED. No commit beyond this log entry.
+
 ## 2026-12-25 06:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, the 06:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The Editor was
