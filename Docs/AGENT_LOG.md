@@ -3,6 +3,62 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-25 06:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, the 06:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The Editor was
+shut, so the run was free to take an item and did not. **Eighteenth consecutive block.** No new reading of
+the owner's silence: seventeen entries below carry that, and two of them are right that an eighteenth is
+not the missing piece. This entry carries two things those entries could not.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261225-063824.log`. The tree is healthy; the block is not a code problem.
+- **The 21 Dec "decision" is now settled, and it is not the owner's.** Ten runs have treated
+  `#b6933527-c01b` as unauthenticatable — possibly the owner, impossible to tell. It is better than that:
+  the comment rows carry a `via` field that separates a comment a person typed in the app (`frame`) from
+  one written through a tool (`mcp`). **All four writes on that doc are `via: "mcp"`, the decision
+  included.** No comment on the design doc has ever been typed by a person. So the decision was written by
+  a Claude — on the timing, the eighth run, 2m34s after its own commit — and acting on it would be a run
+  consenting to itself. That is not a judgement call any more, and no future run needs to re-make it.
+  **The corollary is the part worth the owner's attention: the question has most likely never reached
+  them.** Seventeen runs have read the silence as a decision deferred. The evidence now reads as a
+  question that was never delivered — push-only, no persistent session, and a banner at the top of a work
+  list nobody has edited since the 19th.
+- **What the owner was actually doing, nine hours ago: the art pipeline, and it has not imported.**
+  `pier-park-unity-tiles.zip` was unpacked at **03:09 this morning**, between the seventeenth run and this
+  one — four Pier Park map tiles, 31 MB, for the coast run. Three findings on it, none of them acted on:
+  **(1) The tiles did not import.** All four `.glb` files carry a `DefaultImporter` meta of 155 bytes —
+  Unity's stub for a file it has no importer for. A model import writes a `ModelImporter` block; the FBX
+  beside them in `Assets/Scenes/Cockpit` is 4001 bytes. `Packages/manifest.json` names no glTF package at
+  all, so the kit's own step 1 (`com.unity.cloud.gltfast`) was not done. **The Editor will show four
+  inert files, not four draggable tiles**, and nothing about that says so from the Project window.
+  **(2) The path is doubled.** The kit's README says copy its `Assets/PierPark/Maps` to the same path in
+  the project; the zip was unpacked inside `Assets/Scenes/`, so the tiles sit at
+  `Assets/Scenes/Assets/PierPark/Maps`. The queue's own art item names a third place again,
+  `Assets/_DripKings/Models/`, which does not exist — `_DripKings` holds only `Vehicles`.
+  **(3) This run's gate minted their `.meta` files**, at 06:38:59, inside the gate that started 06:38:24:
+  batch-mode Unity imported the owner's new folder on the way past. Six untracked `.meta` files exist that
+  no run authored and that were not there this morning. **They were deliberately left alone** — deleting a
+  `.meta` makes Unity re-mint the GUID, and these GUIDs are what any scene wiring will hang off. Worth the
+  owner knowing: when the art is committed, the `.meta` files go with it or every other machine re-mints.
+  None of this is a run's to fix. Installing a package edits the manifest and re-imports the project, and
+  moving somebody's art is not an unattended job; *Source real building art* is in **Owner decisions**,
+  which this queue tells runs to skip. Reported, not touched.
+- The stored prompt was read from the primary record and carries no answer line. Notification channels are
+  still `push: true, email: false`. `updated_at` 2026-12-25T08:40:39Z is the platform binding the folder,
+  not an owner edit. No owner commit since `3b98421`.
+- **The cheapest exit is unchanged and is still one line**, and the art work makes the case for it rather
+  than against: the owner is working the coast run, by hand, at three in the morning, while this task asks
+  about a tablet nav tree. Amend the ordering rule to let a run skip an owner-blocked item, or move the
+  nav-tree half of the head item into **Owner decisions** — either releases **paint shop as a business**,
+  which has been reachable and untouched for eighteen runs and depends on the tablet topology not at all.
+- Nothing was discarded. No `git checkout`, no deletions. The banner was not added to; it is twenty-five
+  lines of run commentary and a nineteenth paragraph is not a fix.
+
+Paths this run touched: `Docs/AGENT_LOG.md`. Caused but not authored: the six `.meta` files Unity minted
+under `Assets/Scenes/` during the gate.
+
+Verdict: BLOCKED. No commit beyond this log entry.
+
 ## 2026-12-25 02:42 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, the 00:36 slot, fired 02:41 local — 2h05m late. Branch `feature/npc-demand`, confirmed
