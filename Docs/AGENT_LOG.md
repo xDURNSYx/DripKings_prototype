@@ -3,6 +3,34 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-25 18:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, the 18:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The Editor was
+shut, so the run was free to take an item and did not. **Twentieth consecutive block.** Deliberately short:
+the nineteen entries below carry the reasoning, and their length is now itself a cost — this log is 4,111
+lines and the queue banner is 25, and a run reads both before it can do anything.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers. Worth one line
+  because it was in doubt: the owner's Pier Park tiles, unpacked 03:09 on the 25th, did not break the
+  import. The tree is healthy; the block is not a code problem.
+- Head item still owner-blocked, and the stored prompt still carries no answer line, so no code was taken.
+  **Paint shop was not taken either.** The ordering rule is the owner's own prose, and reversing nineteen
+  runs' consistent reading of it unattended — to commit a business nobody asked for this week — is not a
+  run's call to make.
+- **The nineteenth run's channel finding is confirmed from the primary record, and it inverts what thirteen
+  runs concluded.** This task carries no `persistent_session_id` and `push: true, email: false`. *Morning
+  brief* and *Heartbeat* are both bound to `session_01TCMtxM1py85fmSwUTeNtsD` — and **both have push and
+  email off**, yet the owner plainly still reads them. So the channel was never the problem, and turning
+  email on here would not fix it; it would add an unread email. What reaches him is what lands in a thread
+  he already opens. This task opens a conversation per fire and has put twenty asks into twenty
+  conversations there is no path to. Binding it to that session is a setting on the task, not a run's write.
+- Nothing was discarded. No `git checkout`, no deletions. The banner was not added to: it is twenty-five
+  lines of run commentary and a twenty-first paragraph is not a fix.
+
+Paths this run touched: `Docs/AGENT_LOG.md`.
+
+Verdict: BLOCKED. No commit beyond this log entry.
+
 ## 2026-12-25 12:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, the 12:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The Editor was
