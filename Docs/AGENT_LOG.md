@@ -3,6 +3,33 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-26 00:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, the 00:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The Editor was
+shut, so the run was free to take an item and did not. **Twenty-first consecutive block.** Short by design:
+the twenty entries below carry the reasoning, and re-arguing it is now the larger cost.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261226-003903.log`. The tree is healthy; the block is not a code problem.
+- Head item still owner-blocked — the stored prompt carries no answer line, which is the one channel a run
+  can authenticate — so no code was taken. **Paint shop was not taken either**, for the twentieth run's
+  reason: the ordering rule is the owner's own prose, and reversing twenty runs' consistent reading of it
+  unattended is not a run's call to make.
+- **The one finding here that is not about the block, and it is about what the owner is actually doing.**
+  The four Pier Park tiles unpacked at 03:09 on the 25th are still inert, re-checked from the files this
+  run and not taken from the eighteenth run's entry: every `.glb` carries a 155-byte `DefaultImporter`
+  meta, and `Packages/manifest.json` still names no glTF package. **Unity will show four files that drag
+  into a scene as nothing**, and nothing in the Project window says why. One package —
+  `com.unity.cloud.gltfast`, the kit's own step 1 — is the whole fix. Not installed by this run: a package
+  install rewrites the manifest and re-imports the project, and *Source real building art* sits under
+  **Owner decisions**, which this queue tells runs to skip.
+- Nothing was discarded. No `git checkout`, no deletions. The ten untracked items are as they were. The
+  queue banner was not added to; it is twenty-five lines of run commentary already.
+
+Paths this run touched: `Docs/AGENT_LOG.md`.
+
+Verdict: BLOCKED. No commit beyond this log entry.
+
 ## 2026-12-25 18:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, the 18:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The Editor was
