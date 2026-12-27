@@ -59,6 +59,7 @@ namespace DripKings.EditorTools
                     TimePassingCostsNothing(ref assertions);
                     AdmitsSweep(ref assertions);
                     TableShape(ref assertions);
+                    EveryAppIsReachable(ref assertions);
                     HubAndTableAgree(ref assertions);
                     OpenAndShut(ref assertions);
                     Wording(ref assertions);
@@ -358,17 +359,24 @@ namespace DripKings.EditorTools
 
         /// <summary>
         /// Every name a player can press, wherever it lives: the hub's lane buttons and the
-        /// tablet's app tiles. Day work is read off the paper rather than driven to, so its
-        /// route is a tile and not a button, and a rule that only knew about the hub would
-        /// have forced a second door onto one screen to satisfy a gate. Both lists are
-        /// derived from the same sources the screens draw from, so neither can be a copy the
-        /// gate compares against itself.
+        /// apps the tablet actually offers a way into. Day work is read off the paper rather
+        /// than driven to, so its route is on the tablet and not a hub button, and a rule that
+        /// only knew about the hub would have forced a second door onto one screen to satisfy
+        /// a gate. Both lists are derived from the same sources the screens draw from, so
+        /// neither can be a copy the gate compares against itself.
+        ///
+        /// <para><b>Reachable apps, not the <c>App</c> enum, and that change is the third
+        /// piece of the CLASSIFIEDS item.</b> This walked the enum until now, so an app
+        /// counted as a route whether or not any screen offered one - which held only while
+        /// every app had a launcher tile. D-BAY lost its tile to CLASSIFIEDS in the first
+        /// piece and nothing here noticed; the third piece takes DAUTO ZONE's and DK JOBS'
+        /// too, and reaches all three through the CLASSIFIEDS tree instead. Asking the enum
+        /// would have passed either way, which is to say it was not asking anything.</para>
         /// </summary>
         private static string[] PlayerRoutes()
         {
             string[] hub = DripKingsMenuController.HubLaneNames();
-            var apps = (DripKingsTabletView.App[])
-                Enum.GetValues(typeof(DripKingsTabletView.App));
+            DripKingsTabletView.App[] apps = DripKingsTabletView.ReachableApps();
             var routes = new string[hub.Length + apps.Length];
             Array.Copy(hub, routes, hub.Length);
             for (int i = 0; i < apps.Length; i++)
@@ -377,11 +385,64 @@ namespace DripKings.EditorTools
         }
 
         /// <summary>
+        /// Every app the tablet can draw is an app a player can open, and the launcher is not
+        /// the only way in.
+        ///
+        /// <para>This is the assertion the third piece of the CLASSIFIEDS item needed before
+        /// it could take three tiles off the launcher. An app left in the enum with no tile
+        /// and no leaf handing a player on to it is a page the layout suite still measures,
+        /// the day/night table may still call open, and nobody can reach - the same dead
+        /// control this project has met from the other end, with the screens and the table
+        /// disagreeing in silence.</para>
+        /// </summary>
+        private static void EveryAppIsReachable(ref int count)
+        {
+            DripKingsTabletView.App[] reachable = DripKingsTabletView.ReachableApps();
+            foreach (DripKingsTabletView.App app in
+                     Enum.GetValues(typeof(DripKingsTabletView.App)))
+            {
+                if (app == DripKingsTabletView.App.Home) continue;
+                Assert(Array.IndexOf(reachable, app) >= 0,
+                    DripKingsTabletView.AppTitle(app) +
+                    " is reachable: a launcher tile, or a CLASSIFIEDS leaf that opens it",
+                    ref count);
+            }
+
+            Assert(Array.IndexOf(reachable, DripKingsTabletView.App.Home) < 0,
+                "HOME is not listed as an app a player opens: it is where the launcher is",
+                ref count);
+
+            for (int i = 0; i < reachable.Length; i++)
+                for (int j = i + 1; j < reachable.Length; j++)
+                    Assert(reachable[i] != reachable[j],
+                        "every reachable app is named once, so the route list cannot be " +
+                        "padded by an app that is reached twice", ref count);
+
+            // The launcher is a subset of what is reachable, never the whole of it: three of
+            // the six apps are reached only through the tree after the third piece of the
+            // CLASSIFIEDS item.
+            DripKingsTabletView.App[] tiles = DripKingsTabletView.LauncherApps();
+            Assert(tiles.Length < reachable.Length,
+                "the launcher offers fewer apps than a player can reach, which is what the " +
+                "CLASSIFIEDS tree is for", ref count);
+            for (int i = 0; i < tiles.Length; i++)
+                Assert(Array.IndexOf(reachable, tiles[i]) >= 0,
+                    DripKingsTabletView.AppTitle(tiles[i]) +
+                    " has a tile, so it is reachable", ref count);
+        }
+
+        /// <summary>
         /// The assertion with teeth, and it bites both ways. A lane this build can reach must
-        /// have a route a player can press - a hub button or a tablet tile - and a lane that
-        /// is only on the queue must have none. The first catches a row opened before its
-        /// screen exists; the second catches a control that goes nowhere, which is the failure
-        /// this project has met five times.
+        /// have a route a player can press - a hub button, a launcher tile, or a CLASSIFIEDS
+        /// leaf that opens the app - and a lane that is only on the queue must have none. The
+        /// first catches a row opened before its screen exists; the second catches a control
+        /// that goes nowhere, which is the failure this project has met five times.
+        ///
+        /// <para>Its teeth were blunt until the third piece of the CLASSIFIEDS item: the route
+        /// list was the <c>App</c> enum, so a lane named after an app passed whether or not any
+        /// screen offered a way in. DK JOBS is the lane that proves the difference - it has no
+        /// hub button and, as of that piece, no tile either, so it now passes on the two leaves
+        /// that open it and on nothing else.</para>
         /// </summary>
         private static void HubAndTableAgree(ref int count)
         {

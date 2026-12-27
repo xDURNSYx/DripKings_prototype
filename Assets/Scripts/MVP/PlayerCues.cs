@@ -90,8 +90,13 @@ namespace DripKings.MVP
             // without one does not, and an escape hatch nobody can find is not an escape
             // hatch. The two rules overlap on purpose: order is the priority rule, so a broke
             // owner is told about the hatch and a broke non-owner about the race.
+            // The route named here changed with the third piece of the CLASSIFIEDS item, and
+            // the line had to change with it: D-BAY no longer has a launcher tile, so "D-BAY
+            // in the TABLET" sent a stalled player to a home screen that does not carry it.
+            // That is the DEV REFILL failure exactly - a nudge naming a control that is not
+            // there - so these lines name the walk a player can actually take.
             new Cue("sell-a-car",
-                "Low on credits. D-BAY in the TABLET buys a car back, for less than it cost.",
+                "Low on credits. CLASSIFIEDS, FOR SALE, AUTO: D-BAY buys a car back.",
                 () => ClassifiedsMarket.Credits < CheapestListing && CarOwnership.OwnsAnyCar,
                 Place.Hub, Place.Garage, Place.Tablet),
 
@@ -101,7 +106,7 @@ namespace DripKings.MVP
             // fitted must never be answered with the line that says where fitting is done -
             // that is the dead-end pattern this table was built to stop.
             new Cue("wrong-part",
-                "A part you own will not fit this car. D-BAY in the TABLET buys parts back.",
+                "A part will not fit. CLASSIFIEDS, FOR SALE, AUTO PARTS: D-BAY buys it back.",
                 () => PartFitting.HasWrongPart,
                 Place.Hub, Place.Tablet),
 
@@ -110,7 +115,7 @@ namespace DripKings.MVP
             // the board keeps daylight hours - and sending a stalled player to a shut counter
             // is the exact failure this table exists to prevent, met from a new direction.
             new Cue("broke",
-                "Short of credits. DK JOBS in the TABLET pays for a day's work, in daylight.",
+                "Short of credits. CLASSIFIEDS, HELP WANTED: DK JOBS pays a day, in daylight.",
                 () => ClassifiedsMarket.Credits < CheapestListing,
                 Place.Hub, Place.Garage, Place.Tablet),
 
@@ -131,7 +136,7 @@ namespace DripKings.MVP
                 Place.Hub, Place.Garage, Place.Tablet),
 
             new Cue("first-steps",
-                "New here? The TABLET is the paper: cars, parts, shops, and DK JOBS for work.",
+                "New here? The TABLET is the paper: CLASSIFIEDS has cars, parts, shops, work.",
                 () => OwnsNothing &&
                       ClassifiedsMarket.Credits <= LocalGarage.StartingAllowance,
                 Place.Hub, Place.Tablet)

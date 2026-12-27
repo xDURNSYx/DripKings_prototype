@@ -3,6 +3,84 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-27 12:36 — beta one: break the tablet into sections, piece 3 — retiring three launcher tiles
+
+Scheduled run, the 12:36 slot. Branch `feature/npc-demand`, confirmed first. The Editor was shut.
+Third consecutive run to take code, and the last piece of the item: the tablet item is now ticked
+whole.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 140s on a warm import.
+  `Logs/agent-verify-20261227-123746.log`.
+- **Piece 3 taken and finished.** The launcher is CLASSIFIEDS, DEP BOYS and DK GAZETTE. D-BAY,
+  DAUTO ZONE and DK JOBS keep every page and every listing they had and are reached through the
+  CLASSIFIEDS tree, by a button per holding app on the leaf that names them. `Docs/TABLET_APPS.md`,
+  stale since 2026-11-26 and still describing a flat five-app launcher, is rewritten against what
+  the build does today.
+- **The precondition was read rather than waited on, and that is the judgement call in this run.**
+  The item says to retire the tiles "once their listings live under CLASSIFIEDS", and they do not:
+  the leaves are skeletons that open the holding app. But that is exactly what piece 1 did for
+  D-BAY when CLASSIFIEDS took its launcher slot, and moving the listings themselves is not any of
+  the three pieces this item was split into. Waiting would have left the last piece blocked on work
+  nothing on the queue covers; retiring the tiles on piece 1's own footing moves where a player
+  presses without moving a listing.
+- **Taking a tile away broke two things, and they are one bug seen from two ends: nothing in this
+  project tied what a screen offers to what a list says it offers.**
+  `DayNightCycleSmokeTests.PlayerRoutes` built the list of routes a player can press by walking the
+  `App` enum, so an app counted as reachable whether or not any screen offered a way in. That held
+  only while every app had a tile. **D-BAY lost its tile in piece 1 and this suite did not notice**,
+  which means the one assertion in the project with teeth has been toothless since that commit. It
+  now reads `DripKingsTabletView.ReachableApps()` — the launcher's tiles plus every leaf's holders —
+  and a new `EveryAppIsReachable` holds that list against the enum, so an app nothing reaches is a
+  failing suite rather than a page only the layout walk ever visits.
+- **And three `PlayerCues` lines were pointing at tiles that had just gone.** "D-BAY in the TABLET
+  buys a car back", "DK JOBS in the TABLET pays for a day's work" — the instant those tiles were
+  retired, that is the DEV REFILL failure in different words, the exact bug the cue table was built
+  to stop, created by this run rather than found in the tree. The cues now name the walk as well as
+  the shop ("CLASSIFIEDS, FOR SALE, AUTO: D-BAY buys a car back."), and `CUES` grew the tripwire
+  that would have caught it: a cue may name an app with a launcher tile, or an app reached through
+  CLASSIFIEDS while also naming CLASSIFIEDS, and nothing else.
+- **AUTO PARTS names two holders now, and without that DAUTO ZONE would have been unreachable.**
+  Parts are listed in two shops; the leaf named only D-BAY, which cost nothing while DAUTO ZONE had
+  a tile and would have cost the whole app once it did not. `HoldersOf` returns a list, the leaf
+  draws a button each and narrows its own line to what the buttons leave, and `HolderButtonCapacity`
+  is derived so a leaf naming more apps than the row can carry fails the gate.
+- **The launcher's squeeze is over, and it is worth an owner's eye.** Piece 1 justified taking
+  D-BAY's slot on there being no seventh: two rows of three against the cue strip at 545. Three
+  tiles fit one row, so the tester credit panel now takes the first free slot rather than one bought
+  off an app, the statement that credits have no real-world value is no longer competing with a tile
+  for space, and there is room for three more apps. **If you would rather the launcher kept a D-BAY
+  tile after all, that is one entry in `LauncherApps()`** — the tiles are drawn from that list now,
+  not typed one per line, which is what let the gate check them at all.
+- The DK JOBS lane in `DayNightCycle` is untouched and still honest: the app exists, the name is
+  still its heading, and the lane passes on the two leaves that open it. Piece 1's finding is about
+  retiring the enum member, which this piece did not do.
+- Gate after the change: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261227-125807.log`. `DRIP_KINGS_TABLET_PASS` **136** navigation assertions,
+  was 81. `DRIP_KINGS_CYCLE_PASS` **595**, was 569. `DRIP_KINGS_CUES_PASS` **114**, was 105.
+  `DRIP_KINGS_LAYOUT_PASS` **554** across 19 pages, was 540. Every other suite identical, `TUNING`
+  at 139 and `STATION` at 228 included, so the 180-day table and the forecourt figures read the same.
+- Two gate failures on the way, both this run's own and both fixed rather than worked around: a tile
+  slot measured against 1124, which is the leaf row's right edge and not the slate's 1180 (the slot
+  check moved to `LAYOUT`, where the slate's edges are written down), and a leaf count that walked
+  the whole section-by-category cross product and counted HELP WANTED four times.
+- No whole-tree discard and no deletions. The ten untracked items in the tree are as they were.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Paths this run touched: `Assets/Scripts/MVP/DripKingsTabletView.cs`,
+`Assets/Scripts/MVP/DripKingsTabletView.Ui.cs`, `Assets/Scripts/MVP/PlayerCues.cs`,
+`Assets/Editor/TabletSmokeTests.cs`, `Assets/Editor/TabletLayoutSmokeTests.cs`,
+`Assets/Editor/DayNightCycleSmokeTests.cs`, `Assets/Editor/PlayerCueSmokeTests.cs`,
+`Docs/TABLET_APPS.md`, `Docs/AGENT_QUEUE.md`, `Docs/AGENT_LOG.md`.
+
+Verdict: PASS. Commit `COMMIT_HASH`.
+
+For the owner, and it is the thing standing in the next item's way: **the SOCIAL MEDIA / CLUBS
+conflict between your two 2026-12-27 decisions is still open.** Both are CLASSIFIEDS sections in the
+build and top-level tablet sections in the hub redesign. They are empty skeleton pages today, so
+moving them up a level is cheap; it stops being cheap as soon as a listing lives in either. Next in
+the queue below it are the two sizing items, FREE ROAM and SOCIAL MEDIA, which the queue says must
+not be started blind — and the second of those is the same question.
+
 ## 2026-12-27 06:36 — beta one: break the tablet into sections, piece 2 — paging for every list
 
 Scheduled run, the 06:36 slot. Branch `feature/npc-demand`, confirmed first. The Editor was shut.

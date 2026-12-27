@@ -85,48 +85,27 @@ namespace DripKings.MVP
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
 
             // Every tile is named from AppTitle and AppSubtitle rather than from a literal
-            // here, so the launcher and the day/night table cannot disagree about what a
-            // player can press. See DripKingsTabletView.AppTitle.
-            // CLASSIFIEDS stands in the slot D-BAY had, and that is a swap rather than an
-            // addition because the launcher has no seventh slot: two rows of three tiles run
-            // to the cue strip at 545 and the footer rule at 572, and the third slot of the
-            // second row is the beta tester's credit panel in the build this queue is for.
-            // The alternatives were worse. A four-column grid would narrow every tile to 232,
-            // and the tile it would squeeze hardest is the one carrying the statement that
-            // credits have no real-world value - the one notice this file says in as many
-            // words may not be traded for space. A tile drawn only in a non-tester build would
-            // leave CLASSIFIEDS unreachable in the beta player.
+            // here, and the tiles themselves now come from DripKingsTabletView.LauncherApps
+            // rather than being typed one per line. That is the third piece of the
+            // CLASSIFIEDS item: D-BAY, DAUTO ZONE and DK JOBS are off the launcher and
+            // reached through the tree, so what a player can press had to stop being a thing
+            // this file knows on its own. See LauncherApps for why the gate needed that.
             //
-            // D-BAY is not retired here - that is the third piece of this item, and its app,
-            // its pages and its listings are untouched. What moves is where a player presses
-            // to reach it: FOR SALE / AUTO and AUTO PARTS open it, which is the tree the item
-            // exists to build doing the job it was built for.
-            AppTile(root, 155f, 308f, App.Classifieds, new Color32(59, 107, 153, 255));
-            AppTile(root, 491f, 308f, App.DepBoys, new Color32(161, 91, 62, 255));
-            AppTile(root, 827f, 308f, App.DAutoZone, new Color32(85, 132, 96, 255));
-            AppTile(root, 155f, 434f, App.Jobs, new Color32(99, 82, 149, 255));
-            AppTile(root, 491f, 434f, App.Gazette, new Color32(139, 108, 58, 255));
+            // The squeeze piece 1 wrote about is over. Three tiles fit in one row where six
+            // did not fit in two, so the slot the tester panel takes is the first free one
+            // after the tiles rather than a slot bought off a tile - and the statement that
+            // credits have no real-world value is no longer competing for space with an app.
+            App[] apps = LauncherApps();
+            for (int i = 0; i < apps.Length && i < TileCapacity; i++)
+                AppTile(root, TileX(i), TileY(i), apps[i], TileTint(apps[i]));
 
-            // The third slot of the second row is the tester top-up in a beta player and
-            // "MORE APPS COMING" in every other build. Taking this slot rather than finding
-            // new space is deliberate, and the same trade the hub's cue made: the slot holds
-            // decoration, the tester panel holds information and the only credit tap a beta
-            // player has, and when the define goes at launch the decoration comes back with
-            // nothing left behind to notice. The home screen has no free pixels — the rows
-            // run to the cue strip at 545 and the footer rule at 572 — so the alternative
-            // was a fourth row that only ever exists in one build.
-            if (TesterCredits.Available) DrawTesterCredits(root);
-            else
-            {
-                DripKingsUi.Panel(root, "More Apps", 829f, 443f, 318f, 97f,
-                    new Color(0.15f, 0.20f, 0.29f, 0.50f));
-                DripKingsUi.Label(root, "More Apps Title", 843f, 454f, 283f, 47f,
-                    "MORE APPS COMING", 19, DripKingsUi.Muted, TextAlignmentOptions.Center,
-                    FontStyles.Bold);
-                DripKingsUi.Label(root, "More Apps Note", 840f, 503f, 290f, 23f,
-                    "Clubs · GPS · Racing events", 14, DripKingsUi.Muted,
-                    TextAlignmentOptions.Center);
-            }
+            // The tester top-up in a beta player, "MORE APPS COMING" in every other build,
+            // and in the first slot the tiles left free either way. Which slot that is now
+            // follows from how many apps the launcher offers, so retiring an app moves the
+            // panel up instead of leaving a hole where the app was.
+            int slot = Mathf.Min(apps.Length, TileCapacity - 1);
+            if (TesterCredits.Available) DrawTesterCredits(root, TileX(slot), TileY(slot));
+            else DrawMoreApps(root, TileX(slot), TileY(slot));
 
             // The nudge sits in the strip between the second row of tiles and the footer
             // rule, not in the notice line below it: the notice carries the scope statement
@@ -140,27 +119,97 @@ namespace DripKings.MVP
         }
 
         /// <summary>
+        /// How many tiles the launcher has room for: two rows of three, which run to the cue
+        /// strip at 545 and the footer rule at 572. Stated as a number the gate can read, the
+        /// way <see cref="TabCapacity"/> and <see cref="NavRowCapacity"/> are, so a seventh
+        /// app fails the suite rather than being drawn through the rule.
+        /// </summary>
+        public const int TileCapacity = 6;
+
+        /// <summary>How many tiles sit in a row, and the grid they sit on.</summary>
+        public const int TileColumns = 3;
+
+        private const float TileLeft = 155f;
+        private const float TileTop = 308f;
+        private const float TileStepX = 336f;
+        private const float TileStepY = 126f;
+
+        /// <summary>One tile's size, which the panel in a free slot borrows.</summary>
+        public const float TileWidth = 316f;
+
+        /// <summary>One tile's height.</summary>
+        public const float TileHeight = 108f;
+
+        /// <summary>Where a launcher slot sits, counted left to right and then down.</summary>
+        public static float TileX(int slot) => TileLeft + (slot % TileColumns) * TileStepX;
+
+        /// <summary>The row a launcher slot sits on.</summary>
+        public static float TileY(int slot) => TileTop + (slot / TileColumns) * TileStepY;
+
+        /// <summary>
+        /// The lowest point a tile reaches, derived so the gate's footer-rule assertion and
+        /// this grid cannot drift apart - the arrangement <see cref="NavRowsBottom"/> has.
+        /// </summary>
+        public static float TilesBottom => TileY(TileCapacity - 1) + TileHeight;
+
+        /// <summary>
+        /// The accent stripe down a tile's left edge. Per app rather than per slot, so a tile
+        /// keeps its colour when the app above it on the launcher is retired.
+        /// </summary>
+        private static Color TileTint(App app)
+        {
+            switch (app)
+            {
+                case App.Classifieds: return new Color32(59, 107, 153, 255);
+                case App.DepBoys: return new Color32(161, 91, 62, 255);
+                case App.DAutoZone: return new Color32(85, 132, 96, 255);
+                case App.Jobs: return new Color32(99, 82, 149, 255);
+                case App.Gazette: return new Color32(139, 108, 58, 255);
+                default: return new Color32(59, 107, 153, 255);
+            }
+        }
+
+        /// <summary>
+        /// What stands in the first free slot in a build with no tester top-up. Decoration,
+        /// which is why the tester panel is allowed to take the slot from it.
+        /// </summary>
+        private static void DrawMoreApps(RectTransform root, float x, float y)
+        {
+            DripKingsUi.Panel(root, "More Apps", x + 2f, y + 9f, 318f, 97f,
+                new Color(0.15f, 0.20f, 0.29f, 0.50f));
+            DripKingsUi.Label(root, "More Apps Title", x + 16f, y + 20f, 283f, 47f,
+                "MORE APPS COMING", 19, DripKingsUi.Muted, TextAlignmentOptions.Center,
+                FontStyles.Bold);
+            DripKingsUi.Label(root, "More Apps Note", x + 13f, y + 69f, 290f, 23f,
+                "Clubs · GPS · Racing events", 14, DripKingsUi.Muted,
+                TextAlignmentOptions.Center);
+        }
+
+        /// <summary>
         /// The beta tester top-up, drawn in the slot "MORE APPS COMING" has in every other
         /// build. The two notices sit above the button rather than in the footer notice
         /// line: the footer carries this screen's feedback and is overwritten by the next
         /// thing that happens, and a statement that credits have no real-world value is not
         /// a statement that may scroll away a moment after it is read. Every word comes from
         /// <see cref="TesterCredits"/> so the panel cannot spell the scope line its own way.
+        ///
+        /// <para>Drawn against a slot rather than at a fixed corner, because which slot is
+        /// free now follows from how many apps the launcher offers - see <c>DrawHome</c>.</para>
         /// </summary>
-        private void DrawTesterCredits(RectTransform root)
+        private void DrawTesterCredits(RectTransform root, float x, float y)
         {
-            DripKingsUi.Panel(root, "Tester Credits Panel", 829f, 443f, 318f, 97f,
+            DripKingsUi.Panel(root, "Tester Credits Panel", x + 2f, y + 9f, 318f, 97f,
                 new Color(0.15f, 0.20f, 0.29f, 0.50f));
-            DripKingsUi.Label(root, "Tester Credits Title", 843f, 449f, 290f, 20f,
+            DripKingsUi.Label(root, "Tester Credits Title", x + 16f, y + 15f, 290f, 20f,
                 TesterCredits.PanelTitle, 15, DripKingsUi.Gold,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
-            DripKingsUi.Label(root, "Tester Credits Value Note", 843f, 468f, 290f, 16f,
+            DripKingsUi.Label(root, "Tester Credits Value Note", x + 16f, y + 34f, 290f, 16f,
                 TesterCredits.ValueNotice, 11, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
-            DripKingsUi.Label(root, "Tester Credits Beta Note", 843f, 484f, 290f, 16f,
+            DripKingsUi.Label(root, "Tester Credits Beta Note", x + 16f, y + 50f, 290f, 16f,
                 TesterCredits.BetaNotice, 11, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
-            DripKingsUi.SmallButton(root, "Tester Credits Button", 843f, 505f, 290f, 28f,
+            DripKingsUi.SmallButton(root, "Tester Credits Button", x + 16f, y + 71f, 290f, 28f,
                 TesterCredits.ButtonLabel, GrantTesterCredits);
         }
 
@@ -191,8 +240,9 @@ namespace DripKings.MVP
         {
             string title = AppTitle(app);
             string subtitle = AppSubtitle(app);
-            DripKingsUi.Panel(root, title + " Tile", x, y, 316f, 108f, DripKingsUi.Tile);
-            DripKingsUi.Panel(root, title + " Accent", x, y, 9f, 108f, tint);
+            DripKingsUi.Panel(root, title + " Tile", x, y, TileWidth, TileHeight,
+                DripKingsUi.Tile);
+            DripKingsUi.Panel(root, title + " Accent", x, y, 9f, TileHeight, tint);
             DripKingsUi.Label(root, title + " Title", x + 21f, y + 13f, 277f, 44f, title, 28,
                 DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
             DripKingsUi.Label(root, title + " Subtitle", x + 21f, y + 55f, 280f, 28f, subtitle,
@@ -457,7 +507,7 @@ namespace DripKings.MVP
 
         private void DrawMarket(RectTransform root)
         {
-            Header(root, "D-BAY", CurrentSection == DBaySection.Cars
+            Header(root, AppTitle(App.DBay), CurrentSection == DBaySection.Cars
                 ? "Pre-built cars listed by local sellers. Prices are asking prices."
                 : "Buy local classified parts; seller postings are coming later.");
             SectionTab(root, "Cars Tab", TabX(1), TabRow, DBaySection.Cars, "CARS");
@@ -575,7 +625,7 @@ namespace DripKings.MVP
 
         private void DrawPartsStore(RectTransform root)
         {
-            Header(root, "DAUTO ZONE",
+            Header(root, AppTitle(App.DAutoZone),
                 "Retail parts catalog. Uses the same saved Garage inventory.");
             DrawCatalog(root, false, PagedList.DAutoZone);
         }
@@ -1357,10 +1407,11 @@ namespace DripKings.MVP
         ///
         /// <para><b>What this is and is not.</b> It is the tree - five sections, three
         /// categories under FOR SALE, a page for each and a way back up from every one of
-        /// them. It is not the listings: those still live under D-BAY, DAUTO ZONE and DK JOBS,
-        /// and moving them is the second and third pieces of this queue item. Every leaf page
-        /// says which app is still holding its listings and carries a button that opens it,
-        /// so nothing a player could reach before this run is harder to reach after it.</para>
+        /// them. It is not the listings: those still live under D-BAY, DAUTO ZONE and DK JOBS.
+        /// Every leaf page says which apps are still holding its listings and carries a button
+        /// to each, which is now the only way in: the third piece of this item took those three
+        /// apps off the launcher, so this tree is not a shortcut to them but the route. See
+        /// <c>DripKingsTabletView.ReachableApps</c>, which the gate holds that against.</para>
         ///
         /// <para><b>Why a menu and not a tab row.</b> See <see cref="ClassifiedsSection"/>:
         /// five sections against a <see cref="TabCapacity"/> of three, and one of the five
@@ -1432,13 +1483,15 @@ namespace DripKings.MVP
         /// <summary>
         /// A leaf of the tree: the section or category a player walked down to, what is going
         /// to live there, and - where those listings exist today under another app - a button
-        /// that opens the app still holding them.
+        /// per app still holding them.
         ///
-        /// <para><b>The button is what keeps this honest.</b> A skeleton page that only said
-        /// "coming later" would be a dead end, and a dead end reached by taking a tile off the
-        /// launcher is a regression however good the tree behind it is. Three of these seven
-        /// pages therefore open a real app, and the LAYOUT suite lists those apps' pages as
-        /// routes a player can still press.</para>
+        /// <para><b>The buttons are what keep this honest, and after the third piece of this
+        /// item they are load-bearing.</b> A skeleton page that only said "coming later" would
+        /// be a dead end, and a dead end reached by taking a tile off the launcher is a
+        /// regression however good the tree behind it is. Four of these seven pages open a
+        /// real app, five buttons between them, and those are now the only routes to D-BAY,
+        /// DAUTO ZONE and DK JOBS - which is why the holder table moved out of this file and
+        /// into the state half, where the gate reads it.</para>
         /// </summary>
         private void DrawClassifiedsLeaf(RectTransform root, ClassifiedsSection section,
             ForSaleCategory category)
@@ -1466,46 +1519,109 @@ namespace DripKings.MVP
                 NoticeForClassifieds(section, category), 15, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
 
-            App holder = HolderOf(section, category);
-            if (holder == App.Classifieds) return;
+            App[] holders = HoldersOf(section, category);
+            if (holders.Length == 0) return;
 
-            DripKingsUi.Label(root, "Leaf Holder Note", 172f, y + 68f, 500f, 24f,
-                "Its listings are still under " + AppTitle(holder) + ".", 14,
+            // One button per app still holding these listings, laid from the right so the
+            // first-named lands where the single button used to. The holder note narrows to
+            // what the buttons leave, because it is the row's own line and a NoWrap label
+            // drawn under a button is a line a player cannot read - see HolderNoteWidth.
+            DripKingsUi.Label(root, "Leaf Holder Note", 172f, y + 68f,
+                HolderNoteWidth(holders.Length), 24f,
+                "Its listings are still under " + HolderList(holders) + ".", 14,
                 DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
-            DripKingsUi.SmallButton(root, "Leaf Open Holder", 900f, y + 70f, 206f, 30f,
-                "OPEN " + AppTitle(holder), () => OpenHolder(section, category));
-        }
 
-        /// <summary>
-        /// Which app still holds a leaf's listings, or <c>Classifieds</c> for a leaf whose
-        /// listings do not exist anywhere yet. AUTO PARTS is listed in two apps and names
-        /// D-BAY, because that is the one a player can also sell a part back to - the escape
-        /// hatch the day/night table keeps the tablet open for.
-        /// </summary>
-        private static App HolderOf(ClassifiedsSection section, ForSaleCategory category)
-        {
-            if (section == ClassifiedsSection.HelpWanted) return App.Jobs;
-            if (section != ClassifiedsSection.ForSale) return App.Classifieds;
-
-            switch (category)
+            for (int i = 0; i < holders.Length && i < HolderButtonCapacity; i++)
             {
-                case ForSaleCategory.Auto: return App.DBay;
-                case ForSaleCategory.AutoParts: return App.DBay;
-                case ForSaleCategory.Business: return App.Jobs;
-                default: return App.Classifieds;
+                App holder = holders[i];
+                DripKingsUi.SmallButton(root, "Leaf Open " + AppTitle(holder),
+                    HolderButtonX(i), y + 70f, HolderButtonWidth, 30f,
+                    "OPEN " + AppTitle(holder),
+                    () => OpenHolder(holder, section, category));
             }
         }
 
+        /// <summary>The holders named in a line: "D-BAY and DAUTO ZONE".</summary>
+        private static string HolderList(App[] holders)
+        {
+            string line = "";
+            for (int i = 0; i < holders.Length; i++)
+            {
+                if (i > 0) line += i == holders.Length - 1 ? " and " : ", ";
+                line += AppTitle(holders[i]);
+            }
+            return line;
+        }
+
+        /// <summary>One holder button's width, and the step between two of them.</summary>
+        public const float HolderButtonWidth = 206f;
+
+        /// <summary>The step between holder buttons: one width and the gap after it.</summary>
+        public const float HolderButtonStep = 228f;
+
+        /// <summary>Where the rightmost holder button sits.</summary>
+        public const float HolderButtonRightmost = 900f;
+
+        /// <summary>Where the leaf row's own line starts, and the gap it keeps from a button.</summary>
+        public const float HolderNoteX = 172f;
+
+        /// <summary>The gap the holder note keeps clear of the leftmost button beside it.</summary>
+        public const float HolderNoteGap = 14f;
+
+        /// <summary>
+        /// Where a holder button sits, counted from the right. Slot 0 is where the single
+        /// button sat before a leaf could name two apps.
+        /// </summary>
+        public static float HolderButtonX(int slotFromRight) =>
+            HolderButtonRightmost - slotFromRight * HolderButtonStep;
+
+        /// <summary>
+        /// How many holder buttons one leaf row has room for, worked out rather than written
+        /// down: as many as fit between the note's own start and the right of the row, each
+        /// leaving the note a readable width. Read by the gate, as
+        /// <see cref="TabCapacity"/> is, so a leaf naming more apps than the row can carry
+        /// fails the suite rather than drawing a button over the line that names it.
+        /// </summary>
+        public static int HolderButtonCapacity =>
+            1 + Mathf.Max(0, Mathf.FloorToInt((HolderButtonRightmost - HolderNoteX
+                - HolderNoteMinWidth - HolderNoteGap) / HolderButtonStep));
+
+        /// <summary>
+        /// The narrowest the holder note may be drawn. The shortest true version of that line
+        /// names one app - "Its listings are still under D-BAY." - and this is what it takes.
+        /// </summary>
+        public const float HolderNoteMinWidth = 240f;
+
+        /// <summary>
+        /// How wide the holder note may be drawn beside a given number of buttons. Derived,
+        /// so a leaf that names a second app narrows its line instead of running underneath
+        /// the button that opens it.
+        /// </summary>
+        public static float HolderNoteWidth(int buttons) =>
+            Mathf.Max(HolderNoteMinWidth,
+                HolderButtonX(Mathf.Max(0, buttons - 1)) - HolderNoteX - HolderNoteGap);
+
         /// <summary>
         /// Opens the app holding a leaf's listings, on the page those listings are on: a part
-        /// is on D-BAY's parts page, a car on its cars page, a position on the day-work board
-        /// and a business on the careers page. Walking a player to the app and leaving them on
-        /// whichever page it opened last would be half a route.
+        /// is on D-BAY's or DAUTO ZONE's parts page, a car on D-BAY's cars page, a position on
+        /// the day-work board and a business on the careers page. Walking a player to the app
+        /// and leaving them on whichever page it opened last would be half a route.
+        ///
+        /// <para>The app is passed rather than looked up, because a leaf can name more than
+        /// one and the button a player pressed is the only thing that says which. An app that
+        /// is not one of that leaf's holders is refused and changes nothing, the way the
+        /// section verbs refuse a section that is not one.</para>
+        ///
+        /// <para>Public, like the section verbs and for the same reason: it is a route a
+        /// player takes, and after the third piece of this item it is the <i>only</i> route to
+        /// three of the apps. A route the batch gate cannot drive is a route nothing covers,
+        /// which is the finding every run on this queue that went looking for a player's
+        /// choice in a private field came back with.</para>
         /// </summary>
-        private void OpenHolder(ClassifiedsSection section, ForSaleCategory category)
+        public void OpenHolder(App holder, ClassifiedsSection section,
+            ForSaleCategory category)
         {
-            App holder = HolderOf(section, category);
-            if (holder == App.Classifieds) return;
+            if (Array.IndexOf(HoldersOf(section, category), holder) < 0) return;
 
             OpenApp(holder);
             if (holder == App.DBay)

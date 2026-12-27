@@ -512,6 +512,85 @@ namespace DripKings.MVP
             }
         }
 
+        /// <summary>
+        /// The apps the launcher draws a tile for, in the order it draws them.
+        ///
+        /// <para><b>This list is the third piece of the CLASSIFIEDS item, and it is a list
+        /// rather than five hand-typed tiles because of what the second piece's gate could
+        /// not see.</b> D-BAY lost its tile when CLASSIFIEDS took the slot, and nothing
+        /// failed: <c>DayNightCycleSmokeTests.PlayerRoutes</c> walked the <see cref="App"/>
+        /// enum, so every app in the enum counted as a route a player could press whether or
+        /// not any screen offered one. The launcher was typed in one file and the route list
+        /// derived from another, and they could only agree because one was a superset of the
+        /// other. The tiles are now drawn from this, and the gate reads
+        /// <see cref="ReachableApps"/>, so a tile taken away without a route put back is a
+        /// failing suite rather than a dead end found by a player.</para>
+        ///
+        /// <para>D-BAY, DAUTO ZONE and DK JOBS are off the launcher and their pages are
+        /// untouched: every listing they carry is reached through the CLASSIFIEDS tree, which
+        /// is what the item asked for. DEP BOYS keeps its tile because it is a counter rather
+        /// than a listing - a part is fitted there, not bought - and DK GAZETTE because it is
+        /// the news, which the owner's hub redesign renames rather than absorbs.</para>
+        /// </summary>
+        public static App[] LauncherApps() =>
+            new[] { App.Classifieds, App.DepBoys, App.Gazette };
+
+        /// <summary>
+        /// Which apps still hold a CLASSIFIEDS leaf's listings, newest-first in the order
+        /// their buttons are drawn, or an empty array for a leaf whose listings do not exist
+        /// anywhere yet.
+        ///
+        /// <para><b>An array rather than one app, and AUTO PARTS is why.</b> Parts are listed
+        /// in two shops - D-BAY sells them and buys them back, DAUTO ZONE sells them - and
+        /// while the launcher carried a DAUTO ZONE tile, naming only D-BAY here cost nothing.
+        /// With the tile gone it would have cost the whole app: DAUTO ZONE would have been in
+        /// the enum, drawable, measured by the layout suite and reachable from nowhere.</para>
+        ///
+        /// <para>Here rather than beside the page that draws the buttons, because this is no
+        /// longer a drawing detail: it is half of what <see cref="ReachableApps"/> means, and
+        /// the gate reads it.</para>
+        /// </summary>
+        public static App[] HoldersOf(ClassifiedsSection section, ForSaleCategory category)
+        {
+            if (section == ClassifiedsSection.HelpWanted) return new[] { App.Jobs };
+            if (section != ClassifiedsSection.ForSale) return new App[0];
+
+            switch (category)
+            {
+                case ForSaleCategory.Auto: return new[] { App.DBay };
+                case ForSaleCategory.AutoParts: return new[] { App.DBay, App.DAutoZone };
+                case ForSaleCategory.Business: return new[] { App.Jobs };
+                default: return new App[0];
+            }
+        }
+
+        /// <summary>
+        /// Every app a player can actually open: the launcher's tiles, and the apps a
+        /// CLASSIFIEDS leaf hands them on to. In <see cref="App"/> order, each named once.
+        ///
+        /// <para>What the gate holds against this is that it covers every app but
+        /// <see cref="App.Home"/>. An app in the enum that nothing reaches is a page the
+        /// layout suite measures, the day/night table may call open, and no player will ever
+        /// see - which is the failure this project has met before from the other end, a
+        /// control that goes nowhere.</para>
+        /// </summary>
+        public static App[] ReachableApps()
+        {
+            var seen = new System.Collections.Generic.List<App>();
+            foreach (App app in LauncherApps())
+                if (!seen.Contains(app)) seen.Add(app);
+
+            foreach (ClassifiedsSection section in Enum.GetValues(typeof(ClassifiedsSection)))
+                foreach (ForSaleCategory category in Enum.GetValues(typeof(ForSaleCategory)))
+                    foreach (App holder in HoldersOf(section, category))
+                        if (!seen.Contains(holder)) seen.Add(holder);
+
+            var ordered = new System.Collections.Generic.List<App>();
+            foreach (App app in Enum.GetValues(typeof(App)))
+                if (seen.Contains(app)) ordered.Add(app);
+            return ordered.ToArray();
+        }
+
         /// <summary>The line under an app's name on its tile.</summary>
         public static string AppSubtitle(App app)
         {

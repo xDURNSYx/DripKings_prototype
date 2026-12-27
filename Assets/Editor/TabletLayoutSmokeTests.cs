@@ -159,6 +159,31 @@ namespace DripKings.EditorTools
                     "the FOR SALE categories fit one menu: " + CategoryCount() +
                     " against a capacity of " + DripKingsTabletView.NavRowCapacity);
 
+                // The launcher's grid, checked the way the nav rows are: derived geometry
+                // against the edges it must not cross. Every slot is checked, not just the
+                // ones an app stands in today, because the third piece of the CLASSIFIEDS
+                // item left three of the six free and the next app to arrive will take one.
+                for (int slot = 0; slot < DripKingsTabletView.TileCapacity; slot++)
+                {
+                    Check(DripKingsTabletView.TileX(slot) + DripKingsTabletView.TileWidth
+                            <= ScreenRight + Tolerance,
+                        "launcher slot " + slot + " is on the slate: it runs to " +
+                        (DripKingsTabletView.TileX(slot) + DripKingsTabletView.TileWidth)
+                            .ToString("0.#"));
+                    Check(DripKingsTabletView.TileX(slot) >= ScreenLeft - Tolerance,
+                        "launcher slot " + slot + " starts on the slate");
+                }
+                Check(DripKingsTabletView.TilesBottom <= DripKingsTabletView.FooterRuleY,
+                    "the launcher's last slot sits above the footer rule: it runs to " +
+                    DripKingsTabletView.TilesBottom.ToString("0.#") + ", the rule is at " +
+                    DripKingsTabletView.FooterRuleY);
+                Check(DripKingsTabletView.LauncherApps().Length
+                        <= DripKingsTabletView.TileCapacity,
+                    "the launcher's apps fit its grid: " +
+                    DripKingsTabletView.LauncherApps().Length + " tiles against a capacity " +
+                    "of " + DripKingsTabletView.TileCapacity +
+                    ". A seventh app needs a row or a page of its own before it is added");
+
                 // The pager strip, and the band the rows are held out of to make room for it.
                 // Arithmetic rather than render, for the reason named on PagerStrip: the
                 // strip is drawn only for a list with more than one page, and no catalogue in

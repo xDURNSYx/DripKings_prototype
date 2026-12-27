@@ -195,6 +195,7 @@ namespace DripKings.EditorTools
                 Assert(tablet.AtHome, "unknown app rejected", ref count);
 
                 ClassifiedsNavTree(tablet, ref count);
+                LauncherAndHolders(tablet, ref count);
                 ListPagers(tablet, ref count);
 
                 // Existing save-state tests snapshot and restore game credits, colors and ownership.
@@ -223,6 +224,192 @@ namespace DripKings.EditorTools
                 if (objectForTest != null)
                     UnityEngine.Object.DestroyImmediate(objectForTest);
             }
+        }
+
+        /// <summary>
+        /// The launcher's tiles, the apps a CLASSIFIEDS leaf hands a player on to, and the
+        /// relationship between the two after the third piece of the CLASSIFIEDS item took
+        /// D-BAY, DAUTO ZONE and DK JOBS off the launcher.
+        ///
+        /// <para><b>What this asserts that the layout suite cannot.</b> The layout walk
+        /// renders every page and measures every widget, so it will keep passing for a page
+        /// nothing opens - a retired app is still drawable. The question here is whether a
+        /// player can get there, which is a statement about the lists the screens draw from
+        /// rather than about the rects they produce.</para>
+        ///
+        /// <para><c>DayNightCycleSmokeTests.EveryAppIsReachable</c> asks the same question of
+        /// the tables; this asks it of the verbs, by walking each leaf's holders the way the
+        /// buttons do and checking where the tablet ends up.</para>
+        /// </summary>
+        private static void LauncherAndHolders(DripKingsTabletView tablet, ref int count)
+        {
+            DripKingsTabletView.App[] tiles = DripKingsTabletView.LauncherApps();
+            Assert(tiles.Length > 0 && tiles.Length <= DripKingsTabletView.TileCapacity,
+                "the launcher draws between one tile and its capacity of " +
+                DripKingsTabletView.TileCapacity, ref count);
+            Assert(Array.IndexOf(tiles, DripKingsTabletView.App.Home) < 0,
+                "HOME has no tile on its own launcher", ref count);
+
+            // The three the item retires are off the launcher, and the gate says so by name:
+            // a tile quietly put back is a change to what the owner decided, not a fix.
+            foreach (DripKingsTabletView.App retired in new[]
+                     {
+                         DripKingsTabletView.App.DBay,
+                         DripKingsTabletView.App.DAutoZone,
+                         DripKingsTabletView.App.Jobs
+                     })
+                Assert(Array.IndexOf(tiles, retired) < 0,
+                    DripKingsTabletView.AppTitle(retired) +
+                    " is off the launcher and reached through CLASSIFIEDS", ref count);
+
+            Assert(Array.IndexOf(tiles, DripKingsTabletView.App.Classifieds) >= 0,
+                "CLASSIFIEDS has a tile, or the tree it carries is unreachable", ref count);
+
+            // The tiles fit the grid they are laid on, which is what keeps a seventh app from
+            // being discovered as a row drawn through the footer rule.
+            Assert(DripKingsTabletView.TilesBottom <= DripKingsTabletView.FooterRuleY,
+                "the last tile slot sits above the footer rule: it runs to " +
+                DripKingsTabletView.TilesBottom.ToString("0.#") + ", the rule is at " +
+                DripKingsTabletView.FooterRuleY.ToString("0.#"), ref count);
+            // The slot's own right edge is checked in the LAYOUT suite instead, which is where
+            // the slate's edges are written down; this one keeps to the rule it can see.
+            for (int slot = 0; slot < DripKingsTabletView.TileCapacity; slot++)
+                Assert(DripKingsTabletView.TileY(slot) + DripKingsTabletView.TileHeight
+                       <= DripKingsTabletView.FooterRuleY,
+                    "tile slot " + slot + " sits above the footer rule", ref count);
+
+            // Every leaf, walked the way its buttons walk it. A holder has to be an app the
+            // tablet will actually open, and the page it opens on has to be the one the
+            // listings are on - a route that lands a player on whichever page the app was
+            // left on is half a route.
+            var sections = (DripKingsTabletView.ClassifiedsSection[])
+                Enum.GetValues(typeof(DripKingsTabletView.ClassifiedsSection));
+            var categories = (DripKingsTabletView.ForSaleCategory[])
+                Enum.GetValues(typeof(DripKingsTabletView.ForSaleCategory));
+            int leavesWithHolders = 0;
+            int holderButtons = 0;
+
+            foreach (DripKingsTabletView.ClassifiedsSection section in sections)
+                foreach (DripKingsTabletView.ForSaleCategory category in categories)
+                {
+                    // Only the pages a player can actually stand on. FOR SALE is the one
+                    // section with categories under it, so every other section pairs with the
+                    // category index alone - counting the whole cross product would count
+                    // HELP WANTED four times and make the totals below meaningless.
+                    if (section == DripKingsTabletView.ClassifiedsSection.Index) continue;
+                    bool inForSale =
+                        section == DripKingsTabletView.ClassifiedsSection.ForSale;
+                    bool atIndex = category == DripKingsTabletView.ForSaleCategory.Index;
+                    if (inForSale == atIndex) continue;
+
+                    DripKingsTabletView.App[] holders =
+                        DripKingsTabletView.HoldersOf(section, category);
+                    Assert(holders != null, "holders of " + section + "/" + category +
+                        " is a list, empty or otherwise", ref count);
+                    Assert(holders.Length <= DripKingsTabletView.HolderButtonCapacity,
+                        section + "/" + category + " names no more apps than its row can " +
+                        "carry (" + DripKingsTabletView.HolderButtonCapacity + ")", ref count);
+                    if (holders.Length == 0) continue;
+
+                    leavesWithHolders++;
+                    holderButtons += holders.Length;
+                    for (int i = 0; i < holders.Length; i++)
+                    {
+                        Assert(holders[i] != DripKingsTabletView.App.Classifieds &&
+                               holders[i] != DripKingsTabletView.App.Home,
+                            section + "/" + category + " hands a player on to another app",
+                            ref count);
+                        for (int j = i + 1; j < holders.Length; j++)
+                            Assert(holders[i] != holders[j],
+                                section + "/" + category + " names each holder once",
+                                ref count);
+
+                        tablet.GoHome();
+                        tablet.OpenApp(DripKingsTabletView.App.Classifieds);
+                        tablet.OpenClassifiedsSection(section);
+                        if (section == DripKingsTabletView.ClassifiedsSection.ForSale)
+                            tablet.OpenForSaleCategory(category);
+                        tablet.OpenHolder(holders[i], section, category);
+                        Assert(tablet.CurrentApp == holders[i],
+                            "the " + section + "/" + category + " route opens " +
+                            DripKingsTabletView.AppTitle(holders[i]), ref count);
+
+                        // And on the page the listings are on, not on whichever page that app
+                        // was left on. A car is on D-BAY's cars page, a part on its parts
+                        // page, a position on the day-work board, a business on careers.
+                        if (holders[i] == DripKingsTabletView.App.DBay)
+                            Assert(tablet.CurrentSection ==
+                                   (category == DripKingsTabletView.ForSaleCategory.Auto
+                                       ? DripKingsTabletView.DBaySection.Cars
+                                       : DripKingsTabletView.DBaySection.Parts),
+                                category + " lands on the D-BAY page its listings are on",
+                                ref count);
+                        else if (holders[i] == DripKingsTabletView.App.Jobs)
+                            Assert(tablet.CurrentJobsSection ==
+                                   (section == DripKingsTabletView.ClassifiedsSection.HelpWanted
+                                       ? DripKingsTabletView.JobsSection.DayWork
+                                       : DripKingsTabletView.JobsSection.Careers),
+                                section + " lands on the DK JOBS page its listings are on",
+                                ref count);
+
+                        // The holder note's rect stops short of the leftmost button, so the
+                        // line naming the apps is never drawn underneath one of them.
+                        Assert(DripKingsTabletView.HolderNoteX +
+                               DripKingsTabletView.HolderNoteWidth(holders.Length) +
+                               DripKingsTabletView.HolderNoteGap
+                               <= DripKingsTabletView.HolderButtonX(holders.Length - 1),
+                            section + "/" + category + "'s line stops short of its buttons",
+                            ref count);
+                    }
+                }
+
+            Assert(leavesWithHolders == 4,
+                "four leaves open a real app: HELP WANTED, AUTO, AUTO PARTS and BUSINESS",
+                ref count);
+            Assert(holderButtons == 5,
+                "five holder buttons across them, AUTO PARTS carrying two", ref count);
+
+            // AUTO PARTS is the leaf the item turned on: with DAUTO ZONE off the launcher, a
+            // leaf naming only D-BAY would have left the other parts shop reachable from
+            // nowhere at all.
+            DripKingsTabletView.App[] parts = DripKingsTabletView.HoldersOf(
+                DripKingsTabletView.ClassifiedsSection.ForSale,
+                DripKingsTabletView.ForSaleCategory.AutoParts);
+            Assert(Array.IndexOf(parts, DripKingsTabletView.App.DAutoZone) >= 0,
+                "AUTO PARTS opens DAUTO ZONE, which has no other way in", ref count);
+            Assert(Array.IndexOf(parts, DripKingsTabletView.App.DBay) >= 0,
+                "AUTO PARTS opens D-BAY, where a part can also be sold back", ref count);
+
+            // The rightmost button is where the single button stood before a leaf could name
+            // two apps, so one-holder leaves did not move.
+            Assert(Math.Abs(DripKingsTabletView.HolderButtonX(0) - 900f) < 0.01f,
+                "a single holder's button is where it has always been", ref count);
+
+            // A holder that is not that leaf's is refused and changes nothing, the way the
+            // section verbs refuse a section that is not one. CLUBS holds no listings, so
+            // nothing may be opened from it.
+            tablet.GoHome();
+            tablet.OpenApp(DripKingsTabletView.App.Classifieds);
+            tablet.OpenClassifiedsSection(DripKingsTabletView.ClassifiedsSection.Clubs);
+            tablet.OpenHolder(DripKingsTabletView.App.DBay,
+                DripKingsTabletView.ClassifiedsSection.Clubs,
+                DripKingsTabletView.ForSaleCategory.Index);
+            Assert(tablet.CurrentApp == DripKingsTabletView.App.Classifieds &&
+                   tablet.CurrentClassifiedsSection ==
+                   DripKingsTabletView.ClassifiedsSection.Clubs,
+                "a leaf with no holders opens nothing and stays where it is", ref count);
+
+            tablet.OpenClassifiedsSection(DripKingsTabletView.ClassifiedsSection.ForSale);
+            tablet.OpenForSaleCategory(DripKingsTabletView.ForSaleCategory.Auto);
+            tablet.OpenHolder(DripKingsTabletView.App.DAutoZone,
+                DripKingsTabletView.ClassifiedsSection.ForSale,
+                DripKingsTabletView.ForSaleCategory.Auto);
+            Assert(tablet.CurrentApp == DripKingsTabletView.App.Classifieds,
+                "an app that is not that leaf's holder is refused: AUTO has no cars in " +
+                "DAUTO ZONE", ref count);
+
+            tablet.GoHome();
+            Assert(tablet.AtHome, "the launcher is still reachable after the walk", ref count);
         }
 
         /// <summary>

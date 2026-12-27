@@ -1,47 +1,141 @@
 # Drip Kings Tablet | Player-facing app hub
 
 **Decision made:** 2026-11-26 (America/Chicago)
-**Scope:** Offline MVP in Unity 6000.3.2f1 and C#; same `feature/mvp-driving-sprint` branch.
+**Last revised:** 2026-12-27, by the third piece of the "break the tablet into sections" queue item.
+**Scope:** Offline MVP in Unity 6000.3.2f1 and C#. Work now happens on `feature/npc-demand`; the
+`feature/mvp-driving-sprint` branch this doc was written against is history.
 
 ## What changed
-The old **NEWSPAPER** launcher on the player hub becomes a **TABLET**. The tablet is a device-style launcher; players pick an app to interact with the automotive economy.
 
-| Tablet app | Purpose | What works in the offline prototype |
+The old **NEWSPAPER** launcher on the player hub became a **TABLET**: a device-style launcher where
+players pick an app to interact with the automotive economy.
+
+**It is no longer a flat list of five apps.** The owner's decision of 2026-12-20, confirmed and
+expanded 2026-12-27, is that **CLASSIFIEDS absorbs D-BAY, DAUTO ZONE and DK JOBS**: those three
+names are retired as launcher entries and their listings become CLASSIFIEDS subsections. That landed
+in three pieces — the nav tree (`7cb6ae2`), paging for every list (`17a9ce3`), and retiring the three
+launcher tiles, which is what this revision records.
+
+### The launcher today
+
+Three tiles, drawn from `DripKingsTabletView.LauncherApps()` rather than typed into the screen, plus
+the beta tester's credit panel (or "MORE APPS COMING" in a build without it) in the first slot the
+tiles leave free. The grid holds six.
+
+| Tile | Purpose | What works in the offline prototype |
 | --- | --- | --- |
-| **D-BAY** | Player classifieds and marketplace | Browse/buy three seeded prototype parts using game credits. True player listings, auctioning, selling and escrow are not connected. |
-| **DEP BOYS** | Auto service, repairs, installation, custom paint | Purchase saved Garage paint or install a previously purchased part for local game-credit labor. Mechanic shop owners have zero labor cost in this prototype. |
-| **DAUTO ZONE** | Retail automotive parts catalog | Buy from the same inventory catalog, synced with D-Bay purchase ownership. Later: stock levels, make/model fitment and pricing. |
-| **DK JOBS** | Mechanics hiring and business/property opportunities | Save one local mechanic job application; buy a simulated mechanic shop, which unlocks wholesale pricing. Actual hiring/wages/shop income not yet implemented. |
-| **DK GAZETTE** | Game newspaper, news, race/event announcements | Static offline bulletin and future event placeholder. No live server feed. |
+| **CLASSIFIEDS** | Jobs, help wanted and the marketplace, in one place | The nav tree: five sections, three categories under FOR SALE. The leaves are skeletons that open the apps still holding their listings. |
+| **DEP BOYS** | Auto service, repairs, installation, custom paint | Purchase saved Garage paint, fit a previously purchased part, or get a bodywork quote, for local game-credit labor. Mechanic shop owners have zero labor cost. |
+| **DK GAZETTE** | Game newspaper, news, race/event announcements | Static offline bulletin and future event placeholder. No live server feed. The owner's hub redesign renames this **NEWS**; not done yet. |
 
-The app names are **working fictional brands**. Do not import third-party logos, trade dress or artwork. Review trademark clearance before distributing the game.
+### The CLASSIFIEDS tree
+
+| Section | Category | What goes there | Which app holds it today |
+| --- | --- | --- | --- |
+| **HELP WANTED** | | Day work and standing positions | DK JOBS (day-work board) |
+| **FOR SALE** | **AUTO** | Cars from local sellers | D-BAY (cars page) |
+| | **AUTO PARTS** | Parts and upgrades | D-BAY and DAUTO ZONE |
+| | **BUSINESS** | Shops and forecourts | DK JOBS (careers page) |
+| **FOR LEASE** | | Nothing listed yet | — |
+| **CLUBS** | | Not built yet | — |
+| **SOCIAL MEDIA** | | Not built yet | — |
+
+A menu of rows rather than a tab row, because `TabCapacity` is 3 and there are five sections with one
+breaking down again. `NavRowCapacity` is 5 and derived, so a sixth section fails the gate.
+
+### The three retired apps
+
+**D-BAY, DAUTO ZONE and DK JOBS still exist, with every page and listing they had.** What they no
+longer have is a launcher tile: each is reached through the CLASSIFIEDS leaf that names it, by a
+button per holder. That is the only route, so the gate holds it —
+`DripKingsTabletView.ReachableApps()` must cover every app in the `App` enum but `Home`, checked by
+`DayNightCycleSmokeTests.EveryAppIsReachable` and walked verb by verb in `TabletSmokeTests`.
+
+| Retired name | Purpose | Reached from |
+| --- | --- | --- |
+| **D-BAY** | Player classifieds and marketplace | FOR SALE / AUTO (cars), FOR SALE / AUTO PARTS (parts) |
+| **DAUTO ZONE** | Retail automotive parts catalog | FOR SALE / AUTO PARTS |
+| **DK JOBS** | Mechanics hiring, business opportunities, forecourt pumps | HELP WANTED (day work), FOR SALE / BUSINESS (careers, pumps) |
+
+Still open for the owner, from the 2026-12-27 hub redesign: **SOCIAL MEDIA and CLUBS are CLASSIFIEDS
+sections here and top-level tablet sections there.** They are empty skeleton pages, so moving them up
+a level is cheap now and dear once listings live in them.
+
+The app names are **working fictional brands**. Do not import third-party logos, trade dress or
+artwork. Review trademark clearance before distributing the game.
 
 ## Navigation acceptance tests
+
 1. START -> main menu -> TABLET opens tablet home, not the old Gazette list.
-2. Home displays D-BAY, DEP BOYS, DAUTO ZONE, DK JOBS and DK GAZETTE app icons.
-3. OPEN enters each app, HOME returns to tablet home. ESC from an app returns home; ESC from home returns to the main hub.
-4. Each app shows one shared, saved game-credit balance.
-5. A part bought in D-BAY is owned in DAUTO ZONE, and can be installed through DEP BOYS; repeat purchases are blocked.
-6. Garage paint and shop/job statuses retain their existing PlayerPrefs keys. None of these features are real-money or cross-player.
-7. Back/Close Tablet restores the hub and, when a race is active, pause/resume behavior remains unchanged.
-8. Run `DripKings.EditorTools.TabletSmokeTests.Run` and verify its PASS marker alongside existing classifieds and race tests.
-9. Build into **new** `Builds/MVP-preview-<timestamp>` folder; never overwrite the known-good executable before visual QA.
+2. Home displays CLASSIFIEDS, DEP BOYS and DK GAZETTE tiles, and the tester panel or "MORE APPS
+   COMING" in the next free slot. It displays no D-BAY, DAUTO ZONE or DK JOBS tile.
+3. OPEN enters each app, HOME returns to tablet home. ESC from an app returns home; ESC from home
+   returns to the main hub.
+4. CLASSIFIEDS opens on its index, never on the section a previous visit left it in. SECTIONS and
+   FOR SALE walk back up one level at a time.
+5. Every leaf that has listings somewhere carries a button per holding app, and pressing one lands on
+   the page those listings are on — AUTO on D-BAY's cars page, AUTO PARTS on a parts page, HELP
+   WANTED on the day-work board, BUSINESS on careers.
+6. Each app shows one shared, saved game-credit balance.
+7. A part bought under AUTO PARTS is owned in both parts shops, and can be fitted through DEP BOYS;
+   repeat purchases are blocked.
+8. A list longer than one page carries a pager and reaches every listing; a page index is per screen,
+   so paging one parts shop does not turn another.
+9. Garage paint and shop/job statuses retain their existing PlayerPrefs keys. None of these features
+   are real-money or cross-player.
+10. Back/Close Tablet restores the hub and, when a race is active, pause/resume behavior is unchanged.
+11. Run `Tools/agent-verify.ps1`, which runs `DripKings.EditorTools.TabletSmokeTests.Run` in batch and
+    requires every suite's PASS marker, no `_FAIL` marker and a zero exit code.
+12. Build into a **new** timestamped folder under `Builds/`; never overwrite the known-good executable
+    before visual QA. A release build has its own menu item and carries no debug flags.
 
 ## Runtime architecture
-- `Assets/Scripts/MVP/DripKingsTabletView.cs`: tablet UI, app navigation and informational screens.
+
+- `Assets/Scripts/MVP/DripKingsTabletView.cs`: tablet state, app and section routing, the launcher
+  and holder tables (`LauncherApps`, `HoldersOf`, `ReachableApps`), and app names.
+- `Assets/Scripts/MVP/DripKingsTabletView.Ui.cs`: the screens, drawn from that state. Page geometry
+  (tile grid, tab row, nav rows, catalogue rows, pager strip) is derived and read by the gate.
+- `Assets/Scripts/MVP/ListPaging.cs`: the window arithmetic every list pages with. No Unity types.
+- `Assets/Scripts/MVP/PlayerCues.cs`: the stall cues. A cue names a route a player can take; one
+  naming a tile-less app without naming CLASSIFIEDS fails the gate.
 - `Assets/Scripts/MVP/DripKingsMenuController.cs`: open tablet from hub, ESC navigation and return.
-- `Assets/Scripts/MVP/ClassifiedsMarket.cs`: shared local catalog, credits and purchase/install/job/shop operations.
-- `Assets/Scripts/MVP/DripKingsNewspaperView.cs`: retained legacy view for history/rollback; no longer attached by the menu controller.
-- `Assets/Editor/TabletSmokeTests.cs`: route and commerce/regression smoke checks.
-- `Assets/Editor/MvpWindowsBuild.cs`: timestamped development build.
+- `Assets/Scripts/MVP/ClassifiedsMarket.cs`: shared local catalog, credits, shop stock and
+  purchase/install/job/shop operations.
+- `Assets/Scripts/MVP/DripKingsNewspaperView.cs`: retained legacy view for history/rollback; no longer
+  attached by the menu controller.
+- `Assets/Editor/TabletSmokeTests.cs`: the suite roster, app and nav routing, the launcher and holder
+  walk, and the pagers.
+- `Assets/Editor/TabletLayoutSmokeTests.cs`: renders every page in two saves and holds every widget
+  between the content ceiling and the footer rule.
+- `Assets/Editor/MvpWindowsBuild.cs`: development and release build plans, with a prune of old builds.
 
 ## Next app milestones
-- **D-BAY:** searchable categories, player-created listings, buyer/seller stock, seller identification, order history and atomic order fulfillment using server-backed records when online.
-- **DEP BOYS:** mechanic qualifications, labor quotes, schedules, installation choices and actual car-part effects.
-- **DAUTO ZONE:** compatible vehicle part catalog, visual thumbnails, prices, stocks, supply/distribution.
-- **DK JOBS:** application review, shift completion, mechanic wages, shop property lifecycle.
-- **DK GAZETTE:** event feed, clubs, ads, parts requests, district news.
-- **Cross-app:** alert badges, digital wallet for in-game credits, saved order history, inventory tabs, repair requests.
+
+- **CLASSIFIEDS:** move the listings themselves under the tree, so a leaf is the page rather than a
+  pointer to one; then property listings that appear and disappear over time, and leasing.
+- **DEP BOYS:** mechanic qualifications, labor quotes, schedules, installation choices and actual
+  car-part effects.
+- **Parts shops:** make/model fitment beyond "fits anything", visual thumbnails, stock levels,
+  supply and distribution.
+- **Day work and careers:** application review, shift completion, mechanic wages, shop property
+  lifecycle.
+- **NEWS:** the DK GAZETTE rename, plus upcoming changes, bug fixes and updates.
+- **FREE ROAM / SOCIAL MEDIA:** unsized, and the queue says they must not be started blind.
+- **Cross-app:** alert badges, saved order history, inventory tabs, repair requests.
+
+## Known gaps the gate cannot see
+
+- **Nothing in this project measures text.** Notices are `NoWrap` labels in fixed rects, so a line
+  longer than its rect spills past it silently and the layout walk measures the rect, never the
+  glyphs. `DayWork.BoardNotice` already overflows.
+- **The day/night table's `DK JOBS` lane is still named after a retired launcher entry.** The app
+  still exists and the name is still its heading, so the lane is honest; but if DK JOBS is ever
+  retired from the `App` enum, that lane must be renamed or re-pointed in the same run.
 
 ## Safety
-These are fiction-inspired shop names and locally simulated transactions. No actual eBay, Pep Boys or AutoZone integration exists; do not imply a commercial affiliation. **Do not** put any AWS credentials, server purchasing authority, cryptocurrency logic, or private keys in the Unity client. Add real multi-user commerce only after a server-authoritative ledger and explicit approval.
+
+These are fiction-inspired shop names and locally simulated transactions. No actual eBay, Pep Boys or
+AutoZone integration exists; do not imply a commercial affiliation. In-game credits only: no token, no
+convertibility, no real-world value. **Do not** put any AWS credentials, server purchasing authority,
+cryptocurrency logic, or private keys in the Unity client. Add real multi-user commerce only after a
+server-authoritative ledger and explicit approval.

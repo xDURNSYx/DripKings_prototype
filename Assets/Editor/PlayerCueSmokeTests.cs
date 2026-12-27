@@ -100,6 +100,30 @@ namespace DripKings.EditorTools
                     "stalled player to DEV REFILL, which is compiled out of a release player",
                     ref assertions);
 
+                // The same regression from the other direction, and the third piece of the
+                // CLASSIFIEDS item is what opened it. A cue may name an app that has a tile on
+                // the launcher, or an app reached through CLASSIFIEDS while also naming
+                // CLASSIFIEDS - but naming a tile-less app on its own sends a player to a home
+                // screen that does not carry it. Three cues said "D-BAY in the TABLET" and
+                // "DK JOBS in the TABLET" the moment those tiles went, which is DEV REFILL
+                // again in different words.
+                foreach (DripKingsTabletView.App app in
+                         Enum.GetValues(typeof(DripKingsTabletView.App)))
+                {
+                    if (app == DripKingsTabletView.App.Home) continue;
+                    string title = DripKingsTabletView.AppTitle(app);
+                    if (cue.Text.IndexOf(title, StringComparison.Ordinal) < 0) continue;
+
+                    bool hasTile = Array.IndexOf(
+                        DripKingsTabletView.LauncherApps(), app) >= 0;
+                    bool namesTheTree = cue.Text.IndexOf(
+                        DripKingsTabletView.AppTitle(DripKingsTabletView.App.Classifieds),
+                        StringComparison.Ordinal) >= 0;
+                    Assert(hasTile || namesTheTree,
+                        cue.Id + " names " + title + ", which has no launcher tile, without " +
+                        "naming the CLASSIFIEDS tree that reaches it", ref assertions);
+                }
+
                 bool anywhere = false;
                 foreach (PlayerCues.Place place in Enum.GetValues(typeof(PlayerCues.Place)))
                     if (cue.ShowsOn(place)) anywhere = true;

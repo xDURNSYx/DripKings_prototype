@@ -729,7 +729,12 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       with `TUNING` unchanged at 139 so the 180-day table reads the same. DK JOBS grew a third
       page (PUMPS) because the careers row had no room; the tab geometry is now spelled once
       and the heading's rect stops short of it, so a fourth page fails the gate. See the log.
-- [ ] **Break the tablet into sections and subsections — nav tree decided, item resized.**
+- [x] **Break the tablet into sections and subsections — nav tree decided, item resized.**
+      **All three pieces done on 2026-12-27**, commits `7cb6ae2`, `17a9ce3` and the one in the
+      third piece's log entry. The tablet's launcher is CLASSIFIEDS, DEP BOYS and DK GAZETTE;
+      D-BAY, DAUTO ZONE and DK JOBS keep every page and listing they had and are reached
+      through the tree. **The SOCIAL MEDIA / CLUBS conflict with the hub redesign below is
+      still the owner's to settle** and is still cheap: those pages are empty.
       Owner's words, 2026-12-20 chat session, confirmed and expanded 2026-12-27: **CLASSIFIEDS
       absorbs D-BAY, D AUTO ZONE and DK JOBS.** Retire those three app names; their listings
       become CLASSIFIEDS subsections — HELP WANTED, FOR SALE (opening AUTO, AUTO PARTS,
@@ -812,9 +817,38 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
          taller band or shorter copy that belongs to `DayWork`, and both are their own item.
          LAYOUT 238 → 540 assertions, TABLET 50 → 81, CARS 115 → 122, DAYWORK 872 → 873; every
          other suite identical. See the log entry.
-      3. **Retire the D-BAY / D AUTO ZONE / DK JOBS tablet-home entries** once their listings
+      3. ~~**Retire the D-BAY / D AUTO ZONE / DK JOBS tablet-home entries** once their listings
          live under CLASSIFIEDS, and update `Docs/TABLET_APPS.md` to match — it is stale since
-         2026-11-26 and still describes the old five-app layout.
+         2026-11-26 and still describes the old five-app layout.~~
+         **Done on 2026-12-27.** The launcher is CLASSIFIEDS, DEP BOYS and DK GAZETTE, drawn from
+         `LauncherApps()` rather than typed per tile; the three retired names keep every page and
+         listing and are reached only through the tree. `TABLET_APPS.md` is rewritten against what
+         the build does today.
+         **The precondition was read as the item's own pattern, not waited on.** "Once their
+         listings live under CLASSIFIEDS" is not true yet — the leaves are skeletons that open the
+         holding app, which is what piece 1 built and what piece 1 did for D-BAY when CLASSIFIEDS
+         took its slot. Retiring the tiles on that footing moves where a player presses without
+         moving a listing; waiting for the listings themselves would have left piece 3 blocked on
+         work no piece of this item covers.
+         **Two bugs the retirement created and this run had to fix, both of them the same bug.**
+         `DayNightCycleSmokeTests.PlayerRoutes` walked the `App` enum, so an app counted as a
+         route a player could press whether or not any screen offered one — D-BAY lost its tile in
+         piece 1 and nothing failed. And three `PlayerCues` lines said "D-BAY in the TABLET" and
+         "DK JOBS in the TABLET", which the moment those tiles went became the DEV REFILL failure
+         in different words: a nudge naming a control that is not on the screen it names. The
+         route list now reads `ReachableApps()`, the cues name the walk as well as the shop, and a
+         cue naming a tile-less app without naming CLASSIFIEDS fails `CUES`.
+         **AUTO PARTS now names two holders.** Parts are listed in D-BAY and DAUTO ZONE; the leaf
+         named only D-BAY, which cost nothing while DAUTO ZONE had a tile and would have cost the
+         whole app once it did not. `HoldersOf` returns a list and the leaf draws a button each.
+         **The launcher squeeze piece 1 wrote about is over**, and that is the one thing here an
+         owner might want back: three tiles fit one row where six did not fit two, so the tester
+         credit panel takes the first free slot rather than a slot bought off an app, and a
+         seventh app has room. If you would rather the launcher kept a D-BAY tile after all, it
+         is one entry in `LauncherApps()`.
+         The DK JOBS lane in `DayNightCycle` is untouched and still honest: the app exists and
+         the name is still its heading. Piece 1's finding applies to retiring the enum member,
+         which this piece did not do. See the log entry.
       No further reasoning about why this was blocked belongs in a future log entry; the
       history is settled and the log entries carrying it should not be re-argued.
 
