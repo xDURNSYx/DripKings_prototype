@@ -730,8 +730,8 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       page (PUMPS) because the careers row had no room; the tab geometry is now spelled once
       and the heading's rect stops short of it, so a fourth page fails the gate. See the log.
 - [x] **Break the tablet into sections and subsections — nav tree decided, item resized.**
-      **All three pieces done on 2026-12-27**, commits `7cb6ae2`, `17a9ce3` and the one in the
-      third piece's log entry. The tablet's launcher is CLASSIFIEDS, DEP BOYS and DK GAZETTE;
+      **All three pieces done on 2026-12-27**, commits `7cb6ae2`, `17a9ce3` and `3825493`.
+      The tablet's launcher is CLASSIFIEDS, DEP BOYS and DK GAZETTE;
       D-BAY, DAUTO ZONE and DK JOBS keep every page and listing they had and are reached
       through the tree. **The SOCIAL MEDIA / CLUBS conflict with the hub redesign below is
       still the owner's to settle** and is still cheap: those pages are empty.
