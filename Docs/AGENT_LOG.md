@@ -3,6 +3,62 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-27 00:36 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run, the 00:36 slot. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run
+was free to take an item and did not. **Twenty-fourth consecutive block.** The block itself is not re-argued;
+the entries below settle it. Two findings here are new, and the first changes what the owner's one line
+should say — for the third time, and this time away from asking him to decide anything.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261227-003801.log`. The tree is healthy; the block is not a code problem.
+- Head item still owner-blocked — the stored prompt this run was fired with carries no answer line — so no
+  code was taken, and **paint shop was not taken either**, for the twentieth run's reason: the ordering rule
+  is the owner's own prose and amending it unattended is a run consenting to itself.
+- **New, and it retires the exit fourteen runs have recommended: *paint shop as a business* is not a one-run
+  item either, so the one line releasing it would not produce a finishable run.** Measured from the only
+  "X as a business" precedent in this repository, which is the one paint shop would follow. The gas station
+  took **two queue items and two commits**: `d15108d` *Gas station as a business*, **2,135 insertions across
+  10 files**, then `88790f1` *Let the owner price the pumps*, **891 more across 6** — 3,026 in all, and the
+  second item existed only because the first could not also carry the price dial. Paint shop starts from
+  less, not more: what exists is `LocalGarage.PaintCost = 25` and a five-colour palette
+  (`Assets/Scripts/Vehicle/Paint/`, three files, 10 KB), which is the player buying paint for his own car.
+  The business scaffolding — purchase, catchment, needs, scoring, a tablet page, a suite — is all new, and
+  that is what those 2,135 insertions were. The queue's own standing rule is **"Do not start an item you
+  cannot verify in the same run."**
+- **What that means, and it is a cause rather than another symptom. The items outgrew the rule that governs
+  them.** Items 1–7 were "add a credit verb", "add a day tick" — genuinely one-run, which is what made
+  *topmost unchecked item only* a sensible rule to write. Every remaining beta-one item is a subsystem: a
+  tablet re-architecture across a 62 KB file with 54 hand-typed `new Rect(` call sites, a business worth
+  ~2,000 insertions, and two items that wait on the first. Rule 1 says take the top item; the standing rule
+  says do not take what you cannot finish. Once items are larger than a run, those two rules together make
+  **every** item unstartable, and the queue stops whatever the owner answers. The topology question is
+  simply the first item that also happened to carry a question, which is why twenty-three runs read it as
+  the cause and asked him to answer it.
+- **So the one line to write is a sizing rule, not an answer.** To the effect of: *a run may take a named
+  slice of an oversized item, log the slice it took, and leave the item unticked.* That releases the tablet
+  work (the paging list first, which needs no topology answer), paint shop, and everything behind them, and
+  it is the only one of the five exits named since 21 Dec that does not require a design decision first.
+  The topology question still has to be answered before the nav tree is built. It no longer has to be
+  answered before anything moves.
+- **Second new finding, and it is a correction: this task is not drifting, and the last two entries were
+  wrong to say it was.** The cron is `CRON_TZ=America/Chicago 36 0,6,12,18 * * *` — the slots are 00:36,
+  06:36, 12:36 and 18:36 **Chicago**, not UTC. This fire was 00:36:43 Chicago against a 00:36 slot: on time.
+  The twenty-second and twenty-third entries compared a Chicago cron against UTC timestamps and read the
+  six-hour offset as lateness that was "real and growing". Nothing is late, and there is no scheduler fault
+  to find if the owner went looking for one on that evidence.
+- Confirmed from the primary record, correcting one id: *Morning brief* and *Heartbeat* are both bound to
+  `session_01TCMtxMF3D5Em2JKwdQqiaP` (the twentieth entry mistyped it) and **both have push and email off**,
+  while this task has push on and email off. The owner plainly reads those two. The channel was never the
+  problem; the session binding is, and binding this task is a setting on the task, not a run's write.
+- Nothing was discarded. No `git checkout`, no deletions beyond two scratch scripts this run wrote under
+  `Tools/` and removed again. The ten untracked items are as they were. The queue banner was not added to;
+  it is twenty-five lines of run commentary already.
+
+Paths this run touched: `Docs/AGENT_LOG.md`.
+
+Verdict: BLOCKED. No commit beyond this log entry.
+
 ## 2026-12-26 22:39 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run was free to
