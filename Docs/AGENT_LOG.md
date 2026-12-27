@@ -3,6 +3,89 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-27 06:36 — beta one: break the tablet into sections, piece 2 — paging for every list
+
+Scheduled run, the 06:36 slot. Branch `feature/npc-demand`, confirmed first. The Editor was shut.
+Second consecutive run to take code, and the first since the block that took an item nobody had to
+unblock: piece 2 is a mechanical property of the screens and leans on none of the topology decision
+the twenty-four blocked entries were waiting on.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 42s on a warm import.
+  `Logs/agent-verify-20261227-063737.log`.
+- **Piece 2 taken and finished.** Five lists now draw a window and carry a pager: D-BAY's parts and
+  cars, DAUTO ZONE, the DEP BOYS fitting counter and the DK JOBS day-work board. The window
+  arithmetic is `Assets/Scripts/MVP/ListPaging.cs`, a new file with no Unity types in it, so it can
+  be swept against counts no catalogue has yet — which is the only way to check the case that
+  matters, since every list in the game is one page long today.
+- **Paging, not scrolling, and the gate is the reason.** `LAYOUT` measures the world rect of every
+  widget under the page node and holds it above the footer rule. A widget scrolled out of a viewport
+  still *has* a rect down there: a `ScrollRect` would have made this project's one real layout check
+  either fail or learn about masks, and a walk that has to carry a list of widgets to excuse is
+  exactly the drift that walk was built to replace. A paged page draws only the rows on it, so every
+  widget measured is a widget on the slate and the walk keeps its meaning unchanged.
+- **The two symptoms were one cause.** Cars and day-work rounds clamped with `Mathf.Min(count,
+  CatalogRowCapacity)`, which hid any listing past the third; the three parts screens ignored the
+  capacity and drew the whole catalogue, which would have run a fourth through the footer rule. Both
+  come of the window being computed where the rows are drawn. `CatalogRowCapacity` itself was a
+  literal `3` with the arithmetic that justified it written out in the comment beside it; it is
+  derived now, from the row geometry against `RowCeilingY`, which is derived from the pager strip,
+  which is checked against the rule.
+- **A page index is per screen, not per catalogue, and this is the decision in the piece.** Parts
+  are drawn on three screens off one catalogue. An index held against the catalogue reads correctly
+  on each screen in isolation and is wrong the instant a player walks from D-BAY to DAUTO ZONE and
+  finds it open at page two with nothing saying why. A page is where a reader is standing and a
+  reader stands on a screen. One enum and one array rather than five fields, so a sixth list is an
+  entry rather than a field plus five edits — and a `TABLET` assertion turns each pager and counts
+  what moved, because nothing on screen can tell the two designs apart.
+- **The finding that decided whether this piece delivered anything at all: the tripwire was written
+  three times.** `LAYOUT` was not the only suite asserting that a catalogue fits one screen.
+  `CarCatalogSmokeTests.FitsTheScreen` says it of the cars and the parts, and
+  `DayWorkSmokeTests.BoardShape` says it of the board. Inverting `LAYOUT` alone would have left a
+  fourth car failing the gate in two other suites for a reason that had stopped being true — the
+  paging would have been real and the item would still have been undeliverable. All three now ask
+  the opposite question: that paging reaches every listing, each index on exactly one page, the
+  last page not empty. The sweep runs counts nought through three pages' worth plus the boundaries
+  either side of each page end.
+- **Two judgement calls for the owner's eye.** The fitting counter's rows moved — 404 to 392, step
+  54 to 48, height 49 to 44 — because its third row ran to 561, clear of the footer rule at 572 but
+  straight through the strip that turns the page. Leaving the geometry alone would have given that
+  page two rows and split today's three parts across two pages to make room for a control nothing
+  needs yet. And the notice lines keep their full width while a list has one page and narrow only
+  when a pager appears; a single narrow width would have been cleaner code and is the wrong call
+  here, for the reason in the next point.
+- **What the gate still cannot see, and it is one hole rather than two.** Piece 1 reported glyph
+  overflow as a thing a human should look at. It is not a looking problem, it is a measuring one:
+  these notices are `NoWrap` labels in fixed rects, so text longer than its rect spills past it in
+  silence and the `LAYOUT` walk measures the rect, never the glyphs. `DayWork.BoardNotice` is
+  **already overflowing** — roughly 1,070 pixels of text at size 13 in a 950-wide rect — which is
+  why this run would not narrow it further. Nothing in this project measures text. The fix is a
+  taller notice band (the band is 23 high, two lines want 34) or shorter copy that belongs to
+  `DayWork`, and either is its own item rather than a thing to slip into a paging run.
+- Gate after the change: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261227-065149.log`. `DRIP_KINGS_LAYOUT_PASS` **540**, was 238.
+  `DRIP_KINGS_TABLET_PASS` **81** navigation assertions, was 50. `DRIP_KINGS_CARS_PASS` **122**, was
+  115. `DRIP_KINGS_DAYWORK_PASS` **873**, was 872. Every other suite identical, `TUNING` at 139
+  included, so the 180-day table reads the same.
+- No whole-tree discard, no deletions beyond one scratch file this run wrote itself
+  (`Tools/agent-commit-msg.txt`, for the commit message). The ten untracked items in the tree are
+  as they were.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Paths this run touched: `Assets/Scripts/MVP/ListPaging.cs` (new),
+`Assets/Scripts/MVP/DripKingsTabletView.cs`, `Assets/Scripts/MVP/DripKingsTabletView.Ui.cs`,
+`Assets/Scripts/MVP/ClassifiedsMarket.cs`, `Assets/Editor/TabletLayoutSmokeTests.cs`,
+`Assets/Editor/TabletSmokeTests.cs`, `Assets/Editor/CarCatalogSmokeTests.cs`,
+`Assets/Editor/DayWorkSmokeTests.cs`, `Docs/AGENT_QUEUE.md`, `Docs/AGENT_LOG.md`.
+
+Verdict: PASS. Commit `17a9ce3`.
+
+Next in the queue is piece 3, which retires the three tablet-home entries. Piece 1's finding stands
+and is now the only thing in its way: `DayNightCycleSmokeTests` requires every open lane's display
+name to be a route a player can press, and the `PaperJobs` lane is named "DK JOBS", so that lane has
+to be renamed or re-pointed in the same run that retires the app. The SOCIAL MEDIA / CLUBS conflict
+between the owner's two 2026-12-27 decisions is still open and is cheap to settle while those pages
+are empty.
+
 ## 2026-12-27 04:01 — beta one: break the tablet into sections, piece 1 — the CLASSIFIEDS nav tree
 
 Scheduled run, the 03:59 slot. Branch `feature/npc-demand`, confirmed first. The Editor was shut.

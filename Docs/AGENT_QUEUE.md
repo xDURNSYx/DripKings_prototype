@@ -771,11 +771,47 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
          fail `DayNightCycleSmokeTests`, which requires every open lane's display name to be a
          route a player can press and `PaperJobs` is named "DK JOBS". That lane has to be
          renamed or re-pointed in the same run that retires the app.
-      2. **Paging or scrolling list.** Replace the fixed-row-count pages (`CatalogRowCapacity`
+      2. ~~**Paging or scrolling list.** Replace the fixed-row-count pages (`CatalogRowCapacity`
          and its siblings) with real paging or scrolling, so a fourth listing does not need a
          fourth hand-laid screen. The parts lists on three screens already draw every listing
          with no clamp — checked by the twelfth-ish run and tripwired in `LAYOUT` rather than
-         a `Mathf.Min`, because clamping would hide a part a player owns.
+         a `Mathf.Min`, because clamping would hide a part a player owns.~~
+         **Done on 2026-12-27**, commit `17a9ce3`. Paging, not scrolling, and the reason is the
+         gate: `LAYOUT` measures the world rect of every widget under the page node, and a
+         widget scrolled out of a viewport still has a rect below the footer rule. Scrolling
+         would have forced this project's one real layout check to learn about masks — to carry
+         a list of widgets to excuse, which is the drift it was built to stop. A paged page
+         draws only the rows on it, so every widget is a real widget and the walk keeps its
+         meaning unchanged.
+         `ListPaging` is the window arithmetic, in its own file, with no Unity types, so it can
+         be swept against counts no catalogue has. `CatalogRowCapacity` was a literal 3 with its
+         own arithmetic written out in the comment beside it and is now derived; `RowCeilingY`
+         is derived from the pager strip, which is derived against the footer rule.
+         **A page index is per screen, not per catalogue.** Parts are drawn on three screens off
+         one catalogue, so one index would have turned D-BAY, DAUTO ZONE and the fitting counter
+         together — right on each screen alone and wrong the moment a player walked between them.
+         Nothing on screen tells the two apart; a `TABLET` assertion does.
+         **Three suites carried the same tripwire, not one**, and the item was not done until all
+         three inverted: `LAYOUT`, `CarCatalogSmokeTests.FitsTheScreen` and
+         `DayWorkSmokeTests.BoardShape` each asserted a catalogue was no longer than one screen.
+         Had only `LAYOUT` been changed, a fourth car would still have failed the gate for a
+         reason that no longer existed, and this piece would have delivered nothing. They now ask
+         that paging reaches every listing.
+         **Two judgement calls.** The fitting counter's rows moved (404→392, step 54→48, height
+         49→44) because its old third row ran to 561 — clear of the footer rule at 572 but
+         straight through the pager strip; the alternative was two rows a page, splitting today's
+         three parts to buy a control nothing needs yet. And the notice lines keep their full
+         width while a list has one page, narrowing only when a pager appears, because these
+         labels are drawn with wrapping off and the day-work notice already overflows its rect.
+         **A finding the gate cannot see, and the root cause of it.** Those notices are `NoWrap`
+         labels in fixed rects, so a line longer than its rect spills past it silently and the
+         `LAYOUT` walk measures the rect rather than the glyphs — `DayWork.BoardNotice` is roughly
+         1,070 pixels of text in a 950-wide rect today. That is the same hole piece 1 reported
+         from the other end, and it is one bug, not two: nothing in this project measures text.
+         Not fixed here — the band is 23 high and a second line needs 34, so the fix is either a
+         taller band or shorter copy that belongs to `DayWork`, and both are their own item.
+         LAYOUT 238 → 540 assertions, TABLET 50 → 81, CARS 115 → 122, DAYWORK 872 → 873; every
+         other suite identical. See the log entry.
       3. **Retire the D-BAY / D AUTO ZONE / DK JOBS tablet-home entries** once their listings
          live under CLASSIFIEDS, and update `Docs/TABLET_APPS.md` to match — it is stale since
          2026-11-26 and still describes the old five-app layout.
