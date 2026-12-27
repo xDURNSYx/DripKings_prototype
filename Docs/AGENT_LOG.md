@@ -3,6 +3,83 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-27 04:01 — beta one: break the tablet into sections, piece 1 — the CLASSIFIEDS nav tree
+
+Scheduled run, the 03:59 slot. Branch `feature/npc-demand`, confirmed first. The Editor was shut.
+**The first run in twenty-five to take code**, and what unblocked it arrived one minute before the
+fire: commit `0234343`, the owner's own, splitting the head item into three run-sized pieces —
+which is the sizing rule the twenty-fourth entry asked for — and answering the topology question.
+The history below is not re-argued.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 109s. `Logs/agent-verify-20261227-040135.log`.
+- **Piece 1 taken and finished: the nav tree skeleton.** Five sections (HELP WANTED, FOR SALE,
+  FOR LEASE, CLUBS, SOCIAL MEDIA), three categories under FOR SALE (AUTO, AUTO PARTS, BUSINESS),
+  a page for each and a way back up from every one of them.
+- **The shape decision, and it is the one thing in this piece that could not have gone the obvious
+  way.** Every app on this slate that grew a second page grew it as a tab beside the heading, and
+  `TabCapacity` is **3** — what the heading leaves room for, and a figure the gate fails a fourth
+  tab against since the PUMPS page landed. Five sections with one breaking down again cannot be
+  tabs at any arrangement, so the nav is **a menu of rows that opens a page**, with an `Index`
+  member standing for the menu itself. `NavRowCapacity` is 5 and `NavRowsBottom` is derived from
+  the row geometry, so a sixth section fails the gate rather than drawing through the footer rule:
+  five rows run to 564 against the rule at 572.
+- **No listing moved, and nothing got harder to reach.** D-BAY, DAUTO ZONE and DK JOBS keep every
+  page they had. Each of the three leaf pages whose listings exist today names the app still
+  holding them and carries a button that opens it on the right page — a part on D-BAY's parts
+  page, a car on its cars page, a position on the day-work board, a business on careers. A
+  skeleton page that only said "coming later" would have been a dead end, and the LAYOUT suite's
+  own rule is that a page listed in it is a page a player can walk to.
+- **The judgement call, and it wants the owner's eye: CLASSIFIEDS took D-BAY's home tile.** The
+  launcher has no seventh slot — two rows of three tiles run to the cue strip at 545 and the rule
+  at 572, and the third slot of row two is the beta tester's credit panel in the build this queue
+  exists for. The two alternatives were both worse. A four-column grid narrows every tile to 232
+  and squeezes hardest the panel carrying the statement that credits have no real-world value,
+  which this file says in as many words may not be traded for space. A tile drawn only when the
+  tester panel is absent leaves CLASSIFIEDS unreachable in the beta player. D-BAY is **not**
+  retired — that is piece 3 — and FOR SALE / AUTO and AUTO PARTS open it, so the tree does the job
+  it was built for. Say the word and it goes back with the four-column grid instead.
+- **A finding for piece 3, which will fail the gate if it is missed.** Retiring DK JOBS from the
+  `App` enum breaks `DayNightCycleSmokeTests`: that suite requires every lane marked open to have
+  a display name among the routes a player can press, those routes are the hub lanes plus every
+  `AppTitle`, and the `PaperJobs` lane is named "DK JOBS". The lane has to be renamed or
+  re-pointed in the same run that retires the app. D-BAY and DAUTO ZONE have no lane and are free.
+- **A correction of fact in the queue, not a re-opening of the decision.** The banner said the
+  topology answer lived both in the queue and in this task's stored prompt. It does not live in the
+  stored prompt — this run read its own and it carries no answer line, as the twenty-four blocked
+  entries each reported of theirs — so one of the two channels it named was empty. What
+  authenticates the decision is the commit itself, and it is stronger evidence: made at 03:58 from
+  an interactive session, co-authored by `Claude Sonnet 5` where every unattended run here is
+  `Claude Opus 5`, and carrying no `Claude-Session:` trailer, which every scheduled run's commit
+  does. **Git authorship proves nothing on this machine** — the blocked-run log commits carry the
+  owner's name and email too, because that is the configured identity — so the co-author and the
+  trailer are the marks that distinguish a session, not the author line. Recorded in the queue so
+  the next run checks the right thing.
+- **And a conflict between the owner's two 2026-12-27 decisions, left for him.** SOCIAL MEDIA is a
+  CLASSIFIEDS subsection in the head item and a top-level tablet section in the hub redesign below
+  it; CLUBS is under CLASSIFIEDS in one and under SOCIAL MEDIA in the other. The skeleton followed
+  the item, since the item is what piece 1 was asked to build. Both pages are empty, so moving them
+  up a level is cheap now and dear once listings live in them. Noted in the queue.
+- Gate after the change: **PASS**, 33 suites, return code 0, 157s, no `error CS`, no `_FAIL`
+  markers. `Logs/agent-verify-20261227-041433.log`. `DRIP_KINGS_LAYOUT_PASS` **238 layout
+  assertions across 19 pages** in two saves, was 127 across 10. `DRIP_KINGS_TABLET_PASS` **50
+  navigation assertions**, was 14. `DRIP_KINGS_DAYWORK_PASS` 872, was 870, which is the new app's
+  title and subtitle meeting that suite's non-empty check. Every other suite identical.
+- What the gate still cannot see, and a human should: **glyph overflow**. The LAYOUT walk measures
+  rects, not text, and the labels on these pages were sized by arithmetic against the longest
+  string each can hold rather than by looking at them. The widest is the AUTO PARTS notice at 81
+  characters in a 930-wide label, which has room to spare, but nothing here has been seen on a
+  screen.
+- No whole-tree discard, no deletions. Two commits, both this run's own: `7cb6ae2` for the four
+  code files, this entry and the queue edits after it. The ten untracked items in the tree are as
+  they were.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Paths this run touched: `Assets/Scripts/MVP/DripKingsTabletView.cs`,
+`Assets/Scripts/MVP/DripKingsTabletView.Ui.cs`, `Assets/Editor/TabletLayoutSmokeTests.cs`,
+`Assets/Editor/TabletSmokeTests.cs`, `Docs/AGENT_QUEUE.md`, `Docs/AGENT_LOG.md`.
+
+Verdict: PASS. Commit `7cb6ae2`.
+
 ## 2026-12-27 00:36 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run, the 00:36 slot. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run

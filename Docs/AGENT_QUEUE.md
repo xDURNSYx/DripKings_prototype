@@ -734,15 +734,43 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       absorbs D-BAY, D AUTO ZONE and DK JOBS.** Retire those three app names; their listings
       become CLASSIFIEDS subsections — HELP WANTED, FOR SALE (opening AUTO, AUTO PARTS,
       BUSINESS), FOR LEASE, CLUBS, SOCIAL MEDIA — any section breaking down again as before.
-      This answer lives here and in the scheduled task's own stored prompt, the two channels a
-      run can authenticate directly. The earlier doc comment `#b6933527-c01b` was `via: mcp`
-      and still carries no weight; do not act on it and do not re-ask this question.
+      The earlier doc comment `#b6933527-c01b` was `via: mcp` and still carries no weight; do
+      not act on it and do not re-ask this question.
+      **Correction of fact, 2026-12-27, by the run that took piece 1, and not a re-opening of
+      the decision.** This paragraph said the answer also lived in the scheduled task's stored
+      prompt. It does not: the 04:01 run read its own stored prompt and it carries no answer
+      line, exactly as the twenty-four blocked entries each reported of theirs. One of the two
+      channels named here therefore could not be checked because there was nothing in it.
+      **What does authenticate it is this file's own commit**, `0234343`, and it is better
+      evidence than the sentence it replaces: made at 03:58 from an interactive session one
+      minute before the 03:59 fire, co-authored by `Claude Sonnet 5` where every unattended run
+      on this task is `Claude Opus 5`, and carrying no `Claude-Session:` trailer, which every
+      scheduled run's commit does. Note for whoever reads provenance again: **git authorship
+      proves nothing here** — the blocked-run log commits carry the owner's name and email too,
+      because that is the machine's configured identity, so the co-author and trailer are the
+      distinguishing marks, not the author line.
       **Twenty-four runs (log, 2026-12-21 through 2026-12-27) independently found the item too
       large for one run** — a 1,024-line, 62 KB file, 54 hand-typed `new Rect(` sites, ten
       pages — and that finding stands. Take it as the three pieces below, topmost first, each
       its own run, verified and committed on its own:
-      1. **Nav tree skeleton.** Build CLASSIFIEDS with the subsections above. The `LAYOUT`
-         suite's footer-rule assertion (built 2026-12-19) must keep passing for every page.
+      1. ~~**Nav tree skeleton.** Build CLASSIFIEDS with the subsections above. The `LAYOUT`
+         suite's footer-rule assertion (built 2026-12-19) must keep passing for every page.~~
+         **Done on 2026-12-27**, commit `7cb6ae2`. The tree is five sections, three categories
+         under FOR SALE, a page for each and a way back up from every one. The shape decision:
+         **a menu of rows, not a tab row** — `TabCapacity` is 3, the gate fails a fourth tab,
+         and this app has five sections with one breaking down again, so tabs could never have
+         carried it. `NavRowCapacity` is 5 and derived, so a sixth section fails the gate
+         rather than drawing through the footer rule. LAYOUT went 127 assertions over 10 pages
+         to 238 over 19; TABLET's navigation assertions 14 to 50.
+         **One judgement call for the owner's eye: CLASSIFIEDS took D-BAY's home tile**, because
+         the launcher has no seventh slot (two rows of three, and the third slot of row two is
+         the beta tester's credit panel). D-BAY is *not* retired — its app, pages and listings
+         are untouched and FOR SALE / AUTO and AUTO PARTS open it — but if you would rather the
+         launcher kept a D-BAY tile until piece 3, say so and it goes back with a four-column
+         grid instead. **And a finding for piece 3:** retiring DK JOBS from the `App` enum will
+         fail `DayNightCycleSmokeTests`, which requires every open lane's display name to be a
+         route a player can press and `PaperJobs` is named "DK JOBS". That lane has to be
+         renamed or re-pointed in the same run that retires the app.
       2. **Paging or scrolling list.** Replace the fixed-row-count pages (`CatalogRowCapacity`
          and its siblings) with real paging or scrolling, so a fourth listing does not need a
          fourth hand-laid screen. The parts lists on three screens already draw every listing
@@ -766,6 +794,14 @@ garage and becomes the game's main menu, titled with the game's main sections:
 - **NEWS** — upcoming changes, bug fixes and updates. Renamed from DK GAZETTE; mostly static.
 - **CLASSIFIEDS** — jobs, help wanted, marketplace. This is the item above, already decided
   and sized.
+
+**One conflict between these two decisions, for the owner and not for a run to resolve.**
+SOCIAL MEDIA is a CLASSIFIEDS subsection in the item above and a top-level tablet section
+here, and CLUBS is under CLASSIFIEDS above while "join clubs" is under SOCIAL MEDIA here. The
+nav tree skeleton built on 2026-12-27 followed the item, because the item is what it was asked
+to build: SOCIAL MEDIA and CLUBS are CLASSIFIEDS sections today, both empty skeleton pages. If
+the hub redesign is what you meant, they move up a level — which is cheap while the pages are
+empty and dear once listings live in them, so it is worth saying which before piece 3.
 
 Whether the hub's existing GARAGE / CIRCUIT / THE HANGOUT lanes stay as direct shortcuts
 alongside the tablet, or fold entirely into it, is left to whoever builds the nav tree skeleton
