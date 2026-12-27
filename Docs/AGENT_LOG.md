@@ -3,6 +3,50 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-26 22:39 — beta one: break the tablet into sections — BLOCKED, no code taken
+
+Scheduled run. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run was free to
+take an item and did not. **Twenty-third consecutive block.** Short by design. The block itself is not
+re-argued: the entries below settle it, and the eighteenth run's `via: "mcp"` finding closed the one
+judgement call that was open. One finding here is new, and it changes what the owner's one line should say.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261226-224242.log`. The tree is healthy; the block is not a code problem.
+- Head item still owner-blocked — the stored prompt this run was fired with carries no answer line — so no
+  code was taken, and **paint shop was not taken either**, for the twentieth run's reason: the ordering rule
+  is the owner's own prose and amending it unattended is a run consenting to itself.
+- **New, and it is the reason to stop asking the topology question on its own: answering it would not
+  unblock a run.** Every entry since the tenth has framed one line from the owner as the exit. Measured
+  this run, the head item is not a one-run item whichever way that line falls. It asks for a nav tree of
+  sections and subsections **and** for every fixed-count list to page or scroll — the queue's own text says
+  these "are one job, not two" — across ten pages that all live in `DripKingsTabletView.Ui.cs`, **1,024
+  lines and 62 KB**, with **54 hand-typed `new Rect(`** call sites in the tablet code, and a `LAYOUT` suite
+  of 127 assertions across 10 pages in two saves that now fails any row drawn past the footer rule. The
+  queue's own standing rule is **"Do not start an item you cannot verify in the same run."** So the head
+  item is blocked twice over: once on the owner's answer, and once on its own size, and only the first has
+  ever been reported. **A run that was handed the topology answer tomorrow would still be unable to take
+  this item honestly** — it would either overrun or land half of it, which is what happened on 19 Dec when
+  half of it landed and the item stayed open.
+- **What that changes:** the ask is no longer "answer the question." It is **split the item** — the fourth
+  exit the twelfth run named, now with a size argument behind it that holds independently of the topology.
+  Split it and the paging list, the layout work and the nav tree become three items a run can finish and
+  verify one at a time, and only the nav tree waits on the owner at all. The one-line alternatives below
+  still stand, and **paint shop as a business** — reachable, untouched for twenty-three runs, and
+  independent of the tablet topology — is released by any of them.
+- Pier Park tiles re-checked from the files, unchanged: `Packages/manifest.json` still names no glTF
+  package, so the four `.glb` at `Assets/Scenes/Assets/PierPark/Maps` are still inert in the Editor.
+  `com.unity.cloud.gltfast` is the whole fix and sits under **Owner decisions**, which runs skip.
+- **No owner activity since the last run.** Nothing in the working tree outside `Library/`, `Temp/` and
+  `Logs/` has been written since 16:14 on the 26th, which is the previous run's own log entry.
+- **This fire was 4h03m late**, scheduled 00:36 UTC and fired 04:39 UTC — worse than the previous run's
+  3h32m. The drift is real and growing; slots and runs no longer line up.
+- Nothing was discarded. No `git checkout`, no deletions. The ten untracked items are as they were. The
+  queue banner was not added to; it is twenty-five lines of run commentary already.
+
+Paths this run touched: `Docs/AGENT_LOG.md`.
+
+Verdict: BLOCKED. No commit beyond this log entry.
+
 ## 2026-12-26 16:08 — beta one: break the tablet into sections — BLOCKED, no code taken
 
 Scheduled run. Branch `feature/npc-demand`, confirmed first. The Editor was shut, so the run was free to
