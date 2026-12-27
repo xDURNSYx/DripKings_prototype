@@ -195,6 +195,7 @@ namespace DripKings.EditorTools
                 Assert(tablet.AtHome, "unknown app rejected", ref count);
 
                 ClassifiedsNavTree(tablet, ref count);
+                ListPagers(tablet, ref count);
 
                 // Existing save-state tests snapshot and restore game credits, colors and ownership.
                 // Driven off the roster rather than listed again here: two lists would be
@@ -322,6 +323,81 @@ namespace DripKings.EditorTools
             Assert(tablet.CurrentClassifiedsSection ==
                    DripKingsTabletView.ClassifiedsSection.Index,
                 "re-entering CLASSIFIEDS lands on the index, not the last section", ref count);
+
+            tablet.GoHome();
+        }
+
+        /// <summary>
+        /// The pagers: that every list has one, that a page index is always inside its list,
+        /// that a turn past either end is refused, and - the assertion the item exists for -
+        /// that the five pagers are five, not one.
+        ///
+        /// <para><b>The last of those is the only way the per-screen decision can be checked
+        /// at all.</b> Parts are drawn on three screens off one catalogue, so a page index
+        /// held against the catalogue would look right on every screen in isolation and be
+        /// wrong the moment a player walked from one to the next. Nothing on screen says
+        /// which of the two was built; this does.</para>
+        ///
+        /// <para>Driven off the enum rather than a list written here, so a sixth list is
+        /// covered the turn it is added.</para>
+        /// </summary>
+        private static void ListPagers(DripKingsTabletView tablet, ref int count)
+        {
+            var lists = (DripKingsTabletView.PagedList[])
+                Enum.GetValues(typeof(DripKingsTabletView.PagedList));
+
+            foreach (DripKingsTabletView.PagedList list in lists)
+            {
+                int capacity = DripKingsTabletView.ListCapacity(list);
+                int items = DripKingsTabletView.ListCount(list);
+                int pages = ListPaging.PageCount(items, capacity);
+
+                Assert(capacity >= 1, "list " + list + " draws at least one row", ref count);
+                Assert(items >= 0, "list " + list + " has a length", ref count);
+                Assert(tablet.PageOf(list) >= 0 && tablet.PageOf(list) < pages,
+                    "list " + list + " opens on a page it has", ref count);
+
+                // A turn past the end is refused and changes nothing, which is what makes the
+                // pager draw only the buttons that would do something.
+                int before = tablet.PageOf(list);
+                tablet.TurnPage(list, -1);
+                Assert(tablet.PageOf(list) == before,
+                    "list " + list + " refuses a turn before its first page", ref count);
+                tablet.TurnPage(list, pages);
+                Assert(tablet.PageOf(list) == before,
+                    "list " + list + " refuses a turn past its last page", ref count);
+                tablet.TurnPage(list, 0);
+                Assert(tablet.PageOf(list) == before,
+                    "list " + list + " ignores a turn of no pages", ref count);
+            }
+
+            tablet.TurnPage((DripKingsTabletView.PagedList)999, 1);
+            Assert(tablet.PageOf((DripKingsTabletView.PagedList)999) == 0,
+                "unknown paged list rejected", ref count);
+
+            // The five pagers are five. Turning one may only move one, and the three parts
+            // screens are the pair this is really about: they share a catalogue and must not
+            // share a page. Done by turning every list that can turn and counting what moved.
+            foreach (DripKingsTabletView.PagedList list in lists)
+            {
+                int capacity = DripKingsTabletView.ListCapacity(list);
+                if (ListPaging.PageCount(DripKingsTabletView.ListCount(list), capacity) < 2)
+                    continue;
+
+                var before = new int[lists.Length];
+                for (int i = 0; i < lists.Length; i++) before[i] = tablet.PageOf(lists[i]);
+
+                tablet.TurnPage(list, 1);
+
+                for (int i = 0; i < lists.Length; i++)
+                    Assert(lists[i] == list
+                            ? tablet.PageOf(lists[i]) == before[i] + 1
+                            : tablet.PageOf(lists[i]) == before[i],
+                        "turning " + list + " moves " + list + " and not " + lists[i],
+                        ref count);
+
+                tablet.TurnPage(list, -1);
+            }
 
             tablet.GoHome();
         }

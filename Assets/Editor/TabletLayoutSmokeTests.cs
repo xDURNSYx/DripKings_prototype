@@ -11,10 +11,11 @@ namespace DripKings.EditorTools
     /// the slate: below the header hairline, above the footer rule, and within the screen's
     /// left and right edges.
     ///
-    /// <para><b>Why this is a render and not arithmetic.</b> Every other layout statement in
-    /// this project is a constant compared against a copy of itself —
-    /// <see cref="DripKingsTabletView.CatalogRowCapacity"/> says three rows fit, and three
-    /// rows fitting is then never checked. Twice now a page has been re-laid and verified by
+    /// <para><b>Why this is a render and not arithmetic.</b> Most other layout statements in
+    /// this project are a constant compared against a copy of itself —
+    /// <see cref="DripKingsTabletView.CatalogRowCapacity"/> said three rows fit, and three
+    /// rows fitting was then never checked; it is derived from the row geometry now, which is
+    /// the one direction arithmetic can be trusted in. Twice a page has been re-laid and verified by
     /// eye, because batch mode has no eyes: the careers page when it grew a third row, and
     /// DK JOBS when it grew a third tab. This suite builds the real widgets through the real
     /// draw calls and measures the rects they land in, so cramping fails a suite rather than
@@ -158,27 +159,62 @@ namespace DripKings.EditorTools
                     "the FOR SALE categories fit one menu: " + CategoryCount() +
                     " against a capacity of " + DripKingsTabletView.NavRowCapacity);
 
-                // The three catalogues the row lists are drawn from. Cars and day-work rounds
-                // clamp to the capacity; the three screens that draw parts - D-BAY, DAUTO ZONE
-                // and the DEP BOYS fitting counter - iterate the whole catalogue instead,
-                // because the fitment item requires the order to be a permutation of every
-                // listing and never a subset. Clamping them would hide a part a player owns,
-                // so what stands between a fourth listing and a row drawn through the footer
-                // rule is this assertion rather than a Mathf.Min.
-                Check(ClassifiedsMarket.PartCount <= DripKingsTabletView.CatalogRowCapacity,
-                    "the parts catalogue fits one page: " + ClassifiedsMarket.PartCount +
-                    " listings against a capacity of " +
-                    DripKingsTabletView.CatalogRowCapacity +
-                    ". The parts screens draw every listing, so a further part needs a page " +
-                    "to go on before it is added");
-                Check(CarCatalog.Count <= DripKingsTabletView.CatalogRowCapacity,
-                    "the car catalogue fits one page: " + CarCatalog.Count +
-                    " listings against a capacity of " +
-                    DripKingsTabletView.CatalogRowCapacity);
-                Check(DayWork.Count <= DripKingsTabletView.CatalogRowCapacity,
-                    "the day-work board fits one page: " + DayWork.Count +
-                    " rounds against a capacity of " +
-                    DripKingsTabletView.CatalogRowCapacity);
+                // The pager strip, and the band the rows are held out of to make room for it.
+                // Arithmetic rather than render, for the reason named on PagerStrip: the
+                // strip is drawn only for a list with more than one page, and no catalogue in
+                // the game is yet longer than one page, so the walk below cannot reach it.
+                // This is the same arrangement NavRowsBottom has - derived geometry checked
+                // against the rule it must not cross - and it is what the walk would have
+                // said if there were data enough to make it draw.
+                Check(DripKingsTabletView.PagerBottom <= DripKingsTabletView.FooterRuleY,
+                    "the pager strip sits above the footer rule: it runs to " +
+                    DripKingsTabletView.PagerBottom.ToString("0.#") + ", the rule is at " +
+                    DripKingsTabletView.FooterRuleY);
+                Check(DripKingsTabletView.RowCeilingY < DripKingsTabletView.PagerY,
+                    "a row stops above the pager strip: rows end by " +
+                    DripKingsTabletView.RowCeilingY.ToString("0.#") +
+                    ", the strip starts at " + DripKingsTabletView.PagerY);
+                Check(DripKingsTabletView.PagerX + DripKingsTabletView.PagerWidth
+                        <= ScreenRight + Tolerance,
+                    "the pager strip is on the slate: it runs to " +
+                    (DripKingsTabletView.PagerX + DripKingsTabletView.PagerWidth)
+                        .ToString("0.#"));
+
+                // A notice line shares the strip's band, so while a list pages it has to stop
+                // short of the pager. Derived, so the two cannot be moved apart; checked here,
+                // because the narrow case is the one that never renders today.
+                Check(DripKingsTabletView.NoticeX +
+                        DripKingsTabletView.NoticeWidth(true, 950f) +
+                        DripKingsTabletView.NoticeGap <= DripKingsTabletView.PagerX,
+                    "a notice beside a pager stops short of it: it runs to " +
+                    (DripKingsTabletView.NoticeX +
+                     DripKingsTabletView.NoticeWidth(true, 950f)).ToString("0.#") +
+                    ", the pager starts at " + DripKingsTabletView.PagerX);
+
+                // The capacities, each derived from its own row geometry rather than typed.
+                Check(DripKingsTabletView.FittingRowCapacity >= 1,
+                    "the fitting counter can draw at least one row");
+
+                // **This replaces three assertions that said the opposite.** Until this run
+                // the gate checked that each catalogue was short enough for one screen - a
+                // tripwire against the data, which is what a fourth listing tripped. Paging
+                // makes the data's length the screen's business rather than the gate's, so
+                // what is checked now is that paging reaches every listing there is: swept
+                // across counts no catalogue has yet, because the counts that matter are the
+                // ones nobody will check by hand.
+                PagingCovers(DripKingsTabletView.CatalogRowCapacity, "a catalogue list");
+                PagingCovers(DripKingsTabletView.FittingRowCapacity, "the fitting counter");
+
+                // And the three real catalogues against the window their screens will draw,
+                // so a listing added tomorrow is still reachable rather than merely paged.
+                PagingReaches(ClassifiedsMarket.PartCount,
+                    DripKingsTabletView.CatalogRowCapacity, "the parts catalogue");
+                PagingReaches(ClassifiedsMarket.PartCount,
+                    DripKingsTabletView.FittingRowCapacity, "the fitting counter's parts");
+                PagingReaches(CarCatalog.Count,
+                    DripKingsTabletView.CatalogRowCapacity, "the car catalogue");
+                PagingReaches(DayWork.Count,
+                    DripKingsTabletView.CatalogRowCapacity, "the day-work board");
 
                 using (SimulationStore.Isolate())
                 {
@@ -358,6 +394,78 @@ namespace DripKings.EditorTools
         /// <summary>How many rows the FOR SALE index draws, counted the same way.</summary>
         private static int CategoryCount() =>
             Enum.GetValues(typeof(DripKingsTabletView.ForSaleCategory)).Length - 1;
+
+        /// <summary>
+        /// Walks every page of a list of <paramref name="count"/> items and proves the pages
+        /// are a partition of it: every item is drawn, on exactly one page, in order, and no
+        /// page draws past the end.
+        ///
+        /// <para>This is the assertion that replaced "the catalogue fits one page". The old
+        /// one could only be satisfied by not adding listings; this one is satisfied by the
+        /// screen being able to show them, which is the property the item was about.</para>
+        /// </summary>
+        private static void PagingReaches(int count, int capacity, string what)
+        {
+            int pages = ListPaging.PageCount(count, capacity);
+            var seen = new bool[count < 0 ? 0 : count];
+            int drawn = 0;
+
+            for (int page = 0; page < pages; page++)
+            {
+                int first = ListPaging.FirstRow(page, count, capacity);
+                int rows = ListPaging.RowsOnPage(page, count, capacity);
+
+                Check(rows <= capacity,
+                    what + ": page " + (page + 1) + " draws no more rows than fit - " + rows +
+                    " against a capacity of " + capacity);
+                Check(first + rows <= count,
+                    what + ": page " + (page + 1) + " draws nothing past the end of the list");
+
+                for (int slot = 0; slot < rows; slot++)
+                {
+                    int index = first + slot;
+                    Check(!seen[index],
+                        what + ": item " + index + " is drawn on one page only");
+                    seen[index] = true;
+                    drawn++;
+                }
+            }
+
+            Check(drawn == count,
+                what + ": paging reaches every item - " + drawn + " of " + count +
+                " drawn across " + pages + " page" + (pages == 1 ? "" : "s"));
+        }
+
+        /// <summary>
+        /// The same proof swept across counts no catalogue has yet, which is the point of it:
+        /// today every list is one page long, so a sweep of the real counts alone would check
+        /// the one case that cannot go wrong. Nought through three pages' worth, plus the
+        /// boundaries either side of each page's end, where an off-by-one lives.
+        /// </summary>
+        private static void PagingCovers(int capacity, string what)
+        {
+            for (int count = 0; count <= capacity * 3 + 2; count++)
+                PagingReaches(count, capacity, what + " of " + count);
+
+            // A page index from outside the list is clamped back into it rather than read as
+            // an empty page, which is what keeps a shrinking catalogue from stranding a
+            // reader. Checked at both ends, because only one of them is reachable by pressing
+            // a button and the other arrives from a list that got shorter.
+            Check(ListPaging.ClampPage(-5, capacity * 2, capacity) == 0,
+                what + ": a page before the first clamps to the first");
+            Check(ListPaging.ClampPage(99, capacity * 2, capacity) ==
+                    ListPaging.PageCount(capacity * 2, capacity) - 1,
+                what + ": a page past the last clamps to the last");
+            Check(ListPaging.PageCount(0, capacity) == 1,
+                what + ": an empty list is one empty page, not none");
+            Check(ListPaging.RowsOnPage(0, 0, capacity) == 0,
+                what + ": an empty list draws no rows");
+            Check(!ListPaging.HasPrevious(0, capacity * 2, capacity),
+                what + ": the first page has nothing before it");
+            Check(!ListPaging.HasNext(ListPaging.PageCount(capacity * 2, capacity) - 1,
+                    capacity * 2, capacity),
+                what + ": the last page has nothing after it");
+        }
 
         private static void Clear(RectTransform root)
         {

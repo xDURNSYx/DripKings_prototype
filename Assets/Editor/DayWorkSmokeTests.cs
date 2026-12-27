@@ -96,10 +96,21 @@ namespace DripKings.EditorTools
         private static void BoardShape(ref int count)
         {
             Assert(DayWork.Count > 0, "the board carries rounds", ref count);
-            Assert(DayWork.Count <= DripKingsTabletView.CatalogRowCapacity,
-                "every round has a row to be drawn in: " + DayWork.Count + " rounds against " +
-                DripKingsTabletView.CatalogRowCapacity + " rows. A fourth round needs a second " +
-                "page, not a row that falls past the footer", ref count);
+            // Until paging landed this said the board was no longer than one screen, which a
+            // fourth round would have failed - the same tripwire the car-catalogue and layout
+            // suites each carried a copy of. What it asks now is that every round is on some
+            // page: the board may outgrow a screen, it may not outgrow its pager.
+            int capacity = DripKingsTabletView.CatalogRowCapacity;
+            int pages = ListPaging.PageCount(DayWork.Count, capacity);
+            int reached = ListPaging.FirstRow(pages - 1, DayWork.Count, capacity) +
+                ListPaging.RowsOnPage(pages - 1, DayWork.Count, capacity);
+            Assert(reached == DayWork.Count,
+                "every round has a page to be drawn on: " + DayWork.Count + " rounds over " +
+                pages + " page" + (pages == 1 ? "" : "s") + " at " + capacity +
+                " a page reach " + reached + " of them", ref count);
+            Assert(ListPaging.RowsOnPage(pages - 1, DayWork.Count, capacity) > 0,
+                "the board's last page carries rounds rather than being an empty one",
+                ref count);
             Assert(DayWork.At(-1) == null && DayWork.At(DayWork.Count) == null,
                 "a position outside the board is nothing", ref count);
             Assert(DayWork.IndexOf(null) < 0 && DayWork.IndexOf("") < 0 &&

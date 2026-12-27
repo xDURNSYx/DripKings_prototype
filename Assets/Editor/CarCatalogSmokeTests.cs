@@ -365,16 +365,49 @@ namespace DripKings.EditorTools
         }
 
         /// <summary>
-        /// Whether the paper can draw what the paper carries. The remaining queue items grow
-        /// these catalogues, and a row past the capacity draws over the footer.
+        /// Whether the paper can draw what the paper carries.
+        ///
+        /// <para><b>This asked the opposite question until paging landed, and that is worth
+        /// naming.</b> It asserted the catalogue was no longer than one screen, which a
+        /// fourth car would have failed - and the same assertion was written here, in the
+        /// day-work suite and in the layout suite, so the item that was meant to let the
+        /// catalogues grow had three separate tripwires to clear, not one. Replacing the
+        /// paging and leaving these would have meant a fourth car still failing the gate for
+        /// a reason that no longer existed.</para>
+        ///
+        /// <para>What it asks now is that every listing is reachable: it lands on some page,
+        /// and that page is one a player can turn to. A catalogue longer than a screen is no
+        /// longer a failure - a catalogue with a listing on no page still is.</para>
         /// </summary>
         private static void FitsTheScreen(ref int count)
         {
-            Assert(CarCatalog.Count <= DripKingsTabletView.CatalogRowCapacity,
-                "every listed car has a row to be drawn in: a fourth car needs a second page " +
-                "in D-BAY, not a row that runs past the footer note", ref count);
-            Assert(ClassifiedsMarket.PartCount <= DripKingsTabletView.CatalogRowCapacity,
-                "and so does every listed part, which shares the same geometry", ref count);
+            Reachable(CarCatalog.Count, DripKingsTabletView.CatalogRowCapacity,
+                "every listed car", ref count);
+            Reachable(ClassifiedsMarket.PartCount, DripKingsTabletView.CatalogRowCapacity,
+                "every listed part on the catalogue screens", ref count);
+            Reachable(ClassifiedsMarket.PartCount, DripKingsTabletView.FittingRowCapacity,
+                "every listed part on the fitting counter", ref count);
+        }
+
+        /// <summary>
+        /// Whether paging reaches the last item of a list: the pages cover it, and the last
+        /// page is not empty. Arithmetic over <see cref="ListPaging"/>, which is the one place
+        /// the window is worked out, so this cannot disagree with what a screen draws.
+        /// </summary>
+        private static void Reachable(int items, int capacity, string what, ref int count)
+        {
+            int pages = ListPaging.PageCount(items, capacity);
+            int last = pages - 1;
+            int reached = ListPaging.FirstRow(last, items, capacity) +
+                ListPaging.RowsOnPage(last, items, capacity);
+
+            Assert(capacity >= 1, what + ": the screen draws at least one row", ref count);
+            Assert(reached == items,
+                what + " has a page to be drawn on: " + items + " listings run to page " +
+                pages + " at " + capacity + " a page, and the pages reach " + reached +
+                " of them", ref count);
+            Assert(items == 0 || ListPaging.RowsOnPage(last, items, capacity) > 0,
+                what + ": the last page is not an empty one", ref count);
         }
 
         /// <summary>

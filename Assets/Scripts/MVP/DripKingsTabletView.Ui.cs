@@ -229,28 +229,153 @@ namespace DripKings.MVP
         // ---------------------------------------------------------------------- catalogs
 
         /// <summary>
-        /// How many rows the classifieds can draw before a listing falls past the footer
-        /// note. The rows start at <c>RowTop</c> and step by <c>RowStep</c>, and the note
-        /// sits at 543, so four of them would run to 599 and draw over the footer rule.
+        /// How many catalogue rows one page of a list draws: as many of them as fit between
+        /// <c>RowTop</c> and <see cref="RowCeilingY"/>, worked out rather than written down.
         ///
-        /// Stated as a number the gate can read rather than left as an arithmetic property
-        /// of three literals, because the catalogues this screen draws are the ones the
-        /// queue's remaining items grow: a fourth car added without a second page should
-        /// fail the gate here rather than be discovered by looking at the screen.
+        /// <para><b>This was a literal 3 and it is now a derivation, which is the item in one
+        /// line.</b> It read as a number the gate could check, but what the gate checked was
+        /// that the catalogues were short enough for it - three separate assertions saying a
+        /// catalogue fits one page, which is a tripwire against the data rather than a
+        /// statement about the screen. Two lists clamped to it with a <c>Mathf.Min</c>, which
+        /// hid any listing past the third, and three screens ignored it and drew every
+        /// listing, which would have run a fourth through the footer rule. Both are the same
+        /// mistake: a window computed where the rows are drawn.</para>
         ///
-        /// <para><b>Two of the lists honour it and three screens do not.</b> Cars and
-        /// day-work rounds clamp to it with a <c>Mathf.Min</c>. The parts lists — D-BAY,
-        /// DAUTO ZONE and the DEP BOYS fitting counter — draw every listing instead, because
-        /// the fitment item requires the order to be a permutation of the whole catalogue
-        /// and never a subset, and clamping would silently hide a part a player owns. So for
-        /// parts this constant is not enforced where the rows are drawn; what enforces it is
-        /// the layout suite's assertion that the catalogue has no more listings than this,
-        /// which is the tripwire a fourth part trips.</para>
+        /// <para>Every list now draws a window from <see cref="ListPaging"/> and carries a
+        /// pager, so a fourth listing lands on a second page instead of being hidden, drawn
+        /// through the rule, or failing a suite. What the gate checks now is the other
+        /// direction: that paging reaches every listing there is.</para>
         /// </summary>
-        public const int CatalogRowCapacity = 3;
+        public static int CatalogRowCapacity =>
+            ListPaging.RowCapacity(RowTop, RowStep, RowHeight, RowCeilingY);
 
         private const float RowTop = 340f;
         private const float RowStep = 66f;
+
+        /// <summary>
+        /// How tall one catalogue row is. Named rather than left as the 61 typed into each of
+        /// the three row panels, because it is half of what decides how many of them fit.
+        /// </summary>
+        private const float RowHeight = 61f;
+
+        // ------------------------------------------------------------------------ pager
+
+        /// <summary>
+        /// The column every row's action button sits in - BUY, WORK, SELL - and now the
+        /// column the pager sits in under them. Reused rather than chosen, so the control
+        /// that turns a page lines up with the controls that act on a row.
+        /// </summary>
+        public const float PagerX = 896f;
+
+        /// <summary>The pager's own width, which is one action button's.</summary>
+        public const float PagerWidth = 205f;
+
+        /// <summary>Where the pager strip sits, and how tall it is.</summary>
+        public const float PagerY = 539f;
+
+        /// <summary>The pager's height.</summary>
+        public const float PagerHeight = 30f;
+
+        /// <summary>
+        /// The gap a row keeps clear of the pager strip below it.
+        /// </summary>
+        public const float PagerGap = 6f;
+
+        /// <summary>
+        /// The lowest point a row of any list may reach: the top of the pager strip, less the
+        /// gap. Derived rather than typed, which is the whole point of it - before this, the
+        /// row capacity was a literal 3 with the arithmetic that justified it written out in
+        /// the comment beside it, and three screens drew every listing and trusted the
+        /// catalogue to stay short of it.
+        ///
+        /// <para>The ceiling is the pager strip rather than the footer rule, because every
+        /// list that can page has to leave room for the thing that pages it. The rule is
+        /// still what the strip itself is held above.</para>
+        /// </summary>
+        public static float RowCeilingY => PagerY - PagerGap;
+
+        /// <summary>
+        /// The lowest point the pager strip reaches, derived so the gate's footer-rule
+        /// assertion and this geometry cannot drift apart - the same arrangement
+        /// <see cref="NavRowsBottom"/> has.
+        /// </summary>
+        public static float PagerBottom => PagerY + PagerHeight;
+
+        /// <summary>Where a notice line under a list starts.</summary>
+        public const float NoticeX = 168f;
+
+        /// <summary>The gap a notice line keeps clear of the pager strip beside it.</summary>
+        public const float NoticeGap = 12f;
+
+        /// <summary>
+        /// How wide a notice line under a list may be drawn. Two widths, not one, and the
+        /// conditional is deliberate: a notice shares the strip's band, so while a list pages
+        /// it has to stop short of the pager, and while it does not there is no reason to
+        /// narrow it.
+        ///
+        /// <para>A single narrow width would have been cleaner and is the wrong call here.
+        /// These notices are drawn with wrapping off, so a line longer than its rect spills
+        /// past it silently - the day-work board's notice already does, at roughly 1,070
+        /// pixels of glyphs in a 950-wide rect - and narrowing every notice to make room for
+        /// a pager that no list needs today would widen an overflow nobody has asked for to
+        /// pay for a control nobody would see.</para>
+        /// </summary>
+        public static float NoticeWidth(bool paging, float full) =>
+            paging ? PagerX - NoticeGap - NoticeX : full;
+
+        /// <summary>
+        /// How long each list is. Read off the catalogues rather than written down, so a
+        /// listing added anywhere moves the pager the same turn it moves the screen.
+        /// </summary>
+        public static int ListCount(PagedList list)
+        {
+            switch (list)
+            {
+                case PagedList.DBayCars: return CarCatalog.Count;
+                case PagedList.DayWork: return DayWork.Count;
+                default: return ClassifiedsMarket.PartCount;
+            }
+        }
+
+        /// <summary>
+        /// How many rows each list's screen can draw. The fitting counter has its own row
+        /// geometry - shorter rows, a smaller step, and a paint block above them - so it gets
+        /// its own derivation rather than borrowing the catalogue's.
+        /// </summary>
+        public static int ListCapacity(PagedList list) =>
+            list == PagedList.DepBoysFitting ? FittingRowCapacity : CatalogRowCapacity;
+
+        /// <summary>
+        /// The pager strip: a page back, which page of how many, and a page forward. Drawn
+        /// only for a list that has more than one page, so neither button is ever a control
+        /// that refuses - the rule this project has now applied to DEV REFILL in a release
+        /// player, to a round that is not going, and to a part DEP BOYS would not fit.
+        /// </summary>
+        private void PagerStrip(RectTransform root, string name, PagedList list)
+        {
+            int count = ListCount(list);
+            int capacity = ListCapacity(list);
+            if (ListPaging.PageCount(count, capacity) < 2) return;
+
+            int page = PageOf(list);
+            PagedList which = list;
+
+            if (ListPaging.HasPrevious(page, count, capacity))
+                DripKingsUi.SmallButton(root, name + " Prev", PagerX, PagerY, 60f,
+                    PagerHeight, "< PREV", () => TurnPage(which, -1));
+
+            DripKingsUi.Label(root, name + " Page", PagerX + 64f, PagerY + 1f, 77f,
+                PagerHeight - 2f, ListPaging.Label(page, count, capacity), 14,
+                DripKingsUi.Muted, TextAlignmentOptions.Center, FontStyles.Bold, false);
+
+            if (ListPaging.HasNext(page, count, capacity))
+                DripKingsUi.SmallButton(root, name + " Next", PagerX + PagerWidth - 60f,
+                    PagerY, 60f, PagerHeight, "NEXT >", () => TurnPage(which, 1));
+        }
+
+        /// <summary>Whether a list is long enough to need its pager drawn.</summary>
+        private static bool Pages(PagedList list) =>
+            ListPaging.PageCount(ListCount(list), ListCapacity(list)) > 1;
 
         /// <summary>
         /// How many page tabs fit in the gap right of an app heading, and the geometry they
@@ -339,7 +464,7 @@ namespace DripKings.MVP
             SectionTab(root, "Parts Tab", TabX(0), TabRow, DBaySection.Parts, "PARTS");
 
             if (CurrentSection == DBaySection.Cars) DrawCarListings(root);
-            else DrawCatalog(root, true);
+            else DrawCatalog(root, true, PagedList.DBayParts);
         }
 
         /// <summary>
@@ -384,15 +509,24 @@ namespace DripKings.MVP
         /// </summary>
         private void DrawCarListings(RectTransform root)
         {
-            int rows = Mathf.Min(CarCatalog.Count, CatalogRowCapacity);
-            for (int i = 0; i < rows; i++)
+            int page = PageOf(PagedList.DBayCars);
+            int capacity = ListCapacity(PagedList.DBayCars);
+            int first = ListPaging.FirstRow(page, CarCatalog.Count, capacity);
+            int rows = ListPaging.RowsOnPage(page, CarCatalog.Count, capacity);
+
+            // The slot is where the row is drawn and the index is which listing it draws.
+            // Keeping the two apart is what lets a listing past the third be reached at all;
+            // the row still carries the listing's own index in its name, so a failure names
+            // the car rather than the slot it happened to land in.
+            for (int slot = 0; slot < rows; slot++)
             {
+                int i = first + slot;
                 CarCatalog.Listing listing = CarCatalog.Get(i);
                 int index = i;
                 bool owned = CarOwnership.Owns(listing.Id);
                 bool driving = owned && CarOwnership.ActiveCarId == listing.Id;
-                float y = RowTop + i * RowStep;
-                DripKingsUi.Panel(root, "Car " + i, 154f, y, 970f, 61f, DripKingsUi.Tile);
+                float y = RowTop + slot * RowStep;
+                DripKingsUi.Panel(root, "Car " + i, 154f, y, 970f, RowHeight, DripKingsUi.Tile);
                 DripKingsUi.Label(root, "Car Name " + i, 171f, y + 5f, 520f, 30f, listing.Name,
                     21, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold,
                     false);
@@ -431,17 +565,19 @@ namespace DripKings.MVP
                         () => BuyCar(index, listing.Name));
             }
 
-            DripKingsUi.Label(root, "Cars Note", 168f, 543f, 850f, 23f,
+            DripKingsUi.Label(root, "Cars Note", NoticeX, 543f,
+                NoticeWidth(Pages(PagedList.DBayCars), 850f), 23f,
                 "Each car is one car: a listing sells once, and a dealer buys back below " +
                 "asking. Game credits only, no real-world value.", 14,
                 DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            PagerStrip(root, "Cars", PagedList.DBayCars);
         }
 
         private void DrawPartsStore(RectTransform root)
         {
             Header(root, "DAUTO ZONE",
                 "Retail parts catalog. Uses the same saved Garage inventory.");
-            DrawCatalog(root, false);
+            DrawCatalog(root, false, PagedList.DAutoZone);
         }
 
         /// <summary>
@@ -458,20 +594,31 @@ namespace DripKings.MVP
         /// names keep the part's own index, so a row is still named after the part it draws
         /// rather than after the slot it landed in.</para>
         /// </summary>
-        private void DrawCatalog(RectTransform root, bool classifieds)
+        private void DrawCatalog(RectTransform root, bool classifieds, PagedList list)
         {
             int[] order = PartFitting.OrderForDrivenCar();
-            for (int row = 0; row < order.Length; row++)
+            int page = PageOf(list);
+            int capacity = ListCapacity(list);
+            int first = ListPaging.FirstRow(page, order.Length, capacity);
+            int rows = ListPaging.RowsOnPage(page, order.Length, capacity);
+
+            // The window is cut out of the fitment order, not out of the catalogue, which is
+            // the one subtlety here. The order is a permutation of every listing weighted by
+            // what fits the car being driven, so the page a part sits on moves when the
+            // player changes car - which is the same promise the order itself makes, that
+            // what fits is nearer the top. Paging a filtered list would have hidden a part a
+            // player owns; paging a weighted one only reorders what they page through.
+            for (int slot = 0; slot < rows; slot++)
             {
-                int i = order[row];
+                int i = order[first + slot];
                 var part = ClassifiedsMarket.GetPart(i);
                 bool fits = PartFitting.FitsDrivenCar(i);
-                // Same geometry as the car rows, off the same two constants, so
-                // CatalogRowCapacity is a true statement about both lists rather than
-                // about whichever one it was written for.
-                float y = RowTop + row * RowStep;
+                // Same geometry as the car rows, off the same constants, so the capacity is
+                // a true statement about both lists rather than about whichever one it was
+                // written for.
+                float y = RowTop + slot * RowStep;
                 int index = i;
-                DripKingsUi.Panel(root, "Part " + i, 154f, y, 970f, 61f, DripKingsUi.Tile);
+                DripKingsUi.Panel(root, "Part " + i, 154f, y, 970f, RowHeight, DripKingsUi.Tile);
                 DripKingsUi.Label(root, "Part Name " + i, 171f, y + 5f, 520f, 30f, part.Name, 21,
                     DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
                 DripKingsUi.Label(root, "Part Note " + i, 171f, y + 34f, 620f, 22f,
@@ -503,10 +650,13 @@ namespace DripKings.MVP
             }
 
             if (classifieds)
-                DripKingsUi.Label(root, "Classifieds Note", 168f, 543f, 850f, 23f,
+                DripKingsUi.Label(root, "Classifieds Note", NoticeX, 543f,
+                    NoticeWidth(Pages(list), 850f), 23f,
                     "Prototype listings only. Player-created advertisements are not connected.",
                     14, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
                     false);
+
+            PagerStrip(root, classifieds ? "Parts" : "Store Parts", list);
         }
 
         /// <summary>
@@ -651,23 +801,30 @@ namespace DripKings.MVP
                 DripKingsUi.SmallButton(root, "Paint Buy", 908f, 347f, 195f, 36f,
                     "PAINT " + LocalGarage.PaintCost + " CR", () => BuyPaint(buyPaint));
 
-            for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+            int page = PageOf(PagedList.DepBoysFitting);
+            int capacity = FittingRowCapacity;
+            int count = ClassifiedsMarket.PartCount;
+            int first = ListPaging.FirstRow(page, count, capacity);
+            int rows = ListPaging.RowsOnPage(page, count, capacity);
+
+            for (int slot = 0; slot < rows; slot++)
             {
+                int i = first + slot;
                 var part = ClassifiedsMarket.GetPart(i);
-                int y = 404 + i * 54;
+                float y = FittingRowTop + slot * FittingRowStep;
                 int index = i;
-                DripKingsUi.Panel(root, "Service Part " + i, 154f, y, 970f, 49f,
+                DripKingsUi.Panel(root, "Service Part " + i, 154f, y, 970f, FittingRowHeight,
                     DripKingsUi.Tile);
-                DripKingsUi.Label(root, "Service Part Name " + i, 173f, y + 5f, 465f, 33f,
+                DripKingsUi.Label(root, "Service Part Name " + i, 173f, y + 4f, 465f, 30f,
                     part.Name, 19, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft,
                     FontStyles.Bold, false);
 
                 if (ClassifiedsMarket.InstalledPart(i))
-                    DripKingsUi.Label(root, "Installed " + i, 893f, y + 8f, 208f, 30f,
+                    DripKingsUi.Label(root, "Installed " + i, 893f, y + 6f, 208f, 30f,
                         "INSTALLED", 17, DripKingsUi.Gold, TextAlignmentOptions.Center,
                         FontStyles.Bold, false);
                 else if (!ClassifiedsMarket.OwnsPart(i))
-                    DripKingsUi.Label(root, "Not Owned " + i, 810f, y + 8f, 285f, 30f,
+                    DripKingsUi.Label(root, "Not Owned " + i, 810f, y + 6f, 285f, 30f,
                         "BUY PART FIRST", 16, DripKingsUi.Muted, TextAlignmentOptions.Center,
                         FontStyles.Bold, false);
                 // A part this car cannot take gets a reason instead of a button.
@@ -675,11 +832,11 @@ namespace DripKings.MVP
                 // nothing is the dead control two runs have already gone and removed from
                 // this project.
                 else if (!PartFitting.FitsDrivenCar(i))
-                    DripKingsUi.Label(root, "Wrong Fit " + i, 810f, y + 8f, 285f, 30f,
+                    DripKingsUi.Label(root, "Wrong Fit " + i, 810f, y + 6f, 285f, 30f,
                         "WON'T FIT THIS CAR", 16, DripKingsUi.Gold, TextAlignmentOptions.Center,
                         FontStyles.Bold, false);
                 else
-                    DripKingsUi.SmallButton(root, "Install " + i, 875f, y + 7f, 220f, 35f,
+                    DripKingsUi.SmallButton(root, "Install " + i, 875f, y + 5f, 220f, 34f,
                         // Reads the one question about the bill rather than asking after the
                         // shop: a player who has driven the miles fits a simple part
                         // themselves and should be told so, and a shop owner reads exactly
@@ -688,7 +845,40 @@ namespace DripKings.MVP
                         + ClassifiedsMarket.LaborPrice(i) + " CR",
                         () => InstallPart(index, part.Name));
             }
+
+            PagerStrip(root, "Fitting", PagedList.DepBoysFitting);
         }
+
+        // --------------------------------------------------------------- fitting rows
+
+        /// <summary>
+        /// Where the fitting counter's parts rows start, how far apart they are, and how tall
+        /// they are. Its own geometry rather than the catalogue's, because this page carries
+        /// a paint block above the rows and so has less height to spend on them.
+        ///
+        /// <para><b>The rows moved to make room for the pager, and that is the one visible
+        /// change on this page.</b> They sat at 404 and stepped by 54, which left the last of
+        /// three running to 561 - under the footer rule at 572 but straight through the strip
+        /// that turns the page. Starting at 392 and stepping by 48 puts the third row's foot
+        /// at 532, clear of the strip, and keeps the capacity at three: the alternative was
+        /// to leave the geometry alone and let this page hold two rows, which would have
+        /// split today's three parts across two pages to buy a control nothing yet needs.</para>
+        /// </summary>
+        private const float FittingRowTop = 392f;
+
+        /// <summary>The step between two fitting rows.</summary>
+        private const float FittingRowStep = 48f;
+
+        /// <summary>One fitting row's height.</summary>
+        private const float FittingRowHeight = 44f;
+
+        /// <summary>
+        /// How many parts the fitting counter draws on one page, derived from its own rows
+        /// against the same ceiling every other list is held to.
+        /// </summary>
+        public static int FittingRowCapacity =>
+            ListPaging.RowCapacity(FittingRowTop, FittingRowStep, FittingRowHeight,
+                RowCeilingY);
 
         /// <summary>
         /// The bodywork counter: what state the car being driven is in, what putting it right
@@ -950,22 +1140,28 @@ namespace DripKings.MVP
         /// Both come from <see cref="DayWork"/>, so the screen cannot word the clock or the
         /// ceiling its own way.</para>
         ///
-        /// <para>Same geometry as the parts and cars lists, off the same two constants, so
-        /// <see cref="CatalogRowCapacity"/> is a true statement about this list too — a fourth
-        /// round added without a second page fails the gate rather than being found in a
-        /// screenshot.</para>
+        /// <para>Same geometry as the parts and cars lists, off the same constants, so
+        /// <see cref="CatalogRowCapacity"/> is a true statement about this list too — and a
+        /// fourth round now lands on a second page rather than being clamped out of sight,
+        /// which is what the <c>Mathf.Min</c> here used to do to it.</para>
         /// </summary>
         private void DrawDayWork(RectTransform root)
         {
-            int rows = Mathf.Min(DayWork.Count, CatalogRowCapacity);
-            for (int i = 0; i < rows; i++)
+            int page = PageOf(PagedList.DayWork);
+            int capacity = ListCapacity(PagedList.DayWork);
+            int first = ListPaging.FirstRow(page, DayWork.Count, capacity);
+            int rows = ListPaging.RowsOnPage(page, DayWork.Count, capacity);
+
+            for (int slot = 0; slot < rows; slot++)
             {
+                int i = first + slot;
                 DayWork.Job job = DayWork.At(i);
                 int index = i;
-                float y = RowTop + i * RowStep;
+                float y = RowTop + slot * RowStep;
                 bool going = DayWork.CanTake(i);
 
-                DripKingsUi.Panel(root, "Round " + i, 154f, y, 970f, 61f, DripKingsUi.Tile);
+                DripKingsUi.Panel(root, "Round " + i, 154f, y, 970f, RowHeight,
+                    DripKingsUi.Tile);
                 DripKingsUi.Label(root, "Round Name " + i, 171f, y + 5f, 520f, 30f, job.Name, 21,
                     DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
                 DripKingsUi.Label(root, "Round Note " + i, 171f, y + 34f, 620f, 22f,
@@ -984,9 +1180,11 @@ namespace DripKings.MVP
                         TextAlignmentOptions.Center, FontStyles.Bold, false);
             }
 
-            DripKingsUi.Label(root, "Day Work Note", 168f, 543f, 950f, 23f, DayWork.BoardNotice,
+            DripKingsUi.Label(root, "Day Work Note", NoticeX, 543f,
+                NoticeWidth(Pages(PagedList.DayWork), 950f), 23f, DayWork.BoardNotice,
                 13, DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
                 false);
+            PagerStrip(root, "Day Work", PagedList.DayWork);
         }
 
         /// <summary>

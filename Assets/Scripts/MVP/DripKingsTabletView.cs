@@ -138,11 +138,73 @@ namespace DripKings.MVP
         public ForSaleCategory CurrentForSaleCategory { get; private set; } =
             ForSaleCategory.Index;
 
+        /// <summary>
+        /// Every list on the tablet that is longer than its screen can be, named per screen
+        /// rather than per catalogue.
+        ///
+        /// <para><b>Per screen is the decision, and it is the one thing here that could have
+        /// gone the obvious way.</b> One catalogue - parts - is drawn on three pages: D-BAY,
+        /// DAUTO ZONE and the DEP BOYS fitting counter. A page index held against the
+        /// catalogue would mean paging D-BAY to page two silently turns the other two, so a
+        /// player who walks from one shop to the next finds it open at page two with nothing
+        /// on screen saying why. A page is where a reader is standing, and a reader stands on
+        /// a screen, not in a catalogue.</para>
+        ///
+        /// <para>One enum and one array rather than five fields, so a sixth list is an entry
+        /// here instead of a field plus edits wherever the others are read.</para>
+        /// </summary>
+        public enum PagedList { DBayParts, DBayCars, DAutoZone, DepBoysFitting, DayWork }
+
         /// <summary>Raised whenever the visible app changes, so the view can rebuild.</summary>
         public event Action Changed;
 
         private string notice = "All shops are fictional. Purchases use local game credits only.";
         private int selectedPaint = -1;
+
+        /// <summary>
+        /// Which page of each list is in view. Not persisted, deliberately, where the chosen
+        /// track and the pump markup are: those are a player's decisions and this is where
+        /// they happen to be standing. A save that reopened a shop on page three of a list
+        /// that has since shrunk to one page would be restoring a position, not a choice.
+        /// </summary>
+        private readonly int[] listPage =
+            new int[Enum.GetValues(typeof(PagedList)).Length];
+
+        /// <summary>
+        /// Which page of a list is in view, clamped against the list as it stands now. Reads
+        /// rather than writes do the clamping, so a part sold or a listing withdrawn cannot
+        /// leave a player looking at a page that is no longer there and no list has to tell
+        /// the pager it changed.
+        /// </summary>
+        public int PageOf(PagedList list)
+        {
+            if (!Enum.IsDefined(typeof(PagedList), list)) return 0;
+            return ListPaging.ClampPage(listPage[(int)list], ListCount(list),
+                ListCapacity(list));
+        }
+
+        /// <summary>
+        /// Turns a list one page forward or back. Refuses a list that is not one and changes
+        /// nothing, the same way the four section verbs refuse a section that is not one.
+        ///
+        /// <para>A turn past either end is refused rather than clamped silently, because the
+        /// pager only draws the button for a page that exists: a turn arriving from nowhere
+        /// is a caller's bug and honouring it would hide that bug behind a screen that looks
+        /// right. What a player can press and what this will do are the same set.</para>
+        /// </summary>
+        public void TurnPage(PagedList list, int delta)
+        {
+            if (!Enum.IsDefined(typeof(PagedList), list)) return;
+            if (delta == 0) return;
+
+            int count = ListCount(list);
+            int capacity = ListCapacity(list);
+            int target = ListPaging.ClampPage(listPage[(int)list], count, capacity) + delta;
+            if (target < 0 || target >= ListPaging.PageCount(count, capacity)) return;
+
+            listPage[(int)list] = target;
+            Changed?.Invoke();
+        }
 
         /// <summary>
         /// Opens an app, and for CLASSIFIEDS winds its tree back to the index on the way in.

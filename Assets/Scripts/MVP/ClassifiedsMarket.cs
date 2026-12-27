@@ -84,9 +84,14 @@ namespace DripKings.MVP
         // would have grown it. Three reasons, in order of consequence. CustomerFlow.NeedFor is
         // a modulus over PartCount, so a fourth listing changes what every simulated customer
         // arrives wanting, and the 180-day sweep table two runs built the demand finding on
-        // would quietly become a different table. DripKingsTabletView.CatalogRowCapacity is
-        // three, pinned by the gate so a fourth row fails a suite instead of being found in a
-        // screenshot. And part ownership is still keyed off the index below, which five runs
+        // would quietly become a different table. THE SCREEN IS NO LONGER ONE OF THE REASONS:
+        // the three parts screens drew a fixed three rows and a fourth would have run through
+        // the footer rule, which the gate held with a tripwire against this catalogue's own
+        // length; they now draw a page at a time with a pager, so a fourth listing lands on a
+        // second page and the gate checks that paging reaches it instead. The two reasons
+        // either side of this one still stand, and they are the ones that matter: a fourth
+        // listing still moves the demand table and still rewrites ownership.
+        // Part ownership is still keyed off the index below, which five runs
         // have flagged: inserting or reordering an entry rewrites what every existing save
         // owns, and a resale price now makes that cost money. Fitment mattering needs two
         // fitments among the listings that exist, not more listings; content is cheap to add
