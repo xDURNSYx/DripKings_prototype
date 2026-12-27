@@ -1,29 +1,12 @@
 # Agent queue
 
-> **BLOCKED — the queue has produced no code for ten scheduled runs, and needs one line from you.**
-> The topmost unchecked item, *Break the tablet into sections and subsections*, says to settle one
-> question with the owner before starting: **does CLASSIFIEDS absorb D-BAY, D AUTO ZONE and DK JOBS,
-> or sit beside them?** A decision in that exact shape was posted on the spec doc on 21 Dec
-> (`#b6933527-c01b`), but every write a run makes to that doc is attributed to your account, so a run
-> cannot tell your answer from another run's and has refused to act on it. Rule 1 has no escape
-> hatch, so the two reachable items below it (**paint shop**, **leasing**) stay untouched too.
-> Four ways out, any one of which ends this: confirm the comment is yours in the chat session;
-> **paste the answer into the scheduled task's own prompt, which is the one channel a run can
-> authenticate and cannot write — one line there and the next fire acts on it**; amend rule 1 to let a
-> run skip an owner-blocked item; or split the item so the nav tree waits and the paging list
-> proceeds. Until then each fire costs a 2-minute Unity gate and commits only a log entry — consider
-> pausing the scheduled task. This banner changes no rule and no item; delete it once the item is
-> unblocked. Added by the tenth run, 2026-12-21; fourth exit added by the twelfth, 2026-12-22.
-> **One theory of the silence, from the thirteenth run, 2026-12-22:** this task sends push only —
-> `email` is off in its notification settings. Turning email on for this task is one click and would
-> make the next ask persist; it is yours to click, not a run's.
-> **Corrected by the fifteenth run, 2026-12-24:** that is no longer a sufficient explanation. You were
-> at the machine at 22:16 on 23 Dec, seven minutes after the fourteenth run committed, with this banner
-> and `AGENT_LOG.md` in the tree you were working in. **So here is the cheapest exit, which is not the
-> one above:** you do not have to answer the topology question at all. One line amending rule 1, or
-> moving this item's nav-tree half into the Owner decisions section below, releases **paint shop as a
-> business** — which does not depend on the tablet topology in any way and has been reachable, and
-> untouched, for fourteen runs.
+> **UNBLOCKED, 2026-12-27.** The owner answered the tablet topology question directly in this file and
+> in the scheduled task's own stored prompt — the two channels a run can authenticate, per the previous
+> version of this banner. The earlier doc comment (`#b6933527-c01b`) was `via: mcp` and still carries no
+> weight on its own; it is superseded, not confirmed. See the head item below for the decision, and the
+> new section after it for the larger hub redesign that came with it. Do not re-open the topology
+> question or re-litigate the twenty-four blocked-run history; the log entries from 2026-12-21 through
+> 2026-12-27 carry that and nothing here changes.
 
 Ordered work list for unattended runs. Take the **topmost unchecked item**, do only
 that item, verify, commit, append to `AGENT_LOG.md`, stop. One item per run is a
@@ -746,36 +729,63 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       with `TUNING` unchanged at 139 so the 180-day table reads the same. DK JOBS grew a third
       page (PUMPS) because the careers row had no room; the tab geometry is now spelled once
       and the heading's rect stops short of it, so a fourth page fails the gate. See the log.
-- [ ] **Break the tablet into sections and subsections.** Owner's words: the tablet does not
-      have to have any cramped pages, break it down into more pages for more sections.
-      CLASSIFIEDS opens HELP WANTED, FOR SALE, FOR LEASE, CLUBS, SOCIAL MEDIA; FOR SALE opens
-      AUTO, AUTO PARTS, BUSINESS; any section can break down again.
-      **More pages is not what fixes the cramping, and on its own it multiplies it.** Every
-      list on this tablet is a fixed count of fixed-height rows at hand-typed pixel
-      coordinates: the careers page had to be re-laid to fit a third row, and
-      `CatalogRowCapacity` is three, pinned by the gate so a fourth row fails a suite rather
-      than being found in a screenshot. Twelve pages built the same way each break at their
-      own fourth row. So the nav tree and a list that pages or scrolls are one job, not two.
-      **And give the gate the assertion that would have caught this by itself**: every row a
-      page draws sits above the footer rule. Batch mode has no eyes, which is why the careers
-      re-lay above had to be checked by hand; a layout invariant makes cramping fail a suite
-      instead.
-      Settle with the owner before starting: whether CLASSIFIEDS absorbs D-BAY, D AUTO ZONE
-      and DK JOBS or sits beside them. Those three already are cars for sale, parts for sale
-      and help wanted, so beside them means two routes to one screen, which the cycle table's
-      own rule treats as a defect.
-      **Half of it landed on 2026-12-19 and the item stays open.** The gate assertion this
-      item asks for is built and is not waiting on the owner: whichever way the nav tree goes,
-      no page may draw through the footer rule. `LAYOUT` renders all ten pages for real, in a
-      fresh save and an owner's, and walks every rect they produce; a row that falls past the
-      rule now fails a suite instead of being found in a screenshot, which was checked by
-      moving the rule 12 px and watching it fail. **The nav tree and the paging list were not
-      started, and must not be until the owner answers the question above** — it decides how
-      many apps exist, so guessing it is a guess a later run has to unpick twice over. What a
-      run found on the way: the parts lists on three screens draw every listing with no clamp,
-      so the capacity the queue believed was pinned was pinned for cars and rounds only; the
-      tripwire for that now lives in `LAYOUT` rather than in a `Mathf.Min`, because clamping
-      would hide a part a player owns. See the log entry.
+- [ ] **Break the tablet into sections and subsections — nav tree decided, item resized.**
+      Owner's words, 2026-12-20 chat session, confirmed and expanded 2026-12-27: **CLASSIFIEDS
+      absorbs D-BAY, D AUTO ZONE and DK JOBS.** Retire those three app names; their listings
+      become CLASSIFIEDS subsections — HELP WANTED, FOR SALE (opening AUTO, AUTO PARTS,
+      BUSINESS), FOR LEASE, CLUBS, SOCIAL MEDIA — any section breaking down again as before.
+      This answer lives here and in the scheduled task's own stored prompt, the two channels a
+      run can authenticate directly. The earlier doc comment `#b6933527-c01b` was `via: mcp`
+      and still carries no weight; do not act on it and do not re-ask this question.
+      **Twenty-four runs (log, 2026-12-21 through 2026-12-27) independently found the item too
+      large for one run** — a 1,024-line, 62 KB file, 54 hand-typed `new Rect(` sites, ten
+      pages — and that finding stands. Take it as the three pieces below, topmost first, each
+      its own run, verified and committed on its own:
+      1. **Nav tree skeleton.** Build CLASSIFIEDS with the subsections above. The `LAYOUT`
+         suite's footer-rule assertion (built 2026-12-19) must keep passing for every page.
+      2. **Paging or scrolling list.** Replace the fixed-row-count pages (`CatalogRowCapacity`
+         and its siblings) with real paging or scrolling, so a fourth listing does not need a
+         fourth hand-laid screen. The parts lists on three screens already draw every listing
+         with no clamp — checked by the twelfth-ish run and tripwired in `LAYOUT` rather than
+         a `Mathf.Min`, because clamping would hide a part a player owns.
+      3. **Retire the D-BAY / D AUTO ZONE / DK JOBS tablet-home entries** once their listings
+         live under CLASSIFIEDS, and update `Docs/TABLET_APPS.md` to match — it is stale since
+         2026-11-26 and still describes the old five-app layout.
+      No further reasoning about why this was blocked belongs in a future log entry; the
+      history is settled and the log entries carrying it should not be re-argued.
+
+## Hub and tablet as the main menu
+
+Owner's words, 2026-12-27 chat session (not a doc comment). The tablet is reached from the
+garage and becomes the game's main menu, titled with the game's main sections:
+- **FREE ROAM** — choose one of your owned cars, rent a car, or call a taxi/Uber.
+- **CIRCUIT RACES** — pick a race to sign up for from upcoming events. Wraps the existing
+  `CircuitRacing` card; this is a tablet page onto it, not new race logic.
+- **SOCIAL MEDIA** — join clubs, or share progress (Facebook-style). Nothing like this exists
+  in the codebase yet.
+- **NEWS** — upcoming changes, bug fixes and updates. Renamed from DK GAZETTE; mostly static.
+- **CLASSIFIEDS** — jobs, help wanted, marketplace. This is the item above, already decided
+  and sized.
+
+Whether the hub's existing GARAGE / CIRCUIT / THE HANGOUT lanes stay as direct shortcuts
+alongside the tablet, or fold entirely into it, is left to whoever builds the nav tree skeleton
+above — the owner's words only commit to the tablet being reachable from the garage and
+carrying these five sections, not to deleting the hub's other lanes.
+
+**FREE ROAM and SOCIAL MEDIA are not sized, and must not be started blind.** Unlike CIRCUIT
+RACES and NEWS, which wrap something that already exists, a rental car, a taxi/Uber call, and
+a social-media/clubs system have no existing code to wrap. Before a run takes either, size it
+the way the tenth-through-twenty-fourth runs sized the tablet item above: find what already
+exists (there is none), state the business in insertions-and-files terms the way the gas
+station's two-commit, 3,026-insertion history does for "X as a business," and split it into
+run-sized pieces rather than taking it whole. Until sized, these sit below paint shop, property
+listings and leasing in run order.
+
+- [ ] **Size FREE ROAM** (own car / rental car / taxi-Uber) and add its run-sized pieces to
+      this queue. Do not implement anything in the same run that does the sizing.
+- [ ] **Size SOCIAL MEDIA** (clubs / share progress) and add its run-sized pieces to this
+      queue. Do not implement anything in the same run that does the sizing.
+
 - [ ] **Paint shop as a business.** Purchasable; the garage already has paint pricing.
 - [ ] **Property listings.** For sale and for lease, appearing and disappearing over
       time, so property is watched for rather than unlocked by a balance.
