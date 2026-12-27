@@ -66,6 +66,7 @@ namespace DripKings.MVP
                     case App.DAutoZone: DrawPartsStore(page); break;
                     case App.Jobs: DrawJobs(page); break;
                     case App.Gazette: DrawGazette(page); break;
+                    case App.Classifieds: DrawClassifieds(page); break;
                 }
             }
 
@@ -86,7 +87,21 @@ namespace DripKings.MVP
             // Every tile is named from AppTitle and AppSubtitle rather than from a literal
             // here, so the launcher and the day/night table cannot disagree about what a
             // player can press. See DripKingsTabletView.AppTitle.
-            AppTile(root, 155f, 308f, App.DBay, new Color32(59, 107, 153, 255));
+            // CLASSIFIEDS stands in the slot D-BAY had, and that is a swap rather than an
+            // addition because the launcher has no seventh slot: two rows of three tiles run
+            // to the cue strip at 545 and the footer rule at 572, and the third slot of the
+            // second row is the beta tester's credit panel in the build this queue is for.
+            // The alternatives were worse. A four-column grid would narrow every tile to 232,
+            // and the tile it would squeeze hardest is the one carrying the statement that
+            // credits have no real-world value - the one notice this file says in as many
+            // words may not be traded for space. A tile drawn only in a non-tester build would
+            // leave CLASSIFIEDS unreachable in the beta player.
+            //
+            // D-BAY is not retired here - that is the third piece of this item, and its app,
+            // its pages and its listings are untouched. What moves is where a player presses
+            // to reach it: FOR SALE / AUTO and AUTO PARTS open it, which is the tree the item
+            // exists to build doing the job it was built for.
+            AppTile(root, 155f, 308f, App.Classifieds, new Color32(59, 107, 153, 255));
             AppTile(root, 491f, 308f, App.DepBoys, new Color32(161, 91, 62, 255));
             AppTile(root, 827f, 308f, App.DAutoZone, new Color32(85, 132, 96, 255));
             AppTile(root, 155f, 434f, App.Jobs, new Color32(99, 82, 149, 255));
@@ -281,6 +296,39 @@ namespace DripKings.MVP
         /// rect reaching underneath the tabs.
         /// </summary>
         public static float HeaderTitleWidth => LeftmostTabX - HeaderTitleGap - 150f;
+
+        // -------------------------------------------------------------------- nav rows
+
+        /// <summary>
+        /// How many nav rows a menu page may draw, and the geometry they sit on.
+        ///
+        /// <para>A second row geometry beside <see cref="CatalogRowCapacity"/> rather than a
+        /// reuse of it, because the two measure different things: a catalogue row carries a
+        /// price, a badge and up to three buttons and is 66 apart, while a nav row carries a
+        /// name and one button and is 48. Five of these fit where three of those do, which is
+        /// the whole reason CLASSIFIEDS can be a tree at all - its five sections would not fit
+        /// as catalogue rows and cannot fit as tabs, which cap at
+        /// <see cref="TabCapacity"/>.</para>
+        ///
+        /// <para>Stated as a number the gate can read, as the catalogue capacity is: the last
+        /// row runs to <c>330 + 4*48 + 42 = 564</c> against a footer rule at 572, so a sixth
+        /// section needs a page to go on before it is added rather than being discovered as a
+        /// row drawn through the rule.</para>
+        /// </summary>
+        public const int NavRowCapacity = 5;
+
+        private const float NavRowTop = 330f;
+        private const float NavRowStep = 48f;
+        private const float NavRowHeight = 42f;
+
+        /// <summary>Where a nav row sits, counted from the top of the menu.</summary>
+        public static float NavRowY(int slot) => NavRowTop + slot * NavRowStep;
+
+        /// <summary>
+        /// The lowest point any nav row reaches, derived rather than typed so the gate's
+        /// footer-rule assertion and this geometry cannot drift apart.
+        /// </summary>
+        public static float NavRowsBottom => NavRowY(NavRowCapacity - 1) + NavRowHeight;
 
         private void DrawMarket(RectTransform root)
         {
@@ -1103,6 +1151,227 @@ namespace DripKings.MVP
                 "Live player news and event submissions are planned—not yet online.", 16,
                 DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
         }
+
+        // ------------------------------------------------------------------ classifieds
+
+        /// <summary>
+        /// CLASSIFIEDS: the nav tree the owner decided on, as a skeleton.
+        ///
+        /// <para><b>What this is and is not.</b> It is the tree - five sections, three
+        /// categories under FOR SALE, a page for each and a way back up from every one of
+        /// them. It is not the listings: those still live under D-BAY, DAUTO ZONE and DK JOBS,
+        /// and moving them is the second and third pieces of this queue item. Every leaf page
+        /// says which app is still holding its listings and carries a button that opens it,
+        /// so nothing a player could reach before this run is harder to reach after it.</para>
+        ///
+        /// <para><b>Why a menu and not a tab row.</b> See <see cref="ClassifiedsSection"/>:
+        /// five sections against a <see cref="TabCapacity"/> of three, and one of the five
+        /// breaking down again.</para>
+        /// </summary>
+        private void DrawClassifieds(RectTransform root)
+        {
+            ClassifiedsSection section = CurrentClassifiedsSection;
+            if (section == ClassifiedsSection.Index)
+            {
+                DrawClassifiedsIndex(root);
+                return;
+            }
+
+            if (section == ClassifiedsSection.ForSale &&
+                CurrentForSaleCategory == ForSaleCategory.Index)
+            {
+                DrawForSaleIndex(root);
+                return;
+            }
+
+            DrawClassifiedsLeaf(root, section, CurrentForSaleCategory);
+        }
+
+        /// <summary>
+        /// The root of the tree: one row per section, each opening a page.
+        ///
+        /// <para>The rows are drawn from the enum rather than from a list written here, so a
+        /// section that exists is a row a player can press and a row a player presses is a
+        /// section that exists. <c>Index</c> is skipped because it is this page.</para>
+        /// </summary>
+        private void DrawClassifiedsIndex(RectTransform root)
+        {
+            Header(root, AppTitle(App.Classifieds),
+                "Jobs, help wanted and the marketplace, in one place.");
+
+            int slot = 0;
+            foreach (ClassifiedsSection section in
+                     Enum.GetValues(typeof(ClassifiedsSection)))
+            {
+                if (section == ClassifiedsSection.Index) continue;
+                ClassifiedsSection target = section;
+                NavRow(root, slot++, SectionTitle(section), SectionRowNote(section),
+                    () => OpenClassifiedsSection(target));
+            }
+        }
+
+        /// <summary>
+        /// The FOR SALE index: AUTO, AUTO PARTS and BUSINESS, plus the way back out to the
+        /// section list. Three rows where the capacity is five, which is the room the next
+        /// category goes in.
+        /// </summary>
+        private void DrawForSaleIndex(RectTransform root)
+        {
+            Header(root, SectionTitle(ClassifiedsSection.ForSale),
+                "Cars, parts and businesses listed across the district.");
+            UpTab(root, "Sections Tab", TabX(0), "SECTIONS");
+
+            int slot = 0;
+            foreach (ForSaleCategory category in Enum.GetValues(typeof(ForSaleCategory)))
+            {
+                if (category == ForSaleCategory.Index) continue;
+                ForSaleCategory target = category;
+                NavRow(root, slot++, CategoryTitle(category), CategoryRowNote(category),
+                    () => OpenForSaleCategory(target));
+            }
+        }
+
+        /// <summary>
+        /// A leaf of the tree: the section or category a player walked down to, what is going
+        /// to live there, and - where those listings exist today under another app - a button
+        /// that opens the app still holding them.
+        ///
+        /// <para><b>The button is what keeps this honest.</b> A skeleton page that only said
+        /// "coming later" would be a dead end, and a dead end reached by taking a tile off the
+        /// launcher is a regression however good the tree behind it is. Three of these seven
+        /// pages therefore open a real app, and the LAYOUT suite lists those apps' pages as
+        /// routes a player can still press.</para>
+        /// </summary>
+        private void DrawClassifiedsLeaf(RectTransform root, ClassifiedsSection section,
+            ForSaleCategory category)
+        {
+            bool inForSale = section == ClassifiedsSection.ForSale;
+            string title = inForSale ? CategoryTitle(category) : SectionTitle(section);
+
+            Header(root, title, inForSale
+                ? SectionTitle(ClassifiedsSection.ForSale) + " · " + CategoryTitle(category)
+                : AppTitle(App.Classifieds) + " · " + title);
+
+            // The walk back up, one step at a time: a category page offers FOR SALE and the
+            // section list, a section page offers the section list alone. Two tabs at most
+            // against a capacity of three, so the heading keeps its room.
+            if (inForSale)
+                UpTab(root, "For Sale Tab", TabX(1), SectionTitle(ClassifiedsSection.ForSale));
+            UpTab(root, "Sections Tab", TabX(0), "SECTIONS");
+
+            float y = NavRowY(0);
+            DripKingsUi.Panel(root, "Leaf Row", 154f, y, 970f, 112f, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Leaf Title", 172f, y + 8f, 700f, 30f,
+                "NOTHING LISTED HERE YET", 20, DripKingsUi.Cream,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Leaf Note", 172f, y + 42f, 930f, 26f,
+                NoticeForClassifieds(section, category), 15, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+            App holder = HolderOf(section, category);
+            if (holder == App.Classifieds) return;
+
+            DripKingsUi.Label(root, "Leaf Holder Note", 172f, y + 68f, 500f, 24f,
+                "Its listings are still under " + AppTitle(holder) + ".", 14,
+                DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            DripKingsUi.SmallButton(root, "Leaf Open Holder", 900f, y + 70f, 206f, 30f,
+                "OPEN " + AppTitle(holder), () => OpenHolder(section, category));
+        }
+
+        /// <summary>
+        /// Which app still holds a leaf's listings, or <c>Classifieds</c> for a leaf whose
+        /// listings do not exist anywhere yet. AUTO PARTS is listed in two apps and names
+        /// D-BAY, because that is the one a player can also sell a part back to - the escape
+        /// hatch the day/night table keeps the tablet open for.
+        /// </summary>
+        private static App HolderOf(ClassifiedsSection section, ForSaleCategory category)
+        {
+            if (section == ClassifiedsSection.HelpWanted) return App.Jobs;
+            if (section != ClassifiedsSection.ForSale) return App.Classifieds;
+
+            switch (category)
+            {
+                case ForSaleCategory.Auto: return App.DBay;
+                case ForSaleCategory.AutoParts: return App.DBay;
+                case ForSaleCategory.Business: return App.Jobs;
+                default: return App.Classifieds;
+            }
+        }
+
+        /// <summary>
+        /// Opens the app holding a leaf's listings, on the page those listings are on: a part
+        /// is on D-BAY's parts page, a car on its cars page, a position on the day-work board
+        /// and a business on the careers page. Walking a player to the app and leaving them on
+        /// whichever page it opened last would be half a route.
+        /// </summary>
+        private void OpenHolder(ClassifiedsSection section, ForSaleCategory category)
+        {
+            App holder = HolderOf(section, category);
+            if (holder == App.Classifieds) return;
+
+            OpenApp(holder);
+            if (holder == App.DBay)
+                OpenDBaySection(category == ForSaleCategory.Auto
+                    ? DBaySection.Cars
+                    : DBaySection.Parts);
+            else if (holder == App.Jobs)
+                OpenJobsSection(section == ClassifiedsSection.HelpWanted
+                    ? JobsSection.DayWork
+                    : JobsSection.Careers);
+        }
+
+        /// <summary>The line on a section's row in the index: what is in it, in three words.</summary>
+        private static string SectionRowNote(ClassifiedsSection section)
+        {
+            switch (section)
+            {
+                case ClassifiedsSection.HelpWanted: return "Day work and positions";
+                case ClassifiedsSection.ForSale: return "Cars, parts, businesses";
+                case ClassifiedsSection.ForLease: return "Nothing listed yet";
+                case ClassifiedsSection.Clubs: return "Not built yet";
+                case ClassifiedsSection.SocialMedia: return "Not built yet";
+                default: return "";
+            }
+        }
+
+        /// <summary>The line on a category's row in the FOR SALE index.</summary>
+        private static string CategoryRowNote(ForSaleCategory category)
+        {
+            switch (category)
+            {
+                case ForSaleCategory.Auto: return "Cars from local sellers";
+                case ForSaleCategory.AutoParts: return "Parts and upgrades";
+                case ForSaleCategory.Business: return "Shops and forecourts";
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// One row of a menu page: what it opens, a line saying what is in it, and the button
+        /// that goes there. The whole row is 42 high and 48 apart, which is what lets five of
+        /// them sit between the heading and the footer rule - see <see cref="NavRowCapacity"/>.
+        /// </summary>
+        private static void NavRow(RectTransform root, int slot, string label, string note,
+            UnityEngine.Events.UnityAction onOpen)
+        {
+            float y = NavRowY(slot);
+            DripKingsUi.Panel(root, label + " Row", 154f, y, 970f, NavRowHeight,
+                DripKingsUi.Tile);
+            DripKingsUi.Label(root, label + " Title", 172f, y + 6f, 400f, 30f, label, 20,
+                DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, label + " Note", 580f, y + 8f, 420f, 26f, note, 14,
+                DripKingsUi.Muted, TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
+            DripKingsUi.SmallButton(root, label + " Open", 1020f, y + 7f, 88f, 28f, "OPEN",
+                onOpen);
+        }
+
+        /// <summary>
+        /// A step back up the tree, drawn where a page tab would be. Never marked as the page
+        /// in view, because it is not a page: <see cref="PageTab"/>'s gold marker says "you
+        /// are here" and a back control saying that would be a lie.
+        /// </summary>
+        private void UpTab(RectTransform root, string name, float x, string label) =>
+            PageTab(root, name, x, TabRow, false, label, GoUpClassifieds);
 
         // ---------------------------------------------------------------------- helpers
 

@@ -70,6 +70,47 @@ namespace DripKings.EditorTools
             ("DK JOBS / PUMPS", t => Open(t, DripKingsTabletView.App.Jobs,
                 () => t.OpenJobsSection(DripKingsTabletView.JobsSection.Pumps))),
             ("DK GAZETTE", t => Open(t, DripKingsTabletView.App.Gazette, null)),
+
+            // CLASSIFIEDS is a tree rather than a tab row, so its pages are listed as the
+            // walk down to them: opening the app lands on the index, a section is one press
+            // from there, and a FOR SALE category is two. Written as the presses a player
+            // makes rather than as a draw call, which is this array's own rule - a page that
+            // cannot be walked to may not be listed here.
+            ("CLASSIFIEDS / INDEX", t => Open(t, DripKingsTabletView.App.Classifieds, null)),
+            ("CLASSIFIEDS / HELP WANTED", t => Open(t,
+                DripKingsTabletView.App.Classifieds,
+                () => t.OpenClassifiedsSection(
+                    DripKingsTabletView.ClassifiedsSection.HelpWanted))),
+            ("CLASSIFIEDS / FOR SALE", t => Open(t, DripKingsTabletView.App.Classifieds,
+                () => t.OpenClassifiedsSection(
+                    DripKingsTabletView.ClassifiedsSection.ForSale))),
+            ("CLASSIFIEDS / FOR SALE / AUTO", t => Open(t,
+                DripKingsTabletView.App.Classifieds, () =>
+                {
+                    t.OpenClassifiedsSection(DripKingsTabletView.ClassifiedsSection.ForSale);
+                    t.OpenForSaleCategory(DripKingsTabletView.ForSaleCategory.Auto);
+                })),
+            ("CLASSIFIEDS / FOR SALE / AUTO PARTS", t => Open(t,
+                DripKingsTabletView.App.Classifieds, () =>
+                {
+                    t.OpenClassifiedsSection(DripKingsTabletView.ClassifiedsSection.ForSale);
+                    t.OpenForSaleCategory(DripKingsTabletView.ForSaleCategory.AutoParts);
+                })),
+            ("CLASSIFIEDS / FOR SALE / BUSINESS", t => Open(t,
+                DripKingsTabletView.App.Classifieds, () =>
+                {
+                    t.OpenClassifiedsSection(DripKingsTabletView.ClassifiedsSection.ForSale);
+                    t.OpenForSaleCategory(DripKingsTabletView.ForSaleCategory.Business);
+                })),
+            ("CLASSIFIEDS / FOR LEASE", t => Open(t, DripKingsTabletView.App.Classifieds,
+                () => t.OpenClassifiedsSection(
+                    DripKingsTabletView.ClassifiedsSection.ForLease))),
+            ("CLASSIFIEDS / CLUBS", t => Open(t, DripKingsTabletView.App.Classifieds,
+                () => t.OpenClassifiedsSection(
+                    DripKingsTabletView.ClassifiedsSection.Clubs))),
+            ("CLASSIFIEDS / SOCIAL MEDIA", t => Open(t, DripKingsTabletView.App.Classifieds,
+                () => t.OpenClassifiedsSection(
+                    DripKingsTabletView.ClassifiedsSection.SocialMedia))),
         };
 
         private static void Open(DripKingsTabletView tablet, DripKingsTabletView.App app,
@@ -95,6 +136,27 @@ namespace DripKings.EditorTools
                 Check(DripKingsTabletView.CatalogRowCapacity >= 1,
                     "a list can draw at least one row");
                 Check(ScreenRight > ScreenLeft, "the slate has width");
+
+                // The nav tree's own capacity, as arithmetic beside the render walk below.
+                // The walk already measures what the five rows land on, so this adds the one
+                // thing a walk cannot say: that the capacity is a true statement about the
+                // geometry rather than a number that happens to be right for the sections
+                // there are today. A sixth CLASSIFIEDS section fails here first, which is a
+                // clearer failure than the row that would run through the rule.
+                Check(DripKingsTabletView.NavRowsBottom <= DripKingsTabletView.FooterRuleY,
+                    "the nav rows fit above the footer rule: " +
+                    DripKingsTabletView.NavRowCapacity + " rows run to " +
+                    DripKingsTabletView.NavRowsBottom.ToString("0.#") +
+                    ", the rule is at " + DripKingsTabletView.FooterRuleY);
+                Check(SectionCount() <= DripKingsTabletView.NavRowCapacity,
+                    "the CLASSIFIEDS sections fit one menu: " + SectionCount() +
+                    " sections against a capacity of " +
+                    DripKingsTabletView.NavRowCapacity +
+                    ". The index draws every section, so a further one needs paging or a " +
+                    "page of its own before it is added");
+                Check(CategoryCount() <= DripKingsTabletView.NavRowCapacity,
+                    "the FOR SALE categories fit one menu: " + CategoryCount() +
+                    " against a capacity of " + DripKingsTabletView.NavRowCapacity);
 
                 // The three catalogues the row lists are drawn from. Cars and day-work rounds
                 // clamp to the capacity; the three screens that draw parts - D-BAY, DAUTO ZONE
@@ -284,6 +346,18 @@ namespace DripKings.EditorTools
             // repair suite's business, not this one's.
             CarOwnership.SetConditionOf(CarOwnership.ActiveCarId, 500);
         }
+
+        /// <summary>
+        /// How many rows the CLASSIFIEDS index draws: every section but the index itself,
+        /// counted off the enum the page is drawn from rather than from a number written here,
+        /// so adding a section moves this count the same turn it moves the screen.
+        /// </summary>
+        private static int SectionCount() =>
+            Enum.GetValues(typeof(DripKingsTabletView.ClassifiedsSection)).Length - 1;
+
+        /// <summary>How many rows the FOR SALE index draws, counted the same way.</summary>
+        private static int CategoryCount() =>
+            Enum.GetValues(typeof(DripKingsTabletView.ForSaleCategory)).Length - 1;
 
         private static void Clear(RectTransform root)
         {

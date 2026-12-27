@@ -12,7 +12,14 @@ namespace DripKings.MVP
     /// </summary>
     public sealed partial class DripKingsTabletView : MonoBehaviour
     {
-        public enum App { Home, DBay, DepBoys, DAutoZone, Jobs, Gazette }
+        /// <summary>
+        /// The apps on the slate. <c>Classifieds</c> is appended rather than slotted in
+        /// beside the three it is going to absorb, so no existing member changes its ordinal:
+        /// nothing saves an app today, but <c>DayNightCycleSmokeTests.PlayerRoutes</c> walks
+        /// this enum to build the list of routes a player can press, and a renumbering would
+        /// be a silent change to what that walk compares.
+        /// </summary>
+        public enum App { Home, DBay, DepBoys, DAutoZone, Jobs, Gazette, Classifieds }
 
         /// <summary>
         /// What D-BAY is showing. The paper now carries cars as well as parts and the screen
@@ -62,6 +69,33 @@ namespace DripKings.MVP
         /// </summary>
         public enum ServiceSection { Fitting, Bodywork }
 
+        /// <summary>
+        /// What CLASSIFIEDS is showing. The owner's decision of 2026-12-20, confirmed
+        /// 2026-12-27: CLASSIFIEDS absorbs D-BAY, DAUTO ZONE and DK JOBS, and their listings
+        /// become its subsections.
+        ///
+        /// <para><b>An index member rather than a tab row, and that is the shape decision this
+        /// item turns on.</b> Every app that grew a second page here grew it as a tab beside
+        /// the heading, and <see cref="TabCapacity"/> is three — what the heading leaves room
+        /// for, and a figure the gate fails a fourth tab against. This app has five sections
+        /// and one of them breaks down into three more, so tabs cannot carry it: the nav is a
+        /// page of rows that opens a page, with <c>Index</c> being the row page itself. That
+        /// also makes the tree extensible, which the owner's words ask for in as many words —
+        /// "any section breaking down again as before".</para>
+        ///
+        /// Not saved, like the other three sections: it is where a player is standing this
+        /// minute, not a decision about their game.
+        /// </summary>
+        public enum ClassifiedsSection { Index, HelpWanted, ForSale, ForLease, Clubs, SocialMedia }
+
+        /// <summary>
+        /// What FOR SALE is showing: its own index, or one of the three categories under it.
+        /// A second level rather than three more rows on the first, because the owner's words
+        /// put AUTO, AUTO PARTS and BUSINESS under FOR SALE rather than beside HELP WANTED,
+        /// and a tree that flattens itself at the first opportunity is not a tree.
+        /// </summary>
+        public enum ForSaleCategory { Index, Auto, AutoParts, Business }
+
         public App CurrentApp { get; private set; } = App.Home;
         public bool AtHome => CurrentApp == App.Home;
 
@@ -88,20 +122,65 @@ namespace DripKings.MVP
         /// </summary>
         public ServiceSection CurrentServiceSection { get; private set; } = ServiceSection.Fitting;
 
+        /// <summary>
+        /// Where in the CLASSIFIEDS tree the player is standing. The index, because an app
+        /// whose job is to be a menu opens on its menu — and because landing anywhere else
+        /// would mean a player's last visit decided what the app is for.
+        /// </summary>
+        public ClassifiedsSection CurrentClassifiedsSection { get; private set; } =
+            ClassifiedsSection.Index;
+
+        /// <summary>
+        /// Which FOR SALE category is in view, or its index. Reset whenever the section
+        /// changes, so FOR SALE opens on its own index rather than on whichever category was
+        /// last looked at: the breadcrumb a player walked back out of is not a destination.
+        /// </summary>
+        public ForSaleCategory CurrentForSaleCategory { get; private set; } =
+            ForSaleCategory.Index;
+
         /// <summary>Raised whenever the visible app changes, so the view can rebuild.</summary>
         public event Action Changed;
 
         private string notice = "All shops are fictional. Purchases use local game credits only.";
         private int selectedPaint = -1;
 
+        /// <summary>
+        /// Opens an app, and for CLASSIFIEDS winds its tree back to the index on the way in.
+        ///
+        /// <para>The three apps with a tab row keep the page they were left on, because a tab
+        /// row shows a player every page it has and which one they are looking at. A tree
+        /// does not: walking into CLASSIFIEDS and landing three rows deep in SOCIAL MEDIA
+        /// would hide the other four sections behind a back button the player has no reason
+        /// to press. So the one app whose home screen is a menu opens on its menu.</para>
+        /// </summary>
         public void OpenApp(App app)
         {
             if (!Enum.IsDefined(typeof(App), app)) return;
             CurrentApp = app;
-            notice = app == App.Home
-                ? "Select an app. Your credits and owned parts work across every shop."
-                : "Offline simulator — no real payments, player listings or outside stores.";
+            if (app == App.Classifieds) ResetClassifiedsNav();
+            notice = NoticeForApp(app);
             Changed?.Invoke();
+        }
+
+        /// <summary>What an app says it is for the moment it opens.</summary>
+        private static string NoticeForApp(App app)
+        {
+            switch (app)
+            {
+                case App.Home:
+                    return "Select an app. Your credits and owned parts work across every shop.";
+                case App.Classifieds:
+                    return NoticeForClassifieds(ClassifiedsSection.Index, ForSaleCategory.Index);
+                default:
+                    return "Offline simulator — no real payments, player listings or outside stores.";
+            }
+        }
+
+        /// <summary>Stands the CLASSIFIEDS tree back at its root, without raising Changed.</summary>
+        private void ResetClassifiedsNav()
+        {
+            CurrentClassifiedsSection = ClassifiedsSection.Index;
+            CurrentForSaleCategory = ForSaleCategory.Index;
         }
 
         public void GoHome() => OpenApp(App.Home);
@@ -158,6 +237,146 @@ namespace DripKings.MVP
                 ? BodyworkNotice
                 : "Paint and part fitting. Labour is free once you own the shop.";
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Walks CLASSIFIEDS to one of its sections. Refuses a section that is not one and
+        /// changes nothing, exactly as the other three section verbs do.
+        ///
+        /// <para>Changing section always resets the FOR SALE category, including when the
+        /// section handed over is FOR SALE itself: that is what makes FOR SALE open on its own
+        /// index rather than on whichever of its three a player last looked at. The cost is
+        /// that re-pressing FOR SALE from a category page walks you up a level rather than
+        /// doing nothing, which is the behaviour a breadcrumb has and a tab does not.</para>
+        /// </summary>
+        public void OpenClassifiedsSection(ClassifiedsSection section)
+        {
+            if (!Enum.IsDefined(typeof(ClassifiedsSection), section)) return;
+            CurrentClassifiedsSection = section;
+            CurrentForSaleCategory = ForSaleCategory.Index;
+            notice = NoticeForClassifieds(section, ForSaleCategory.Index);
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Walks FOR SALE to one of its categories. Refuses a category that is not one, and
+        /// refuses any category at all while the player is not standing in FOR SALE.
+        ///
+        /// <para>The second refusal is the one worth naming. Setting a category from outside
+        /// FOR SALE would have to open FOR SALE as well, and a verb that moves a player two
+        /// levels is a verb that hides where they came from — a caller asking for a category
+        /// from HELP WANTED has a bug, and silently honouring it would bury that bug under a
+        /// screen that looks right. The gate drives the two verbs in the order a player
+        /// presses them, which is the order they are written to accept.</para>
+        /// </summary>
+        public void OpenForSaleCategory(ForSaleCategory category)
+        {
+            if (!Enum.IsDefined(typeof(ForSaleCategory), category)) return;
+            if (CurrentClassifiedsSection != ClassifiedsSection.ForSale) return;
+            CurrentForSaleCategory = category;
+            notice = NoticeForClassifieds(ClassifiedsSection.ForSale, category);
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// The way back up the tree: out of a FOR SALE category to the FOR SALE index, and out
+        /// of a section to the section index. One verb rather than two, because what "up"
+        /// means is a property of where the player is standing and not of which button they
+        /// pressed — a back control that had to know its own depth would be a fourth place
+        /// the tree's shape is written down.
+        /// </summary>
+        public void GoUpClassifieds()
+        {
+            if (CurrentClassifiedsSection == ClassifiedsSection.ForSale &&
+                CurrentForSaleCategory != ForSaleCategory.Index)
+            {
+                CurrentForSaleCategory = ForSaleCategory.Index;
+                notice = NoticeForClassifieds(ClassifiedsSection.ForSale, ForSaleCategory.Index);
+                Changed?.Invoke();
+                return;
+            }
+
+            OpenClassifiedsSection(ClassifiedsSection.Index);
+        }
+
+        /// <summary>
+        /// How a CLASSIFIEDS section is named, on its row and in its own heading. Spelled once
+        /// for the reason <see cref="AppTitle"/> is: a row a player presses and the heading
+        /// they land on are drawn by different methods, and two literals would let the gate
+        /// pass while the screen said something else.
+        /// </summary>
+        public static string SectionTitle(ClassifiedsSection section)
+        {
+            switch (section)
+            {
+                case ClassifiedsSection.HelpWanted: return "HELP WANTED";
+                case ClassifiedsSection.ForSale: return "FOR SALE";
+                case ClassifiedsSection.ForLease: return "FOR LEASE";
+                case ClassifiedsSection.Clubs: return "CLUBS";
+                case ClassifiedsSection.SocialMedia: return "SOCIAL MEDIA";
+                default: return "CLASSIFIEDS";
+            }
+        }
+
+        /// <summary>How a FOR SALE category is named, on its row and in its own heading.</summary>
+        public static string CategoryTitle(ForSaleCategory category)
+        {
+            switch (category)
+            {
+                case ForSaleCategory.Auto: return "AUTO";
+                case ForSaleCategory.AutoParts: return "AUTO PARTS";
+                case ForSaleCategory.Business: return "BUSINESS";
+                default: return "FOR SALE";
+            }
+        }
+
+        /// <summary>
+        /// What a CLASSIFIEDS page says it is for, in one line.
+        ///
+        /// <para><b>Every section here is a skeleton, and the notice says so rather than
+        /// implying a listing that is not there.</b> Three of the five describe listings that
+        /// exist today under another app's name, and until those listings move the honest
+        /// line names the app still holding them — the habit the D-BAY notice set when it said
+        /// cars could not be bought until they could.</para>
+        /// </summary>
+        public static string NoticeForClassifieds(ClassifiedsSection section,
+            ForSaleCategory category)
+        {
+            switch (section)
+            {
+                case ClassifiedsSection.HelpWanted:
+                    return "Day work and standing positions. Still listed under " +
+                           AppTitle(App.Jobs) + " until they move here.";
+                case ClassifiedsSection.ForSale:
+                    return NoticeForCategory(category);
+                case ClassifiedsSection.ForLease:
+                    return "Nothing is listed to lease yet. Leasing is further down the queue.";
+                case ClassifiedsSection.Clubs:
+                    return "Clubs are not built yet. Nothing here can be joined.";
+                case ClassifiedsSection.SocialMedia:
+                    return "Sharing progress is not built yet. Nothing here posts anywhere.";
+                default:
+                    return "Jobs, help wanted and the marketplace. Pick a section.";
+            }
+        }
+
+        /// <summary>What a FOR SALE category says it is for, in one line.</summary>
+        private static string NoticeForCategory(ForSaleCategory category)
+        {
+            switch (category)
+            {
+                case ForSaleCategory.Auto:
+                    return "Cars from local sellers. Still listed under " +
+                           AppTitle(App.DBay) + " until they move here.";
+                case ForSaleCategory.AutoParts:
+                    return "Parts and upgrades. Still listed under " + AppTitle(App.DBay) +
+                           " and " + AppTitle(App.DAutoZone) + " until they move here.";
+                case ForSaleCategory.Business:
+                    return "Businesses for sale. Still listed under " + AppTitle(App.Jobs) +
+                           " until they move here.";
+                default:
+                    return "Cars, parts and businesses. Pick a category.";
+            }
         }
 
         /// <summary>
@@ -226,6 +445,7 @@ namespace DripKings.MVP
                 case App.DAutoZone: return "DAUTO ZONE";
                 case App.Jobs: return "DK JOBS";
                 case App.Gazette: return "DK GAZETTE";
+                case App.Classifieds: return "CLASSIFIEDS";
                 default: return "HOME";
             }
         }
@@ -240,6 +460,7 @@ namespace DripKings.MVP
                 case App.DAutoZone: return "Auto parts & upgrades";
                 case App.Jobs: return "Day work, jobs & shops for sale";
                 case App.Gazette: return "Community news & events";
+                case App.Classifieds: return "Jobs, help wanted & marketplace";
                 default: return "Your apps";
             }
         }

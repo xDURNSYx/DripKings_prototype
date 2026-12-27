@@ -194,6 +194,8 @@ namespace DripKings.EditorTools
                 tablet.OpenApp((DripKingsTabletView.App)999);
                 Assert(tablet.AtHome, "unknown app rejected", ref count);
 
+                ClassifiedsNavTree(tablet, ref count);
+
                 // Existing save-state tests snapshot and restore game credits, colors and ownership.
                 // Driven off the roster rather than listed again here: two lists would be
                 // one list too many, and the gate enforces the roster.
@@ -220,6 +222,108 @@ namespace DripKings.EditorTools
                 if (objectForTest != null)
                     UnityEngine.Object.DestroyImmediate(objectForTest);
             }
+        }
+
+        /// <summary>
+        /// The CLASSIFIEDS nav tree, walked the way a player walks it.
+        ///
+        /// <para>Here rather than in a suite of its own because this is routing, which is what
+        /// this runner's own assertions are for, and a thirty-fourth suite would have to be
+        /// added to the roster above and to the gate's floor list for nav state that belongs
+        /// beside the app routes it is reached through.</para>
+        ///
+        /// <para>The walk covers what the tree can get wrong: that entering the app lands on
+        /// the menu rather than wherever the last visit ended, that a section and a category
+        /// are refused when they are not one, that a category is refused from outside FOR
+        /// SALE, that going up is one level and not a jump home, and that every section and
+        /// category names itself. The last of those is the spelled-once check: the index draws
+        /// a row from <c>SectionTitle</c> and the page a player lands on draws its heading
+        /// from the same call, so a blank or a duplicate would be two rows a player cannot
+        /// tell apart.</para>
+        /// </summary>
+        private static void ClassifiedsNavTree(DripKingsTabletView tablet, ref int count)
+        {
+            var sections = (DripKingsTabletView.ClassifiedsSection[])
+                Enum.GetValues(typeof(DripKingsTabletView.ClassifiedsSection));
+            var categories = (DripKingsTabletView.ForSaleCategory[])
+                Enum.GetValues(typeof(DripKingsTabletView.ForSaleCategory));
+
+            tablet.OpenApp(DripKingsTabletView.App.Classifieds);
+            Assert(tablet.CurrentClassifiedsSection ==
+                   DripKingsTabletView.ClassifiedsSection.Index,
+                "CLASSIFIEDS opens on its index", ref count);
+
+            foreach (DripKingsTabletView.ClassifiedsSection section in sections)
+            {
+                tablet.OpenClassifiedsSection(section);
+                Assert(tablet.CurrentClassifiedsSection == section,
+                    "classifieds section route " + section, ref count);
+                Assert(tablet.CurrentForSaleCategory ==
+                       DripKingsTabletView.ForSaleCategory.Index,
+                    "a section change stands FOR SALE at its own index: " + section, ref count);
+                Assert(!string.IsNullOrWhiteSpace(DripKingsTabletView.SectionTitle(section)),
+                    "section " + section + " names itself", ref count);
+            }
+
+            // A section outside the enum changes nothing, which is the habit every section
+            // verb on this view keeps: a caller handing one over has a bug, and showing some
+            // other page would hide it.
+            tablet.OpenClassifiedsSection(DripKingsTabletView.ClassifiedsSection.Clubs);
+            tablet.OpenClassifiedsSection((DripKingsTabletView.ClassifiedsSection)999);
+            Assert(tablet.CurrentClassifiedsSection ==
+                   DripKingsTabletView.ClassifiedsSection.Clubs,
+                "unknown classifieds section rejected", ref count);
+
+            // A category is refused from outside FOR SALE rather than opening FOR SALE itself.
+            tablet.OpenForSaleCategory(DripKingsTabletView.ForSaleCategory.Auto);
+            Assert(tablet.CurrentClassifiedsSection ==
+                   DripKingsTabletView.ClassifiedsSection.Clubs &&
+                   tablet.CurrentForSaleCategory ==
+                   DripKingsTabletView.ForSaleCategory.Index,
+                "a category is refused while the player is not in FOR SALE", ref count);
+
+            tablet.OpenClassifiedsSection(DripKingsTabletView.ClassifiedsSection.ForSale);
+            foreach (DripKingsTabletView.ForSaleCategory category in categories)
+            {
+                tablet.OpenClassifiedsSection(DripKingsTabletView.ClassifiedsSection.ForSale);
+                tablet.OpenForSaleCategory(category);
+                Assert(tablet.CurrentForSaleCategory == category,
+                    "for sale category route " + category, ref count);
+                Assert(!string.IsNullOrWhiteSpace(
+                        DripKingsTabletView.CategoryTitle(category)),
+                    "category " + category + " names itself", ref count);
+            }
+
+            tablet.OpenForSaleCategory(DripKingsTabletView.ForSaleCategory.Auto);
+            tablet.OpenForSaleCategory((DripKingsTabletView.ForSaleCategory)999);
+            Assert(tablet.CurrentForSaleCategory == DripKingsTabletView.ForSaleCategory.Auto,
+                "unknown for sale category rejected", ref count);
+
+            // Up from a category is the FOR SALE index, not the section list: one level.
+            tablet.GoUpClassifieds();
+            Assert(tablet.CurrentClassifiedsSection ==
+                   DripKingsTabletView.ClassifiedsSection.ForSale &&
+                   tablet.CurrentForSaleCategory ==
+                   DripKingsTabletView.ForSaleCategory.Index,
+                "up from a category is the FOR SALE index", ref count);
+
+            tablet.GoUpClassifieds();
+            Assert(tablet.CurrentClassifiedsSection ==
+                   DripKingsTabletView.ClassifiedsSection.Index,
+                "up from a section is the CLASSIFIEDS index", ref count);
+            Assert(tablet.CurrentApp == DripKingsTabletView.App.Classifieds,
+                "walking up the tree never leaves the app", ref count);
+
+            // And the app is re-entered at its root, which is the one behaviour that tells a
+            // menu from a tab row.
+            tablet.OpenClassifiedsSection(DripKingsTabletView.ClassifiedsSection.SocialMedia);
+            tablet.GoHome();
+            tablet.OpenApp(DripKingsTabletView.App.Classifieds);
+            Assert(tablet.CurrentClassifiedsSection ==
+                   DripKingsTabletView.ClassifiedsSection.Index,
+                "re-entering CLASSIFIEDS lands on the index, not the last section", ref count);
+
+            tablet.GoHome();
         }
 
         /// <summary>
