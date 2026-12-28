@@ -967,8 +967,9 @@ where sizing does not earn them a jump.
       again — the run that takes it should check that before it starts, not after.
 - [x] **Size SOCIAL MEDIA** (clubs / share progress) and add its run-sized pieces to this
       queue. Do not implement anything in the same run that does the sizing.
-      **Done on 2026-12-28.** Nothing was implemented. The pieces are the three in their own
-      section below FREE ROAM's, where the paragraph above puts them; the findings are here.
+      **Done on 2026-12-28**, commit `991bd39`. Nothing was implemented. The pieces are the
+      three in their own section below FREE ROAM's, where the paragraph above puts them; the
+      findings are here.
       **What exists is two pages and an enum, one level too deep — less than a system and more
       than nothing.** `ClassifiedsSection` carries `Clubs` and `SocialMedia`, and each draws a
       leaf whose row reads NOTHING LISTED HERE YET over "Clubs are not built yet. Nothing here

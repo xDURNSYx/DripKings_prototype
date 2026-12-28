@@ -85,7 +85,7 @@ instruction, not a shortfall. Three Markdown files changed and no code.
 
 Paths this run touched: `Docs/AGENT_QUEUE.md`, `Docs/TABLET_APPS.md`, `Docs/AGENT_LOG.md`.
 
-Verdict: PASS.
+Verdict: PASS. Commit `991bd39`, with this hash recorded in a follow-up commit.
 
 For the owner, one thing and it is bigger than this item. **Nothing in a shipped build ever serves a
 customer.** The shop and the forecourt both have a full demand model behind them — arrivals, needs,
