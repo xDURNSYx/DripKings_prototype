@@ -3,6 +3,114 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-28 12:36 — queue item: paint shop as a business
+
+Scheduled run, the 12:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
+Editor was shut. Topmost unchecked item, taken whole: `PaintShop`, a suite, a tablet page and the
+two paint buttons already in the build.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 111s on a warm import.
+  `Logs/agent-verify-20261228-123809.log`.
+- **The shape decision, and it is deliberately not the forecourt's.** A booth has no stock — paint
+  is consumed by the job and never sits in the ground — so there is no tank, no wholesale delivery
+  and no stock verb, and the margin is credited the way `ShopDemand` credits the shelf's.
+  `GasStation`'s own header says what makes it different from the garage; this class says what makes
+  it different from both, and it is this: **its service is one the player was already buying from
+  somebody else.** A respray has cost `ClassifiedsMarket.CustomPaintPrice` since the garage had a
+  swatch row. Owning the booth turns that recurring cost into a margin — an owner pays **18 CR for
+  the paint instead of 25 CR for the job** — and both paint buttons in the build, the tablet's and
+  the hub garage's, now read `PaintShop.ResprayPrice`.
+- **So this is the first of the three businesses whose purchase a player can see the effect of
+  without a trading day existing.** That was the thing worth getting right here. The 06:37 entry
+  found that nothing in a build ever serves a demand day, which leaves the garage and the forecourt
+  as a buy button and a readout; a third business with a clientele and nothing else would have been
+  a third of those. What this one changes is a price on a page a player already presses, so the
+  purchase moves something whether or not a day of trade ever runs.
+- **No clientele of its own, and this is the part a later run should not undo.** The booth is an
+  upsell on whoever the garage served — `TryUpsell` takes `ShopDemand.Row`s and nothing else — rather
+  than a third catchment with its own roster and reputations. Two reasons already written down in
+  this project. The registry one: it adds **no per-customer key at all**, and the suite proves it
+  rather than claiming it — 50 customers billed inside a `MemoryStore`, key count asserted unchanged,
+  because the churning roster cost 866 seconds a sweep once and a comment would not have caught it.
+  The tuning one: it adds **no field to `DemandSettings`** and never touches
+  `ClassifiedsMarket.PartCount`, so the 180-day table five runs have been warned about is untouched —
+  and `STATION` at 228 and every demand suite's count came back identical, which is how that is
+  known rather than hoped.
+- **One scoring factor, not five.** With no stock to be deep or shallow, no queue of its own, no
+  traffic that is not the garage's and no price dial, four of the five factors would be constants
+  dressed as factors — the inert-weight finding of 2026-12-11 repeated on purpose. What is left is
+  the one thing that decides an upsell: what the customer already thinks of the shop, read straight
+  off `ShopDemand.ReputationFor` so the booth cannot hold a different opinion from the counter twelve
+  feet away. `BuyThreshold` is still the line it has to clear.
+- **Priced at the garage's own 500 CR, and the price is a floor rather than a valuation.** A booth
+  sized off what it actually saves its owner comes to about 180 CR, and that would have made it the
+  first business in this build that **relief work alone could buy** — a line `DAYWORK`, `SKILL` and
+  `CIRCUIT` all hold against `MechanicShopPrice`, and not one a paint item gets to quietly move. The
+  suite asserts it against `DayWork.HighestReachableBalance` and `LocalGarage.StartingAllowance`
+  rather than trusting the peg.
+- **The page is DEP BOYS / BOOTH, not a fourth row beside the other two businesses, and the reason
+  is measured rather than preferred.** DK JOBS / CAREERS already draws three rows running 330 to 562
+  against a footer rule at 572 — the page says so itself, "no fourth row to have" — and DK JOBS
+  already draws `TabCapacity` tabs, so it can grow neither a row nor a page. DEP BOYS had the one
+  free tab in the build and already owned the paint. **This is the property-listings item's own
+  blocker met from the other side**: a listed business has nowhere to be listed until there is a
+  FOR SALE → BUSINESS page, and that is still that item's business, not this one's. The two tabs
+  that were on DEP BOYS keep their slots, so nothing the LAYOUT walk had already measured moved.
+- **One bug found and fixed inside the run, and the way it was found is the point.** The booth's
+  day counter carried over instead of resetting — the day key was written before the new count was
+  read, so `JobsOn` answered with yesterday's figure and the booth turned round **one car a day for
+  ever after its first**. The capacity assertion could not see it, because inside a single day the
+  counter is right. What saw it was the **capture rate in the payback run**: 34% where it should
+  read 100%, printed in the suite's findings line because the demand doc calls the capture rate the
+  honesty check. It earned its place first time out. The assertion that missed it now serves a whole
+  day's worth on the second day and reads both days' counts.
+  **The gate ran three times after the change and passed all three** — `125918` with the bug and
+  66 assertions, `130213` with the capture rate added to the findings line and the bug visible at
+  34%, `130457` with the bug fixed and 71 assertions at 100%. None of those was a fix attempt
+  against a failure: the suite was green throughout, which is exactly why the number mattered. A
+  green gate was never the thing that said the booth worked.
+- **A wart left alone and named instead.** `LocalGarage.BuySavedPaint` still reads and writes
+  `PlayerPrefs` directly rather than going through `SimulationStore`, which is why the price it
+  charges is read through the store while the balance it charges against is not. It is pre-existing,
+  it is harmless in the player's game (where the two are the same store), and widening the store
+  seam is not this item. Written down rather than quietly half-fixed.
+- Gate after the change: **PASS**, 34 suites, return code 0, no `error CS`, no `_FAIL` markers,
+  104s. `Logs/agent-verify-20261228-130457.log`. `DRIP_KINGS_PAINTSHOP_PASS` **71 assertions**:
+  booth 500 CR, respray 25 CR less 18 CR of paint, 7 CR a job, paid back after **72 resprays over
+  24 days at 100% capture**. `LAYOUT` 566 assertions across **20 pages** in two saves, up from 554
+  across 19 — the one new page, measured owned as well as for sale because `StockUp` now buys the
+  booth. Every other suite count identical to the baseline, `STATION` at 228 included.
+- 14 files, 1,450 insertions, 25 deletions — inside the run-sized band this queue measures against
+  (673 to 838 for a tablet piece, 1,174 to 2,135 for an item taken whole).
+- No whole-tree discard and no deletions. `ProjectSettings/PackageManagerSettings.asset` was
+  modified in the tree before this run began and was left exactly as it was; the eleven untracked
+  items are as they were.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Paths this run touched: `Assets/Scripts/MVP/PaintShop.cs` (new), `Assets/Scripts/MVP/CustomerFlow.cs`,
+`Assets/Scripts/MVP/LocalGarage.cs`, `Assets/Scripts/MVP/DripKingsTabletView.cs`,
+`Assets/Scripts/MVP/DripKingsTabletView.Ui.cs`, `Assets/Scripts/MVP/DripKingsMenuController.Ui.cs`,
+`Assets/Editor/PaintShopSmokeTests.cs` (new), `Assets/Editor/TabletSmokeTests.cs`,
+`Assets/Editor/TabletLayoutSmokeTests.cs`, `Assets/Editor/CarRepairSmokeTests.cs`,
+`Docs/AGENT_QUEUE.md`, `Docs/TABLET_APPS.md`, `Docs/AGENT_LOG.md`, plus the two generated `.meta`.
+
+Verdict: PASS. Commit `505a175`, with this entry in a follow-up commit.
+
+For the owner, two things. **The first is a number you may want to turn.** A respray is 25 CR and
+the paint in it is 18 CR, so the booth keeps 7 CR a job and takes 72 jobs to pay for its 500 CR. The
+500 is pegged to the garage because anything smaller would let a grinder buy a business off the
+day-work board, and the 18 comes off `CostPercentOfRetail`, the share the shelf already uses — so
+neither figure was invented, but **the respray price itself was never tuned for a booth that sells
+them.** If you want the booth to feel like a business rather than a discount, the thing to move is
+`ClassifiedsMarket.CustomPaintPrice`, and moving it moves what the player pays too. That is a design
+call, not a code one. **The second is the one from this morning, now true of three businesses rather
+than two.** Nothing in a shipped build serves a customer, so the booth's own takings line reads nought
+resprays every day of every save, exactly as the forecourt reads "0 of N fills". The page says so in
+plain words instead of leaving you to read a nought as a broken business, and the booth's own-price
+effect works regardless — but the item that would make all three trade, run a trading day when the
+hub clock turns, is still in neither the queue nor the owner-decisions section, and it is still yours
+to want.
+
 ## 2026-12-28 06:37 — size SOCIAL MEDIA (clubs / share progress)
 
 Scheduled run, the 06:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
