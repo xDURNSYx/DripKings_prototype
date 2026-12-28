@@ -895,7 +895,7 @@ listings and leasing in run order.
 
 - [x] **Size FREE ROAM** (own car / rental car / taxi-Uber) and add its run-sized pieces to
       this queue. Do not implement anything in the same run that does the sizing.
-      **Done on 2026-12-28**, commit recorded in the log. Nothing was implemented. The pieces
+      **Done on 2026-12-28**, commit `cd60521`. Nothing was implemented. The pieces
       are the four below leasing, where the paragraph above puts them; the findings are here.
       **What exists: nothing by that name, and more than nothing underneath it.** No file,
       type, key or string under `Assets` matches free roam, rental, rent-a, taxi, Uber,

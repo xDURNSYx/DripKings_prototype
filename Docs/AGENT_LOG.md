@@ -70,7 +70,7 @@ instruction, not a shortfall.
 
 Paths this run touched: `Docs/AGENT_QUEUE.md`, `Docs/TABLET_APPS.md`, `Docs/AGENT_LOG.md`.
 
-Verdict: PASS. Commit hash recorded by the follow-up commit below this entry's own.
+Verdict: PASS. Commit `cd60521`.
 
 For the owner, two things, and the first is a decision rather than a report. **FREE ROAM's
 own-car third is blocked on the car art**, which sits in the section runs must skip. The pieces
