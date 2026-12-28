@@ -3,6 +3,102 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-28 06:37 — size SOCIAL MEDIA (clubs / share progress)
+
+Scheduled run, the 06:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
+Editor was shut. A sizing item, so **nothing was implemented** — that is the item's own
+instruction, not a shortfall. Three Markdown files changed and no code.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 86s on a warm import.
+  `Logs/agent-verify-20261228-063754.log`.
+- **The item is ticked and its three pieces are in a section of their own below FREE ROAM's**,
+  which is where the hub-redesign paragraph puts an unsized section in run order — below paint
+  shop, property listings and leasing. Sizing does not earn a jump and this run did not take one.
+- **The headline finding, and the one that decides whether the third piece can ship honestly:
+  SOCIAL MEDIA's only economic hook is a figure that feeds a model the player's game never runs.**
+  "Share progress" means custom arriving, and the one number in this project that means custom
+  arriving is `CustomerFlow.TrafficPerDay` — saved, settable, default 8, already swept by
+  `DemandTuning` and reported on by `DemandMetrics`. But **nothing in a build ever serves a demand
+  day.** `ShopDemand.TryServeToday` is called from exactly two places, `DemandTuning.Sweep` and the
+  Editor suites; `GasStation.TryServe` from `GasStationSmokeTests` alone; `ClassifiedsMarket.Receive`
+  from suites alone. The only day advance in shipped code is `DripKingsMenuController:594`, the hub
+  clock button, and nothing hangs a day of trade off it. Grepped across `Assets`, not assumed.
+- **So both businesses a player can already buy have no customers in the build**, and the forecourt
+  page proves it: `DripKingsTabletView.Ui.cs:1150` draws `GasStation.ServedOn(SimulationClock.Day)`
+  as "0 of N" on every day of every save, because the only thing that could move it lives in a test.
+  A dead-end *readout* rather than a dead-end control, which is why `CUES` never caught it.
+- **And it is not a bug.** Every one of those classes was built to answer a design question off-line
+  and it did; the queue calls the demand model a tuning instrument. Said plainly rather than dressed
+  as a defect, for the same reason the FREE ROAM sizing said it about the one-field conflation: a
+  sizing run that cries bug to justify its own pieces is the drift this log exists to stop. What it
+  costs this item is narrow — a post that claimed to bring customers in would claim an effect no
+  player can observe. **The item that would fix it, serve a trading day in the player's game, is in
+  neither the queue nor the owner-decisions section**, and naming it is the owner's call rather than
+  a sizing run's to invent.
+- **The second trap, written down so nobody spends a run rediscovering it:** `DemandSettings.BayCount`
+  is 2, queueing is jobs against bays, and the 2026-12-11 entry recorded the capture rate as the
+  binding constraint with the bay count setting it. `BayCount` lives in the tuning settings, so there
+  is no in-game way to add a bay. Wire posting to traffic and revenue comes out flat with lost sales
+  up — the bay ceiling, not a bug in that run's own work.
+- **What exists: two pages and an enum, one level too deep.** `ClassifiedsSection` carries `Clubs`
+  and `SocialMedia`, each drawing a leaf that reads NOTHING LISTED HERE YET over "Clubs are not built
+  yet" / "Sharing progress is not built yet", and `HoldersOf` returns empty for both — **the only two
+  leaves in the tree with no button out.** Moving them up is a nav edit, not a build: the titles, row
+  notes and notices are written and the two pages the LAYOUT walk already measures move rather than
+  appear. Nothing else under `Assets` matches social, club, feed, post, follower or friend beyond one
+  hub caption string and a `CarPaintLibrary` comment.
+- **What needs no building.** SOCIAL MEDIA is a tablet app and the tablet lane keeps
+  `PhaseWindow.AnyHour`, so there is no new `Activity` row, no hours and no route-to-lane work —
+  unlike FREE ROAM, which drives. A club roster has `StreetHangout.cast` to copy rather than invent:
+  five NPCs with a spelled id each, held honest by a suite, the met-record keyed off the id and never
+  the index. A post has `FeedbackReport.Collect`, which already assembles the cross-system snapshot a
+  post would carry from seven systems in one place.
+- **The one genuinely new thing, and where a run will hurt itself: a feed is this project's first
+  unbounded saved list.** Every paged list on the tablet windows a fixed catalogue whose `Count`
+  cannot grow. A post history grows for as long as a save lives, and an unbounded per-id collection
+  has already cost this project once — the churning customer roster put thousands of `PlayerPrefs`
+  keys through the registry at 866 seconds a sweep until the store seam landed, and the player's save
+  is still `PlayerPrefsStore`. Piece 3 is bounded to the last N posts in one key, never a key per post.
+- **Three pieces, not four.** FREE ROAM needed a tenure split before anything else because eight files
+  read one field as "the car I'm driving"; there is no equivalent precondition here, since moving two
+  empty pages breaks nothing that reads them. Sizes were taken from this repository's own commits:
+  550–750 insertions for the nav piece against tablet piece 1's 673 over 4 files, 700–900 for the club
+  roster against the hangout's 1,539 as a whole item, 400–600 for a feed that only posts.
+- **The launcher's last free slot now has two claimants, and the queue says so rather than guessing
+  which arrives first.** FREE ROAM piece 2 and SOCIAL MEDIA piece 1 take the two free slots; whichever
+  lands second fills the launcher, and the piece text tells that run to add the pairwise-overlap
+  assertion before its tile. CIRCUIT RACES is still the sixth app with nowhere to go.
+- **One correction to the gate advice a run might have assumed:** a new suite does **not** need
+  `Tools/agent-verify.ps1` edited. The roster is `TabletSmokeTests.Suites`, logged as
+  `DRIP_KINGS_SUITES_EXPECTED`, which the gate unions with its own floor list. Written into the queue
+  so piece 2 does not spend a fix attempt on the script.
+- `Docs/TABLET_APPS.md` corrected in the same run, for the reason the last run gave: its "SOCIAL
+  MEDIA: still unsized" line became false the moment this item was ticked, and its "still open for the
+  owner" paragraph was describing a question the owner settled on 2026-12-28. The no-customers finding
+  was added to its known-gaps section, where the two holes the gate cannot see already live.
+- Gate after the change: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers, 76s.
+  `Logs/agent-verify-20261228-064730.log`. **Every suite count identical to the baseline**, down to
+  `STATION` at 228 and `LAYOUT` at 554 over 19 pages — as it had to be, since this run changed three
+  Markdown files and no code. A moved count would have meant something had gone wrong.
+- No whole-tree discard and no deletions. The eleven untracked items in the tree are as they were.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Paths this run touched: `Docs/AGENT_QUEUE.md`, `Docs/TABLET_APPS.md`, `Docs/AGENT_LOG.md`.
+
+Verdict: PASS.
+
+For the owner, one thing and it is bigger than this item. **Nothing in a shipped build ever serves a
+customer.** The shop and the forecourt both have a full demand model behind them — arrivals, needs,
+scoring, queueing against bays, reputation, lost-sale logging, four metrics and a 180-day sweep — and
+none of it is connected to the game a tester plays. The forecourt page a tester can open today shows
+"0 of N fills" every day forever. That is not a regression and nothing broke; the model was built as a
+tuning instrument and it answered its question. But it means SOCIAL MEDIA's "share progress" has
+nothing to move, and it means the two businesses on the beta-one list are, in the build, a buy button
+and a readout. The item that would change it — run a trading day when the hub clock turns — is in
+neither the queue nor the owner-decisions section, and it is yours to want or not. If you do want it,
+note the bay ceiling behind it: at `BayCount` 2 the capture rate is what binds, so custom arriving
+faster produces lost sales rather than income until a bay is something a player can buy.
+
 ## 2026-12-28 06:36 — size FREE ROAM (own car / rental car / taxi-Uber)
 
 Scheduled run, the 06:36 slot, fired late at 09:52 UTC. Branch `feature/npc-demand`, confirmed

@@ -1,7 +1,7 @@
 # Drip Kings Tablet | Player-facing app hub
 
 **Decision made:** 2026-11-26 (America/Chicago)
-**Last revised:** 2026-12-27, by the third piece of the "break the tablet into sections" queue item.
+**Last revised:** 2026-12-28, by the run that sized SOCIAL MEDIA.
 **Scope:** Offline MVP in Unity 6000.3.2f1 and C#. Work now happens on `feature/npc-demand`; the
 `feature/mvp-driving-sprint` branch this doc was written against is history.
 
@@ -57,9 +57,11 @@ button per holder. That is the only route, so the gate holds it —
 | **DAUTO ZONE** | Retail automotive parts catalog | FOR SALE / AUTO PARTS |
 | **DK JOBS** | Mechanics hiring, business opportunities, forecourt pumps | HELP WANTED (day work), FOR SALE / BUSINESS (careers, pumps) |
 
-Still open for the owner, from the 2026-12-27 hub redesign: **SOCIAL MEDIA and CLUBS are CLASSIFIEDS
-sections here and top-level tablet sections there.** They are empty skeleton pages, so moving them up
-a level is cheap now and dear once listings live in them.
+**Settled by the owner, 2026-12-28: SOCIAL MEDIA is a top-level tablet section with CLUBS under
+it, not a CLASSIFIEDS subsection.** The two sections listed above are still CLASSIFIEDS subsections
+in the code, as empty skeleton pages; moving them up is SOCIAL MEDIA piece 1 in the queue, and it
+is cheap while they are empty and dear once anything lives in them. That move also takes CLASSIFIEDS
+from five sections to three and removes the only two leaves in the tree with no button out.
 
 The app names are **working fictional brands**. Do not import third-party logos, trade dress or
 artwork. Review trademark clearance before distributing the game.
@@ -124,7 +126,10 @@ artwork. Review trademark clearance before distributing the game.
   owned cars, then the section and its pick-a-car list, then rentals, then the taxi. Its own-car
   third is blocked on *Source real car art*, not on code: nothing in `RaceCarVisuals` reads which
   car is being driven, so choosing one changes a label and nothing in the scene.
-- **SOCIAL MEDIA:** still unsized, and the queue says it must not be started blind.
+- **SOCIAL MEDIA:** sized on 2026-12-28 into three queue pieces — move the section and CLUBS up
+  out of CLASSIFIEDS (nav only), then a club roster that can be joined, then SHARE PROGRESS.
+  Its economic third is blocked, and not on art: **nothing in a build ever serves a demand day**,
+  so a post that claimed to bring customers in would claim an effect no save can show.
 - **Cross-app:** alert badges, saved order history, inventory tabs, repair requests.
 
 ## Known gaps the gate cannot see
@@ -139,7 +144,18 @@ artwork. Review trademark clearance before distributing the game.
   so the launcher holds **five apps plus the panel**, and a sixth app is drawn underneath the
   panel with every suite still green. Piece 3's note of "room for three more apps" is one too
   many; it is two. The hub redesign needs six tiles, so whoever adds the sixth should add the
-  overlap assertion first.
+  overlap assertion first. The two free slots belong to FREE ROAM piece 2 and SOCIAL MEDIA
+  piece 1, so **whichever of those two lands second fills the launcher**, and the queue tells it
+  to add the assertion before its tile. CIRCUIT RACES is the sixth app with nowhere to go.
+- **No NPC customer is ever served in a build.** `ShopDemand.TryServeToday` is called only from
+  `DemandTuning.Sweep` and the Editor suites, `GasStation.TryServe` only from its suite, and
+  `ClassifiedsMarket.Receive` only from suites; the sole day advance in shipped code is the hub
+  clock button, which hangs no trade off it. So the demand model is a tuning instrument, as the
+  queue says, and **both businesses a player can buy have no custom in the build** — the
+  forecourt page draws `GasStation.ServedOn(SimulationClock.Day)` as "0 of N" on every day of
+  every save. A dead-end *readout* rather than a dead-end control, which is why `CUES` does not
+  catch it. Not a defect; a precondition, and the item that would fix it — serve a trading day
+  in the player's game — is in neither the queue nor the owner-decisions section.
 - **The day/night table's `DK JOBS` lane is still named after a retired launcher entry.** The app
   still exists and the name is still its heading, so the lane is honest; but if DK JOBS is ever
   retired from the `App` enum, that lane must be renamed or re-pointed in the same run.

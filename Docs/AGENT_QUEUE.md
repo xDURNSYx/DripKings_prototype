@@ -884,14 +884,16 @@ alongside the tablet, or fold entirely into it, is left to whoever builds the na
 above — the owner's words only commit to the tablet being reachable from the garage and
 carrying these five sections, not to deleting the hub's other lanes.
 
-**FREE ROAM and SOCIAL MEDIA are not sized, and must not be started blind.** Unlike CIRCUIT
+**FREE ROAM and SOCIAL MEDIA were not sized, and were not to be started blind.** Unlike CIRCUIT
 RACES and NEWS, which wrap something that already exists, a rental car, a taxi/Uber call, and
-a social-media/clubs system have no existing code to wrap. Before a run takes either, size it
-the way the tenth-through-twenty-fourth runs sized the tablet item above: find what already
-exists (there is none), state the business in insertions-and-files terms the way the gas
-station's two-commit, 3,026-insertion history does for "X as a business," and split it into
-run-sized pieces rather than taking it whole. Until sized, these sit below paint shop, property
-listings and leasing in run order.
+a social-media/clubs system have no existing code to wrap. Before a run took either, it was to
+size it the way the tenth-through-twenty-fourth runs sized the tablet item above: find what
+already exists, state the business in insertions-and-files terms the way the gas station's
+two-commit, 3,026-insertion history does for "X as a business," and split it into run-sized
+pieces rather than taking it whole. **Both are now sized** — FREE ROAM on 2026-12-28 into four
+pieces, SOCIAL MEDIA on 2026-12-28 into three — and both sets of pieces sit below paint shop,
+property listings and leasing in run order, which is where this paragraph put them unsized and
+where sizing does not earn them a jump.
 
 - [x] **Size FREE ROAM** (own car / rental car / taxi-Uber) and add its run-sized pieces to
       this queue. Do not implement anything in the same run that does the sizing.
@@ -963,8 +965,79 @@ listings and leasing in run order.
       hangout) and 2,135 (the gas station's first commit, 3,026 across both). The four pieces
       below are placed against those numbers, and piece 3 is the one that may need splitting
       again — the run that takes it should check that before it starts, not after.
-- [ ] **Size SOCIAL MEDIA** (clubs / share progress) and add its run-sized pieces to this
+- [x] **Size SOCIAL MEDIA** (clubs / share progress) and add its run-sized pieces to this
       queue. Do not implement anything in the same run that does the sizing.
+      **Done on 2026-12-28.** Nothing was implemented. The pieces are the three in their own
+      section below FREE ROAM's, where the paragraph above puts them; the findings are here.
+      **What exists is two pages and an enum, one level too deep — less than a system and more
+      than nothing.** `ClassifiedsSection` carries `Clubs` and `SocialMedia`, and each draws a
+      leaf whose row reads NOTHING LISTED HERE YET over "Clubs are not built yet. Nothing here
+      can be joined." and "Sharing progress is not built yet. Nothing here posts anywhere."
+      `HoldersOf` returns an empty array for both, so **these are the only two leaves in the
+      tree with no button out** — every other one hands a player on to the app still holding
+      its listings. Moving them up a level is a nav edit rather than a build: the titles, row
+      notes and notices are written, and the two pages the LAYOUT walk already measures move
+      rather than appear. Beyond those, nothing under `Assets` matches social, club, feed,
+      post, follower or friend except one hub caption string, `"Clubs · GPS · Racing events"`
+      at `DripKingsTabletView.Ui.cs:184`, and a `CarPaintLibrary` comment about club line-ups.
+      **The headline finding, and the one that decides whether piece 3 can ship honestly: the
+      only economic hook SOCIAL MEDIA has is a figure that feeds a model the player's game
+      never runs.** "Share progress" means custom arriving, and the one number in the project
+      that means custom arriving is `CustomerFlow.TrafficPerDay` — saved, settable through
+      `SetTrafficPerDay`, default 8, and already instrumented, since `DemandTuning` sweeps it
+      and `DemandMetrics` reports capture rate and revenue per day against it. But **nothing
+      in a build ever serves a demand day.** `ShopDemand.TryServeToday` is called from exactly
+      two places, `DemandTuning.Sweep` and the Editor suites; `GasStation.TryServe` only from
+      `GasStationSmokeTests`; `ClassifiedsMarket.Receive` from suites alone. The only day
+      advance in shipped code is `DripKingsMenuController:594`, the hub clock button, and
+      nothing hangs a day of trade off it. Checked by grep across `Assets`, not assumed.
+      **So both businesses the player can already buy have no customers in the build**, and
+      the forecourt page proves it: `DripKingsTabletView.Ui.cs:1150` draws
+      `GasStation.ServedOn(SimulationClock.Day)` as "0 of N" on every day of every save,
+      because the only thing that could make it non-zero lives in a test. A dead-end *readout*
+      rather than a dead-end control, which is why `CUES` never caught it.
+      **Not a bug, and the sizing should not dress it as one.** Every one of those classes was
+      built to answer a design question off-line, which it did — the demand model is a tuning
+      instrument and the queue says so. What it means for this item is narrow and specific: a
+      post that claims to bring customers in would be claiming an effect no player can observe,
+      which is the dead-end control the `CUES` tripwire exists to stop, one level deeper.
+      **Wiring a trading day into the player's game is not in this queue and not in the
+      owner-decisions section.** It is the precondition piece 3 leans on and it does not exist
+      as an item anywhere; naming it is for the owner, not for a sizing run to invent.
+      **And the second trap behind it: more traffic cannot become more revenue at today's
+      numbers.** `DemandSettings.BayCount` is 2, queueing is jobs against bays, and the log of
+      2026-12-11 recorded the binding constraint as the capture rate with the bay count setting
+      it. `BayCount` lives in the tuning settings, so there is no in-game way to add a bay.
+      A run that wires posting to traffic and then measures will find revenue flat and lost
+      sales up, and will be tempted to read that as a bug in its own work. It is the bay
+      ceiling, and it is written here so nobody spends a run rediscovering it.
+      **What SOCIAL MEDIA needs no building for.** It is a tablet app, and the tablet lane in
+      `DayNightCycle` keeps `PhaseWindow.AnyHour`, so there is no new `Activity` row, no hours
+      and no route-to-lane work — unlike FREE ROAM, which drives. A club roster also has a
+      precedent to copy rather than invent: `StreetHangout.cast` is five NPCs with a spelled id
+      each, a name, a line, a day cadence and two numbers, held honest by a suite, with the
+      met-record keyed off the id and never the index. A club table is that shape.
+      A post, likewise, has `FeedbackReport.Collect`, which already assembles a cross-system
+      snapshot of exactly the progress a post would carry — day, credits, parts owned and
+      fitted, shop ownership, track — from seven systems in one place.
+      **The one thing that is genuinely new, and where a run will hurt itself: a feed is the
+      project's first unbounded saved list.** Every paged list on the tablet today windows a
+      fixed catalogue through `ListPaging` with a `Count` that cannot grow — parts, cars,
+      day-work, events. A post history grows for as long as a save lives, and this project has
+      been burned by an unbounded per-id collection once already: the churning customer roster
+      put thousands of `PlayerPrefs` keys through the Windows registry and cost 866 seconds a
+      sweep until the store seam landed. The player's save is still `PlayerPrefsStore`. So a
+      feed is bounded to the last N posts in one key, not a key per post, and piece 3 says so.
+      **Sizes, against this repository's own commits rather than a guess.** A run-sized piece
+      here has been 673, 678 and 838 insertions over 4 to 10 files (the three tablet pieces);
+      an item taken whole has been 1,174 (day work), 1,491 (circuit), 1,539 (the hangout) and
+      2,135 (the gas station's first commit, 3,026 across both). Three pieces, not four: there
+      is no tenure-split precondition here of the kind FREE ROAM needed, because moving two
+      empty pages breaks nothing that reads them.
+      **A note for whichever piece adds a suite:** the roster lives in `TabletSmokeTests.Suites`
+      and is logged as `DRIP_KINGS_SUITES_EXPECTED`, which the gate unions with its own floor
+      list. A suite added in C# is gated without `Tools/agent-verify.ps1` being edited. Do not
+      edit the gate for it.
 
 - [ ] **Paint shop as a business.** Purchasable; the garage already has paint pricing.
 - [ ] **Property listings.** For sale and for lease, appearing and disappearing over
@@ -1031,6 +1104,74 @@ and sizing it does not earn it a jump.
       probably its own world work. Small on the economics (a fare table and a `TrySpend`),
       unbounded on the destinations, which is why the bound is written here rather than left
       to the run. Expect 400–600 insertions if the bound holds.
+
+## SOCIAL MEDIA, sized 2026-12-28 — three pieces, topmost first
+
+The findings are in the ticked sizing item above; these are only the pieces. Each is its own
+run, verified and committed on its own. They sit here, below FREE ROAM's, for the reason the
+hub-redesign paragraph gives: an unsized section sat below paint shop, property listings and
+leasing, and being sized does not move it up.
+
+- [ ] **SOCIAL MEDIA piece 1: the section and CLUBS, moved up a level. Nav only, nothing new.**
+      `App.Social` with a tile in `LauncherApps()`, a section index of rows the way CLASSIFIEDS
+      draws its own, CLUBS and SHARE PROGRESS as its two rows, and `Clubs` and `SocialMedia`
+      taken off `ClassifiedsSection` — which drops CLASSIFIEDS from five sections to three and
+      takes with it the only two leaves in the tree that hand a player nowhere. **No club, no
+      post, no roster, no key in this piece**: it is finished when the two pages a player can
+      already reach are reached from the launcher instead, when `ReachableApps()` still covers
+      every app but `Home`, and when the LAYOUT walk draws the new section's pages in both
+      saves. The pages keep saying they are not built yet, because they are not, and a page
+      that says so is the honest version of what is there today rather than a regression.
+      Expect roughly 550–750 insertions over `DripKingsTabletView.cs`,
+      `DripKingsTabletView.Ui.cs`, `TabletSmokeTests.cs`, `TabletLayoutSmokeTests.cs`,
+      `DayNightCycleSmokeTests.cs` and `Docs/TABLET_APPS.md` — tablet piece 1 was 673 over 4
+      files for a bigger tree than this. Do not grow `NavRowCapacity` or `TabCapacity` for it.
+      **This piece or FREE ROAM piece 2 fills the launcher's last free slot, whichever lands
+      second, and the one that does must add the overlap assertion before it adds its tile.**
+      `TileCapacity` is 6 and the tester / MORE APPS panel takes a slot of its own —
+      `slot = Mathf.Min(apps.Length, TileCapacity - 1)` — so the launcher holds five apps plus
+      the panel. Today's three plus these two is five; CIRCUIT RACES would be the sixth and
+      would be drawn underneath the panel with every suite still green, because the `LAYOUT`
+      walk measures each widget's rect against the footer rule and never against another
+      widget's rect. The assertion is cheap and belongs with the launcher's own measurements:
+      compare every widget rect drawn on the launcher page pairwise and fail on an overlap. If
+      the FREE ROAM run got there first and added it, check it covers this tile and move on.
+- [ ] **SOCIAL MEDIA piece 2: CLUBS — a roster that can actually be joined.** A static club
+      table in its own class, shaped like `StreetHangout.cast`: a spelled id per club that a
+      save keys off and that is never derived from the name or the index, a name, a line of
+      what it is about, and a joining requirement that reads something that already exists —
+      `MechanicSkill.Miles`, `CarOwnership.Count` or `FleetValue`, `CircuitRacing.Earned`,
+      `ClassifiedsMarket.OwnsShop`. Membership is one saved flag per club id through
+      `SimulationStore`, with `Keys()` and `ClearRecord()` like every other system here, and
+      the page is drawn through `ListPaging` the way every tablet list now is.
+      **The decision inside the piece, and it is the whole of it: joining has to do something
+      a player can see, and what it must not do is move the demand model.** See the sizing
+      item — nothing in a build serves a demand day, so a club that promised custom would be
+      promising an effect no save can show. Two honest options, and the run picks one and says
+      why in its log: a membership that unlocks something already in the build (a hangout
+      racer, a circuit event, DEP BOYS labour), or a membership that changes only what the
+      page says and admits as much on the page. **Do not invent a third system to give it
+      meaning**, and do not reach for a reputation number: the only reputations in this project
+      are per-NPC-customer, toward a shop, inside the simulation.
+      Expect roughly 700–900 insertions over a new club class, the two tablet files, a new
+      suite with its own marker, and `Docs/TABLET_APPS.md` — the hangout's cast cost 1,539 as a
+      whole item, and this is that item's roster half without a venue, a wager or a night.
+- [ ] **SOCIAL MEDIA piece 3: SHARE PROGRESS — the post and the feed. Read the blocker before
+      starting it.** A post composed from player state, a bounded feed of the last N posts, and
+      a page that draws them. `FeedbackReport.Collect` already assembles the snapshot a post
+      would carry across seven systems, so composing one is a read rather than an invention.
+      **Two bounds the run does not get to relax.** First, the feed is **one key holding the
+      last N posts, never a key per post**: the player's save is `PlayerPrefsStore`, which on
+      Windows is the registry, and the churning customer roster already cost this project 866
+      seconds a sweep for exactly that shape. Second, **a post claims nothing about custom.**
+      The one hook is `CustomerFlow.SetTrafficPerDay`, nothing in a build serves a demand day,
+      and even in the simulation the capture rate is bay-bound at a `BayCount` of 2 — so a post
+      that said it brought customers in would be a dead-end control with a sentence on it.
+      **So this piece ships either as a feed that posts and says plainly that it posts, or it
+      waits on an item that does not exist yet: serve a trading day in the player's game.**
+      That item is the owner's to want, not a run's to add — see the sizing item above. Expect
+      400–600 insertions as a feed that only posts, and do not take it as more than that
+      without the trading-day item landing first.
 
 # Owner decisions — runs must skip this section
 
