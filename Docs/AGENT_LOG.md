@@ -3,6 +3,111 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-28 16:30 — queue item: property listings
+
+Scheduled run, the 16:30 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
+Editor was shut. Topmost unchecked item, taken whole and **for sale only** — leasing is the item
+directly under it and the split is argued below rather than assumed.
+
+- Baseline gate: **PASS**, 34 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261228-163131.log`.
+- **What shipped.** `PropertyListings`: the three ownable businesses, the days each is for sale on,
+  and the one door a player's press goes through. FOR SALE → BUSINESS is no longer a skeleton — it
+  draws whatever is on the board today, with the price, how many days are left on the run, and a
+  BUY. DK JOBS / CAREERS and DEP BOYS / BOOTH keep their rows and now draw a BUY **only on the days
+  the board says so**, and the day it is next listed otherwise.
+- **A window, not a lottery, and the precedent was already here.** `StreetHangout.IsPresentOn`
+  decides who is in the yard with `(day - first) % every == 0` and says in its own note why it is a
+  cadence rather than a draw: a lottery cannot be reasoned about, swept, or learned. A listing wants
+  one number more than a racer does, so the test is `(day - first) % every < runs`. The garage is
+  every day, the forecourt 3 days in 7 from day 3, the booth 4 in 11 from day 5. Over 200 days that
+  came out as 200, 86 and 72 days up, and the suite prints those rather than the table claiming them.
+- **The garage is listed every day on purpose, and the floor is asserted of the board rather than of
+  the garage.** The yard keeps its host on a cadence of one night so the yard is never empty; the
+  same holds twice over here, because the garage is what `DAYWORK`, `SKILL` and `CIRCUIT` all measure
+  their ceilings against and a board that could be empty on the day a player finally has 500 CR is a
+  stall with a schedule on it. Asserting the floor of the garage would pass the day somebody put the
+  garage on a cycle of seven. Asserting it of the board fails that day, which is the day it has to.
+- **The trap this item sits directly over, and the thing that makes it work rather than freeze.**
+  `SimulationClock` has no tick — no coroutine, no `Update` — and `AdvanceDay` has **exactly one
+  non-Editor caller**, `DemandTuning.Sweep`, which is the offline sweep. Had that been the whole
+  story, a schedule keyed to the day counter would have been frozen on day one in every shipped
+  build and the forecourt and the booth would have been **permanently unbuyable**: a worse dead end
+  than the balance unlock this item exists to replace, introduced by the item that exists to remove
+  one. It works because `AdvanceToNextPhase` rolls the date at the end of a night and the hub calls
+  it — a half-day a press, two presses a day, a control a player has. That was checked before a line
+  was written, and it is why **every line this board draws names a day number** rather than telling a
+  player to wait: "LISTED DAY 10" is something to act on with a control that exists. A later run that
+  moves the clock's one player-facing caller breaks this item, and the `PROPERTY` suite says so
+  rather than the board quietly going still.
+- **The board saves nothing, and that is counted rather than commented.** No key, no per-listing key,
+  no per-day key: `Keys()` returns an empty array and the suite reads a `MemoryStore`'s key count
+  before and after **two hundred days of every read on the class** and asserts it did not move. Two
+  reasons, both already paid for here. The registry one — a churning per-id collection cost this
+  project 866 seconds a sweep until the store seam landed, and a board that rolled itself nightly and
+  saved what it rolled is that shape again, one key per listing per cycle. And the sharper one: a
+  schedule that is pure arithmetic over the day counter is the same board on every save, so what a
+  player sees can be checked against what a suite computes.
+- **The three businesses' own purchase verbs are deliberately not gated, and one assertion exists to
+  stop a later run "fixing" that.** The window is on the route a player takes, not on the mechanics —
+  the same arrangement `ShopDemand.TryServeToday` has, where the model's door and the player's door
+  are not the same door. Gating the verbs was the obvious move and the wrong one: it would have made
+  every suite's setup depend on today's date, and `TabletLayoutSmokeTests.StockUp` would have bought
+  one business instead of three on day one, leaving the second sweep measuring most of the first
+  sweep's slate with every suite still green. `PROPERTY` buys off-board through the raw verbs and
+  asserts they still work; `StockUp` carries the other half of the note. Neither can drift.
+- **One door cost three sentences, and they were bought back rather than dropped.** The three buy
+  handlers on the tablet are gone — every press goes through `BuyListing` — but two of their notices
+  had earned their place: the forecourt's named the fuel that came with it, because the fuel is most
+  of the price and a player reading only the number would think they had bought an empty hole in the
+  ground, and the booth's named what a respray costs its owner afterwards, which is the one effect of
+  that purchase a player can see. Those are now a line on the listing itself and the suite asserts
+  each still carries its own figures.
+- **A wart fixed on the way past.** `ClassifiedsMarket` gained `ShopForSaleNotice`. The garage was the
+  one of the three businesses whose for-sale line lived on the screen that drew it rather than on its
+  own class; two screens now draw it, which is one step from two screens asking different prices.
+- **One failure during the run, and it was the suite being wrong rather than the code.** The first
+  gate after the change came back `DRIP_KINGS_PROPERTY_FAIL: mechanic-shop is off the board the day
+  after its run ends: 2`. It is not: a listing whose run is as long as its cycle runs into the next
+  run with no gap, which is exactly what the floor row is for. The assertion over-claimed and now
+  splits on `RunsForDays < EveryDays`, asserting the opposite in the other branch so neither case is
+  merely skipped. One fix attempt, no code change.
+- Gate after the change: **PASS**, 35 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261228-165452.log`. `DRIP_KINGS_PROPERTY_PASS` **7,160 assertions** — the day
+  by day sweep is most of that, and it is cheap because none of it touches a store. `TABLET` 136 → 142
+  navigation assertions, the sixth paged list being covered off the enum without that suite being
+  edited. `LAYOUT` 570 across 20 pages in two saves, up from 566: the board's own paging walk, plus a
+  BUSINESS page that now draws one listing in a fresh save and an empty-board row in an owner's. Every
+  other suite count identical to the baseline, `STATION` at 228 and `PAINTSHOP` at 71 included.
+- 9 files and 2 generated `.meta`, about 1,470 insertions against 66 deletions — inside the run-sized
+  band this queue measures against.
+- No whole-tree discard and no deletions. `ProjectSettings/PackageManagerSettings.asset` was modified
+  in the tree before this run began and was left exactly as it was; the eleven untracked items are as
+  they were.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Paths this run touched: `Assets/Scripts/MVP/PropertyListings.cs` (new),
+`Assets/Scripts/MVP/ClassifiedsMarket.cs`, `Assets/Scripts/MVP/DripKingsTabletView.cs`,
+`Assets/Scripts/MVP/DripKingsTabletView.Ui.cs`,
+`Assets/Editor/PropertyListingsSmokeTests.cs` (new), `Assets/Editor/TabletSmokeTests.cs`,
+`Assets/Editor/TabletLayoutSmokeTests.cs`, `Docs/TABLET_APPS.md`, `Docs/AGENT_QUEUE.md`,
+`Docs/AGENT_LOG.md`, plus the two generated `.meta`.
+
+Verdict: PASS. Commit `d4a669f`, with this entry in a follow-up commit.
+
+For the owner, two things. **The first is the one number you may want to turn, and it is a pair.** The
+forecourt is for sale 3 days in 7 and the booth 4 in 11. Those were set from what a player has to do
+rather than from feel: the hub's clock moves a half-day a press, so a three-day run is six presses of
+slack — long enough that somebody who sees a listing and goes to earn the price can get back, short
+enough that it is a thing they came back for. If the beta reads as "I never see the forecourt", the
+run length is the dial, not the cycle. **The second is the thing this item did not do and could not.**
+Leasing is the next item and the board has no kind field waiting for it, on purpose — a kind with one
+value is a field dressed as a factor, which is a mistake this queue has now named three times. What
+leasing needs from here is the window arithmetic, which is written to be read rather than copied, and
+a second verb beside `TryBuy`. The one thing to decide before that run starts is whose money moves
+first: a lease taken is a recurring debit against a clock that only turns when a player presses it,
+and nothing in this build yet charges anybody anything per day.
+
 ## 2026-12-28 12:36 — queue item: paint shop as a business
 
 Scheduled run, the 12:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
