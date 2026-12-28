@@ -243,6 +243,15 @@ namespace DripKings.EditorTools
                 PagingReaches(DayWork.Count,
                     DripKingsTabletView.CatalogRowCapacity, "the day-work board");
 
+                // And the property board, which is the first of these whose length is not a
+                // catalogue's. It is however many businesses are for sale on today's date, so
+                // this walks the board as it stands this minute rather than a fixed count -
+                // and the sweep of every count a board could have is PagingCovers above.
+                PagingReaches(DripKingsTabletView.ListCount(
+                        DripKingsTabletView.PagedList.Business),
+                    DripKingsTabletView.ListCapacity(DripKingsTabletView.PagedList.Business),
+                    "the property board");
+
                 using (SimulationStore.Isolate())
                 {
                     int bare = Sweep(tablet, root, "a fresh save");
@@ -399,6 +408,13 @@ namespace DripKings.EditorTools
                 ClassifiedsMarket.PayToInstall(i);
             }
 
+            // The three businesses are bought through their own verbs rather than through
+            // PropertyListings, and that is deliberate: the property board only sells a
+            // business on the days it is listed, and this sweep runs on day one of a fresh
+            // isolated store, where two of the three are not. Going through the board would
+            // buy one business instead of three and leave the second sweep measuring most of
+            // the first sweep's slate. PropertyListingsSmokeTests holds the other half of
+            // this - that the raw verbs stay ungated - so the two cannot drift apart.
             ClassifiedsMarket.ApplyForMechanicJob();
             ClassifiedsMarket.BuyMechanicShop();
             GasStation.TryBuy();

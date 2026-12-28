@@ -1083,12 +1083,36 @@ where sizing does not earn them a jump.
       demand doc calls it the honesty check, and it earned its place first time out. The
       assertion that missed it now serves a whole day's worth on the second day.
       See the log entry for the figures.
-- [ ] **Property listings.** For sale and for lease, appearing and disappearing over
+- [x] **Property listings.** For sale and for lease, appearing and disappearing over
       time, so property is watched for rather than unlocked by a balance.
-      **Needs the tablet section item above it first.** A listing that comes and goes needs a
-      FOR SALE → BUSINESS page to come and go on; until there is one, a listed business has
-      nowhere to be listed and the gas station's buy button stays what it is now — a button
-      that unlocks at a balance, which is the thing this item exists to replace.
+      Done on 2026-12-28, **for sale only**. `PropertyListings` is the board: the three ownable
+      businesses, the days each is for sale on, and the one door a player's press goes through.
+      The garage is listed every day, the forecourt 3 days in 7 from day 3, the booth 4 in 11
+      from day 5; FOR SALE → BUSINESS draws whatever is up today, and DK JOBS / CAREERS and DEP
+      BOYS / BOOTH now draw a BUY only on the days the board says so. 7,160 assertions in a new
+      `PROPERTY` suite.
+      **Lease is not in this run, and that is the split rather than a shortfall.** There is no
+      kind field on a listing and FOR LEASE still says leasing is further down the queue: a
+      kind with one value is a constant dressed as a factor, and a lease listing with no lease
+      verb behind it is the dead-end control `CUES` exists to catch. The window arithmetic is
+      the half of this the leasing item needs and it is written to be read, not copied.
+      **The trap this item sits over, and the reason it works: nothing in a shipped build
+      advances `SimulationClock.Day` except the hub's own clock control.** `AdvanceDay` has
+      exactly one non-Editor caller, `DemandTuning.Sweep`, which is the offline sweep — but
+      `AdvanceToNextPhase` rolls the date at the end of a night and the hub calls it, a
+      half-day a press. Had that control not existed, a schedule keyed to the day counter
+      would have frozen the board on day one and made the forecourt and the booth
+      **permanently unbuyable**, which is a worse dead end than the balance unlock it
+      replaces. Every line the board draws names a day number for that reason. A later run
+      that moves the clock's only player-facing caller breaks this item, and the `PROPERTY`
+      suite will say so rather than the board quietly going still.
+      **The three businesses' own purchase verbs are deliberately not gated.** The window is
+      on the route a player takes, not on the mechanics — the same arrangement
+      `ShopDemand.TryServeToday` has. Gating the verbs would have made every suite's setup
+      depend on today's date and would have left `TabletLayoutSmokeTests.StockUp` buying one
+      business instead of three on day one, so the second sweep would have measured the first
+      sweep's slate. Both halves of that are asserted, in both files, so they cannot drift.
+      See the log entry.
 - [ ] **Leasing.** Lease one instead of buying, and lease out one you own. Watch the
       balance: lease income must stay well under what running the place earns, or
       nobody runs anything.

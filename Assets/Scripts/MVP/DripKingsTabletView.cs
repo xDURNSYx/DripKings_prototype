@@ -162,8 +162,19 @@ namespace DripKings.MVP
         ///
         /// <para>One enum and one array rather than five fields, so a sixth list is an entry
         /// here instead of a field plus edits wherever the others are read.</para>
+        ///
+        /// <para><b>The sixth list is the first whose length changes without the catalogue
+        /// behind it changing.</b> <c>Business</c> draws the property board, which is however
+        /// many businesses are listed on today's date - so the count this pager works against
+        /// falls when a run ends and rises when one begins. Nothing had to be added for that:
+        /// <see cref="ListPaging.ClampPage"/> already clamps on read rather than on write, and
+        /// its own note names exactly this case, "a listing withdrawn". A player left on page
+        /// two of a board that is now one page lands on page one instead of on nothing.</para>
         /// </summary>
-        public enum PagedList { DBayParts, DBayCars, DAutoZone, DepBoysFitting, DayWork }
+        public enum PagedList
+        {
+            DBayParts, DBayCars, DAutoZone, DepBoysFitting, DayWork, Business
+        }
 
         /// <summary>Raised whenever the visible app changes, so the view can rebuild.</summary>
         public event Action Changed;
@@ -441,9 +452,11 @@ namespace DripKings.MVP
                 case ForSaleCategory.AutoParts:
                     return "Parts and upgrades. Still listed under " + AppTitle(App.DBay) +
                            " and " + AppTitle(App.DAutoZone) + " until they move here.";
+                // The one leaf of the three that is no longer a skeleton. It reads the board
+                // rather than naming a day of its own, so the heading under the title says
+                // what is actually on it this minute.
                 case ForSaleCategory.Business:
-                    return "Businesses for sale. Still listed under " + AppTitle(App.Jobs) +
-                           " until they move here.";
+                    return PropertyListings.BoardNotice;
                 default:
                     return "Cars, parts and businesses. Pick a category.";
             }

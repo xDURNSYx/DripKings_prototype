@@ -259,6 +259,17 @@ namespace DripKings.MVP
             return true;
         }
 
+        /// <summary>
+        /// How the garage is listed while nobody owns it. Here rather than typed on a screen
+        /// because two screens now draw it - DK JOBS / CAREERS and the property board - and
+        /// the forecourt and the booth each already state their own line on their own class
+        /// (<see cref="GasStation.ForSaleNotice"/>, <see cref="PaintShop.ForSaleNotice"/>).
+        /// The garage was the one of the three whose line lived on the page that drew it,
+        /// which is one screen away from two screens asking different prices for it.
+        /// </summary>
+        public static string ShopForSaleNotice =>
+            "Wholesale parts and self-install privileges. " + MechanicShopPrice + " CR.";
+
         public static bool BuyMechanicShop()
         {
             if (OwnsShop || !TrySpend(MechanicShopPrice)) return false;

@@ -97,6 +97,14 @@ namespace DripKings.EditorTools
             // side: a price pegged to the garage that moved should fail as the forecourt's
             // peg first.
             ("PAINTSHOP",   PaintShopSmokeTests.Run),
+            // Then the board the three of them are listed on. It runs after all three because
+            // it owns none of them: a price, a for-sale line or a purchase verb that moved
+            // should name itself as that business's own failure before it surfaces here as a
+            // listing asking the wrong number. It runs after CLOCK for the sharper reason -
+            // the whole of this class is arithmetic over the day counter, so a clock that
+            // stopped advancing should fail as a clock rather than as a forecourt that is
+            // never for sale.
+            ("PROPERTY",    PropertyListingsSmokeTests.Run),
             // Then the circuit, which is priced against the day-work board above it and gated
             // by the same cycle table: a board that moved should name itself as a day-work
             // failure before it surfaces here as relief work out-earning a race. It also runs

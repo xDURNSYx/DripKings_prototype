@@ -1,7 +1,7 @@
 # Drip Kings Tablet | Player-facing app hub
 
 **Decision made:** 2026-11-26 (America/Chicago)
-**Last revised:** 2026-12-28, by the run that made the paint shop a business.
+**Last revised:** 2026-12-28, by the run that put the three businesses on a property board.
 **Scope:** Offline MVP in Unity 6000.3.2f1 and C#. Work now happens on `feature/npc-demand`; the
 `feature/mvp-driving-sprint` branch this doc was written against is history.
 
@@ -24,7 +24,7 @@ tiles leave free. The grid holds six.
 
 | Tile | Purpose | What works in the offline prototype |
 | --- | --- | --- |
-| **CLASSIFIEDS** | Jobs, help wanted and the marketplace, in one place | The nav tree: five sections, three categories under FOR SALE. The leaves are skeletons that open the apps still holding their listings. |
+| **CLASSIFIEDS** | Jobs, help wanted and the marketplace, in one place | The nav tree: five sections, three categories under FOR SALE. **FOR SALE / BUSINESS is a real listings page** — the businesses that are for sale on today's date, each with its price, how many days it stays, and the one BUY button in the game that buys a business. The other six leaves are still skeletons that open the apps holding their listings. |
 | **DEP BOYS** | Auto service, repairs, installation, custom paint | Three pages. FITTING: purchase saved Garage paint, or fit a previously purchased part, for local game-credit labor; mechanic shop owners have zero labor cost. BODY: a bodywork quote against the car you drive. BOOTH: the spray booth as a business — buy it, and a respray costs you the paint rather than the job. |
 | **DK GAZETTE** | Game newspaper, news, race/event announcements | Static offline bulletin and future event placeholder. No live server feed. The owner's hub redesign renames this **NEWS**; not done yet. |
 
@@ -35,13 +35,45 @@ tiles leave free. The grid holds six.
 | **HELP WANTED** | | Day work and standing positions | DK JOBS (day-work board) |
 | **FOR SALE** | **AUTO** | Cars from local sellers | D-BAY (cars page) |
 | | **AUTO PARTS** | Parts and upgrades | D-BAY and DAUTO ZONE |
-| | **BUSINESS** | Shops and forecourts | DK JOBS (careers page), and DEP BOYS (BOOTH) for the spray booth |
+| | **BUSINESS** | **The property board itself** — whatever is for sale today | Here. DK JOBS (careers) and DEP BOYS (BOOTH) still draw a row each, but what decides whether a BUY appears is this board, not the balance |
 | **FOR LEASE** | | Nothing listed yet | — |
 | **CLUBS** | | Not built yet | — |
 | **SOCIAL MEDIA** | | Not built yet | — |
 
 A menu of rows rather than a tab row, because `TabCapacity` is 3 and there are five sections with one
 breaking down again. `NavRowCapacity` is 5 and derived, so a sixth section fails the gate.
+
+### The property board (FOR SALE / BUSINESS)
+
+`PropertyListings` holds the three ownable businesses and the days each is for sale on. A listing is
+on the board for a run of days, comes off, and comes back:
+
+| Listing | For sale | First listed |
+| --- | --- | --- |
+| **MECHANIC SHOP** | every day | day 1 |
+| **GAS STATION** | 3 days in every 7 | day 3 |
+| **SPRAY BOOTH** | 4 days in every 11 | day 5 |
+
+**The garage is listed every day on purpose.** It is the business the day-work ceiling and the skill
+ladder are both measured against, so the board's floor is a row rather than an accident of three
+cycles — the same reason the yard keeps its host on a cadence of one night.
+
+**What a player does about a listing that is off the board:** turn the day. The hub's clock control
+moves a half-day a press, so two presses is a day, and every line the board draws names a **day
+number** rather than a wait. That is also the reason the board can exist at all: `SimulationClock`
+has no tick, and the hub's clock is the only thing in a shipped build that advances the date.
+
+**The board saves nothing.** No key, no per-listing key, no per-day key — the schedule is arithmetic
+over `SimulationClock.Day`, so the same board appears on every save and a suite can check what a
+player sees against what it computes. Ownership is still saved by the three businesses themselves.
+
+**One door, two places it is drawn.** `PropertyListings.TryBuy` is the only route a player's press
+takes; DK JOBS / CAREERS and DEP BOYS / BOOTH draw their own rows off the same board and the same
+verb. The businesses' own purchase verbs are deliberately **not** gated by the window — that is the
+simulation's door, which the sweep and every suite's setup use on any date.
+
+**No lease yet.** FOR LEASE still says so. A listing has no kind field, because one value is not a
+field, and a lease listing with no lease verb behind it would be a dead-end control.
 
 ### The three retired apps
 

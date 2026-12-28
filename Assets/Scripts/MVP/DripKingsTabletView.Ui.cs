@@ -383,6 +383,11 @@ namespace DripKings.MVP
             {
                 case PagedList.DBayCars: return CarCatalog.Count;
                 case PagedList.DayWork: return DayWork.Count;
+                // The board, not the table behind it: a business that is not listed today is
+                // not a row this page draws, and one that has been bought is not either. So
+                // this count falls and rises with the date, which is the one thing no other
+                // list here does - see the note on PagedList.
+                case PagedList.Business: return PropertyListings.AvailableCount;
                 default: return ClassifiedsMarket.PartCount;
             }
         }
@@ -960,21 +965,29 @@ namespace DripKings.MVP
 
             bool owned = PaintShop.OwnsPaintShop;
 
+            // The booth is a listing on the property board like the other two, so its row is
+            // drawn the same way the careers rows now are: a BUY only on the days it is on the
+            // board, and otherwise the day it is back. See DrawCareers.
+            int boothListing = PropertyListings.IndexOf("spray-booth");
+
             DripKingsUi.Panel(root, "Booth Row", 154f, rowTop, 970f, rowHeight,
                 DripKingsUi.Tile);
             DripKingsUi.Label(root, "Booth Title", 170f, rowTop + 6f, 602f, 28f,
                 owned ? "YOUR SPRAY BOOTH" : "SPRAY BOOTH FOR SALE", 20, DripKingsUi.Cream,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
             DripKingsUi.Label(root, "Booth Note", 170f, rowTop + 36f, 700f, 24f,
-                PaintShop.ForSaleNotice, 14, DripKingsUi.Muted,
+                owned ? PaintShop.ForSaleNotice
+                      : PropertyListings.WaitNotice(boothListing), 14, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
-            if (owned)
-                DripKingsUi.Label(root, "Booth Owned", 884f, rowTop + 22f, 213f, 32f,
-                    "BOOTH OWNED", 17, DripKingsUi.Gold, TextAlignmentOptions.Center,
-                    FontStyles.Bold, false);
-            else
+            if (PropertyListings.IsAvailableToday(boothListing))
                 DripKingsUi.SmallButton(root, "Buy Booth", 884f, rowTop + 19f, 213f, 36f,
-                    "BUY " + PaintShop.PurchasePrice + " CR", BuyPaintShop);
+                    "BUY " + PropertyListings.PriceOf(boothListing) + " CR",
+                    () => BuyListing(boothListing));
+            else
+                DripKingsUi.Label(root, "Booth Owned", 884f, rowTop + 22f, 213f, 32f,
+                    owned ? "BOOTH OWNED" : PropertyListings.StatusLabel(boothListing),
+                    17, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                    FontStyles.Bold, false);
 
             float priceTop = rowTop + rowStep;
             DripKingsUi.Panel(root, "Booth Price Row", 154f, priceTop, 970f, rowHeight,
@@ -997,19 +1010,11 @@ namespace DripKings.MVP
                 DripKingsUi.Muted, TextAlignmentOptions.TopLeft, FontStyles.Normal, true);
         }
 
-        /// <summary>
-        /// Takes on the booth. The notice names what changes rather than only that a purchase
-        /// happened, because the one thing a player can see afterwards is a price on another
-        /// page and a row that said "BUY" is a poor place to learn it.
-        /// </summary>
-        private void BuyPaintShop()
-        {
-            SetNotice(PaintShop.TryBuy()
-                ? "Spray booth bought. A respray now costs you " + PaintShop.OwnerJobPrice +
-                  " CR for the paint instead of " + PaintShop.RetailJobPrice + " CR."
-                : "You need " + PaintShop.PurchasePrice +
-                  " saved game credits to take on this booth.");
-        }
+        // The booth's own purchase handler is gone with the other two: every press that buys a
+        // business now goes through BuyListing, which is the board's one door. The sentence it
+        // used to say - the one naming what a respray costs its owner afterwards - was the half
+        // of it worth keeping and moved onto the listing itself rather than being dropped. See
+        // PropertyListings.Listing.Bought.
 
         // --------------------------------------------------------------- fitting rows
 
@@ -1219,9 +1224,12 @@ namespace DripKings.MVP
                 DripKingsUi.Label(root, "Pump Title", 172f, 336f, 700f, 30f,
                     "NO FORECOURT YET", 20, DripKingsUi.Cream,
                     TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                // "A station is listed for sale on CAREERS" was true every day of every save
+                // and is now true only on some of them, which is the point of the item: the
+                // line reads the board rather than asserting a listing that may be off it.
                 DripKingsUi.Label(root, "Pump Note", 172f, 368f, 930f, 26f,
-                    "A station is listed for sale on CAREERS. Pricing the pumps is the " +
-                    "owner's to do.", 15, DripKingsUi.Muted,
+                    PropertyListings.WaitNotice(PropertyListings.IndexOf("gas-station")) +
+                    " Pricing the pumps is the owner's to do.", 15, DripKingsUi.Muted,
                     TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
                 return;
             }
@@ -1408,22 +1416,36 @@ namespace DripKings.MVP
                 DripKingsUi.SmallButton(root, "Apply", 903f, rowTop + 19f, 194f, 36f, "APPLY",
                     ApplyForJob);
 
+            // The two listings on this page are now drawn off the property board rather than
+            // off the balance. The row still sells the business, but what decides whether a
+            // BUY appears is whether it is on the board today, and the press goes through the
+            // board's own verb - so this page and CLASSIFIEDS / FOR SALE / BUSINESS cannot
+            // disagree about what can be bought, and neither can draw a control that refuses.
+            int shopListing = PropertyListings.IndexOf("mechanic-shop");
+            int stationListing = PropertyListings.IndexOf("gas-station");
+
             float shopTop = rowTop + rowStep;
             DripKingsUi.Panel(root, "Shop Row", 154f, shopTop, 970f, rowHeight, DripKingsUi.Tile);
             DripKingsUi.Label(root, "Shop Title", 170f, shopTop + 6f, 602f, 28f,
-                "MECHANIC SHOP FOR SALE", 20, DripKingsUi.Cream,
+                ClassifiedsMarket.OwnsShop ? "YOUR MECHANIC SHOP" : "MECHANIC SHOP FOR SALE",
+                20, DripKingsUi.Cream,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
             DripKingsUi.Label(root, "Shop Note", 170f, shopTop + 36f, 638f, 24f,
-                "Wholesale parts and self-install privileges. " +
-                ClassifiedsMarket.MechanicShopPrice + " CR.", 14, DripKingsUi.Muted,
+                ClassifiedsMarket.OwnsShop
+                    ? ClassifiedsMarket.ShopForSaleNotice
+                    : PropertyListings.WaitNotice(shopListing), 14, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
-            if (ClassifiedsMarket.OwnsShop)
-                DripKingsUi.Label(root, "Shop Owned", 884f, shopTop + 22f, 213f, 32f,
-                    "SHOP OWNED", 17, DripKingsUi.Gold, TextAlignmentOptions.Center,
-                    FontStyles.Bold, false);
-            else
+            if (PropertyListings.IsAvailableToday(shopListing))
                 DripKingsUi.SmallButton(root, "Buy Shop", 903f, shopTop + 19f, 194f, 36f,
-                    "BUY " + ClassifiedsMarket.MechanicShopPrice + " CR", BuyShop);
+                    "BUY " + PropertyListings.PriceOf(shopListing) + " CR",
+                    () => BuyListing(shopListing));
+            else
+                DripKingsUi.Label(root, "Shop Owned", 884f, shopTop + 22f, 213f, 32f,
+                    ClassifiedsMarket.OwnsShop
+                        ? "SHOP OWNED"
+                        : PropertyListings.StatusLabel(shopListing),
+                    17, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                    FontStyles.Bold, false);
 
             float stationTop = rowTop + 2f * rowStep;
             bool owned = GasStation.OwnsStation;
@@ -1433,13 +1455,19 @@ namespace DripKings.MVP
                 owned ? "YOUR GAS STATION" : "GAS STATION FOR SALE", 20, DripKingsUi.Cream,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
             DripKingsUi.Label(root, "Station Note", 170f, stationTop + 36f, 700f, 24f,
-                GasStation.ForecourtNotice, 14, DripKingsUi.Muted,
+                owned ? GasStation.ForecourtNotice
+                      : PropertyListings.WaitNotice(stationListing), 14, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
 
             string refill = GasStation.RefillLabel;
-            if (!owned)
+            if (PropertyListings.IsAvailableToday(stationListing))
                 DripKingsUi.SmallButton(root, "Buy Station", 884f, stationTop + 19f, 213f, 36f,
-                    "BUY " + GasStation.PurchasePrice + " CR", BuyStation);
+                    "BUY " + PropertyListings.PriceOf(stationListing) + " CR",
+                    () => BuyListing(stationListing));
+            else if (!owned)
+                DripKingsUi.Label(root, "Station Listing", 884f, stationTop + 22f, 213f, 32f,
+                    PropertyListings.StatusLabel(stationListing), 17, DripKingsUi.Gold,
+                    TextAlignmentOptions.Center, FontStyles.Bold, false);
             else if (refill.Length > 0)
                 DripKingsUi.SmallButton(root, "Refill Station", 884f, stationTop + 19f, 213f, 36f,
                     refill, RefillStation);
@@ -1454,28 +1482,6 @@ namespace DripKings.MVP
             SetNotice(ClassifiedsMarket.ApplyForMechanicJob()
                 ? "Mechanic application saved on this device."
                 : "Application already on record.");
-        }
-
-        private void BuyShop()
-        {
-            SetNotice(ClassifiedsMarket.BuyMechanicShop()
-                ? "Mechanic shop purchased. Wholesale access unlocked."
-                : "You need " + ClassifiedsMarket.MechanicShopPrice +
-                  " saved game credits to own this shop.");
-        }
-
-        /// <summary>
-        /// Takes on the forecourt. The notice names what arrived with it, because the fuel is
-        /// most of the price and a player who read only the number would think they had been
-        /// charged for an empty hole in the ground.
-        /// </summary>
-        private void BuyStation()
-        {
-            SetNotice(GasStation.TryBuy()
-                ? "Gas station purchased, with " + GasStation.TankFills +
-                  " fills in the tank. It trades while the days pass."
-                : "You need " + GasStation.PurchasePrice +
-                  " saved game credits to take on this station.");
         }
 
         /// <summary>
@@ -1545,6 +1551,17 @@ namespace DripKings.MVP
                 return;
             }
 
+            // BUSINESS is the first leaf of this tree with listings of its own, so it takes
+            // its own draw rather than the skeleton every other leaf shares. Branched here
+            // rather than conditionally inside DrawClassifiedsLeaf, so that page keeps saying
+            // exactly what it said for the six leaves that are still skeletons.
+            if (section == ClassifiedsSection.ForSale &&
+                CurrentForSaleCategory == ForSaleCategory.Business)
+            {
+                DrawBusinessListings(root);
+                return;
+            }
+
             DrawClassifiedsLeaf(root, section, CurrentForSaleCategory);
         }
 
@@ -1590,6 +1607,113 @@ namespace DripKings.MVP
                 NavRow(root, slot++, CategoryTitle(category), CategoryRowNote(category),
                     () => OpenForSaleCategory(target));
             }
+        }
+
+        /// <summary>
+        /// The property board: the businesses that are for sale today, each with what it is
+        /// asking, how long it is up for, and the button that buys it.
+        ///
+        /// <para><b>What this page is for, in one sentence: it is the thing that stops a
+        /// business being a price tag.</b> Until this ran, each of the three appeared the
+        /// moment the balance covered it, on the page that runs it once bought. A row here is
+        /// on the board for a run of days and then gone, so a player watches for one instead
+        /// of saving up to a number - which is the whole of the queue item.</para>
+        ///
+        /// <para><b>The catalogue's geometry, not the nav rows'</b>, because these are
+        /// listings rather than a menu: a title, a line off the business's own class, how long
+        /// is left, and an action in the column every BUY, WORK and SELL in this app already
+        /// sits in. Which means the row count is <see cref="CatalogRowCapacity"/> and the
+        /// pager is the same pager, so a fourth business - leasing is the next item on the
+        /// queue - lands on a second page rather than through the footer rule.</para>
+        ///
+        /// <para><b>An empty board draws a row saying so rather than an empty page.</b> On the
+        /// days when nothing is up, the honest thing on screen is the date something is, and
+        /// the one control that moves a date. A blank page would read as a page that failed to
+        /// load, which is a different kind of dead end from the one this item removes.</para>
+        ///
+        /// <para>The third tab is the route to the page that runs a business once it is
+        /// bought. It is not a step up the tree, so it is drawn with
+        /// <see cref="PageTab"/> rather than <see cref="UpTab"/> and never marked as the page
+        /// in view. Three tabs against a <see cref="TabCapacity"/> of three, which is the
+        /// reason the heading's own rect is derived from the leftmost of them.</para>
+        /// </summary>
+        private void DrawBusinessListings(RectTransform root)
+        {
+            Header(root, CategoryTitle(ForSaleCategory.Business),
+                SectionTitle(ClassifiedsSection.ForSale) + " / " +
+                CategoryTitle(ForSaleCategory.Business));
+
+            PageTab(root, "Business Holder Tab", TabX(2), TabRow, false, AppTitle(App.Jobs),
+                () => OpenHolder(App.Jobs, ClassifiedsSection.ForSale,
+                    ForSaleCategory.Business));
+            UpTab(root, "For Sale Tab", TabX(1), SectionTitle(ClassifiedsSection.ForSale));
+            UpTab(root, "Sections Tab", TabX(0), "SECTIONS");
+
+            int count = ListCount(PagedList.Business);
+            if (count <= 0)
+            {
+                DripKingsUi.Panel(root, "Board Empty Row", 154f, RowTop, 970f, RowHeight,
+                    DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Board Empty Title", 171f, RowTop + 5f, 520f, 30f,
+                    "NOTHING LISTED TODAY", 21, DripKingsUi.Cream,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Board Empty Note", 171f, RowTop + 34f, 930f, 22f,
+                    PropertyListings.BoardNotice, 14, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+                return;
+            }
+
+            int[] live = PropertyListings.AvailableToday();
+            int capacity = ListCapacity(PagedList.Business);
+            int page = PageOf(PagedList.Business);
+            int first = ListPaging.FirstRow(page, count, capacity);
+            int rows = ListPaging.RowsOnPage(page, count, capacity);
+
+            for (int slot = 0; slot < rows && first + slot < live.Length; slot++)
+            {
+                int listing = live[first + slot];
+                int index = listing;
+                float y = RowTop + slot * RowStep;
+
+                DripKingsUi.Panel(root, "Listing " + listing, 154f, y, 970f, RowHeight,
+                    DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Listing Name " + listing, 171f, y + 5f, 520f, 30f,
+                    PropertyListings.TitleOf(listing), 21, DripKingsUi.Cream,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Listing Note " + listing, 171f, y + 34f, 560f, 22f,
+                    PropertyListings.LineOf(listing), 14, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+                DripKingsUi.Label(root, "Listing Run " + listing, 742f, y + 34f, 150f, 22f,
+                    PropertyListings.RunLabel(listing), 14, DripKingsUi.Gold,
+                    TextAlignmentOptions.MidlineRight, FontStyles.Normal, false);
+                DripKingsUi.SmallButton(root, "Buy Listing " + listing, 896f, y + 12f, 205f,
+                    38f, "BUY  " + PropertyListings.PriceOf(listing) + " CR",
+                    () => BuyListing(index));
+            }
+
+            DripKingsUi.Label(root, "Board Note", NoticeX, 543f,
+                NoticeWidth(Pages(PagedList.Business), 950f), 23f,
+                PropertyListings.BoardNotice, 13, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            PagerStrip(root, "Board", PagedList.Business);
+        }
+
+        /// <summary>
+        /// Buys a listed business through the board's own door. A refusal says why in the
+        /// model's words - not listed today, already yours, or the balance - because the three
+        /// reasons are different things to do about and a single "you need N credits" would
+        /// have been wrong on two of them.
+        /// </summary>
+        private void BuyListing(int index)
+        {
+            if (!PropertyListings.TryBuy(index))
+            {
+                SetNotice(PropertyListings.WhyUnavailable(index) ??
+                    "That business could not be bought.");
+                return;
+            }
+
+            SetNotice(PropertyListings.BoughtNotice(index));
         }
 
         /// <summary>
@@ -1767,7 +1891,13 @@ namespace DripKings.MVP
             {
                 case ForSaleCategory.Auto: return "Cars from local sellers";
                 case ForSaleCategory.AutoParts: return "Parts and upgrades";
-                case ForSaleCategory.Business: return "Shops and forecourts";
+                // A count rather than a description, and the only live row in this index.
+                // The whole of the property item is that this number changes, so the row a
+                // player presses to look is the row that tells them whether to bother.
+                case ForSaleCategory.Business:
+                    return PropertyListings.AvailableCount == 1
+                        ? "1 listed today"
+                        : PropertyListings.AvailableCount + " listed today";
                 default: return "";
             }
         }
