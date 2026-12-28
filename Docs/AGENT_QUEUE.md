@@ -733,12 +733,22 @@ Scope and reasoning for everything below live in the DripKings beta one scope an
       **All three pieces done on 2026-12-27**, commits `7cb6ae2`, `17a9ce3` and `3825493`.
       The tablet's launcher is CLASSIFIEDS, DEP BOYS and DK GAZETTE;
       D-BAY, DAUTO ZONE and DK JOBS keep every page and listing they had and are reached
-      through the tree. **The SOCIAL MEDIA / CLUBS conflict with the hub redesign below is
-      still the owner's to settle** and is still cheap: those pages are empty.
+      through the tree. **The SOCIAL MEDIA / CLUBS conflict flagged by the piece-3 run is
+      settled, 2026-12-28 chat session: SOCIAL MEDIA and CLUBS move up to the top-level tablet
+      section in the hub redesign below, out of CLASSIFIEDS.** The owner's 2026-12-27 words put
+      CLASSIFIEDS at "jobs, help wanted, marketplace" and SOCIAL MEDIA at "join clubs, or sharing
+      progress" as a separate main section — that is more specific than the 2026-12-20 breakdown
+      below, which it supersedes on this point only. The CLASSIFIEDS subsection list two lines
+      down is corrected to match. Whoever takes **Size SOCIAL MEDIA** inherits two already-built,
+      empty skeleton pages (CLUBS and SOCIAL MEDIA, piece 1 commit `7cb6ae2`) sitting one level
+      too deep; moving them to the tablet's top level is part of that item's own first step, not
+      a separate one — cheap now, while they're empty.
       Owner's words, 2026-12-20 chat session, confirmed and expanded 2026-12-27: **CLASSIFIEDS
       absorbs D-BAY, D AUTO ZONE and DK JOBS.** Retire those three app names; their listings
       become CLASSIFIEDS subsections — HELP WANTED, FOR SALE (opening AUTO, AUTO PARTS,
-      BUSINESS), FOR LEASE, CLUBS, SOCIAL MEDIA — any section breaking down again as before.
+      BUSINESS), FOR LEASE — any section breaking down again as before. (CLUBS and SOCIAL MEDIA,
+      also named in the original breakdown, moved to the hub redesign's top-level SOCIAL MEDIA
+      section on 2026-12-28 — see above.)
       The earlier doc comment `#b6933527-c01b` was `via: mcp` and still carries no weight; do
       not act on it and do not re-ask this question.
       **Correction of fact, 2026-12-27, by the run that took piece 1, and not a re-opening of
@@ -860,18 +870,14 @@ garage and becomes the game's main menu, titled with the game's main sections:
 - **CIRCUIT RACES** — pick a race to sign up for from upcoming events. Wraps the existing
   `CircuitRacing` card; this is a tablet page onto it, not new race logic.
 - **SOCIAL MEDIA** — join clubs, or share progress (Facebook-style). Nothing like this exists
-  in the codebase yet.
+  in the codebase yet, beyond two empty skeleton pages built as CLASSIFIEDS subsections before
+  this was settled (see below) and still waiting to move up a level.
 - **NEWS** — upcoming changes, bug fixes and updates. Renamed from DK GAZETTE; mostly static.
 - **CLASSIFIEDS** — jobs, help wanted, marketplace. This is the item above, already decided
   and sized.
 
-**One conflict between these two decisions, for the owner and not for a run to resolve.**
-SOCIAL MEDIA is a CLASSIFIEDS subsection in the item above and a top-level tablet section
-here, and CLUBS is under CLASSIFIEDS above while "join clubs" is under SOCIAL MEDIA here. The
-nav tree skeleton built on 2026-12-27 followed the item, because the item is what it was asked
-to build: SOCIAL MEDIA and CLUBS are CLASSIFIEDS sections today, both empty skeleton pages. If
-the hub redesign is what you meant, they move up a level — which is cheap while the pages are
-empty and dear once listings live in them, so it is worth saying which before piece 3.
+**Settled, 2026-12-28 chat session: SOCIAL MEDIA, with CLUBS under it, is this top-level
+section, not a CLASSIFIEDS subsection.** See the correction in the item above.
 
 Whether the hub's existing GARAGE / CIRCUIT / THE HANGOUT lanes stay as direct shortcuts
 alongside the tablet, or fold entirely into it, is left to whoever builds the nav tree skeleton
