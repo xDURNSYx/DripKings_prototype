@@ -45,10 +45,20 @@ instruction, not a shortfall.
   `TrackCatalog.SelectedScene`, and both the circuit and the hangout arrive by loading a course.
   Two courses exist. What is missing is only a drive route with no race objective — every driving
   `Page` today is a race.
-- **The launcher is not the squeeze this time**, which is worth saying because the last three runs
-  all turned on it. Piece 3 left three free slots, so FREE ROAM as a top-level section is one
-  entry in `LauncherApps()`, and a three-row section sits inside `NavRowCapacity` of 5. Nothing
-  here reopens the nav geometry.
+- **The launcher is not the squeeze for FREE ROAM, but piece 3's count of it was one too many,
+  and the next section meets the wall.** `TileCapacity` is 6, and the tester / MORE APPS panel
+  takes a slot of its own: `slot = Mathf.Min(apps.Length, TileCapacity - 1)`. So the launcher
+  holds five apps plus the panel, and at six apps the sixth tile and the panel are both drawn at
+  slot 5, one over the other. Piece 3 wrote "room for three more apps"; it is room for two. With
+  SOCIAL MEDIA now settled as a top-level section, the hub redesign's five sections need
+  CLASSIFIEDS, DEP BOYS, DK GAZETTE, FREE ROAM, SOCIAL MEDIA and CIRCUIT RACES — six — so
+  **CIRCUIT RACES is the one with nowhere to go.** FREE ROAM takes the first free slot and is
+  unaffected; the run after it is not.
+- **And the gate cannot see that collision**, which is why it is written into the queue rather
+  than left to be found. `TileCapacity` fails a seventh app, but a sixth draws inside the footer
+  rule, and the `LAYOUT` walk measures each widget's rect against the rule rather than against
+  the other widgets' rects — two widgets in one slot both pass. Same family as the text-measuring
+  hole already recorded: nothing here checks that two things are not in the same place.
 - Sizes were taken from this repository's own commits rather than guessed: run-sized pieces have
   been 673 / 678 / 838 insertions over 4 to 10 files; whole items taken in one run have been
   1,174 (day work), 1,491 (circuit), 1,539 (the hangout) and 2,135 (the gas station's first
@@ -72,14 +82,23 @@ Paths this run touched: `Docs/AGENT_QUEUE.md`, `Docs/TABLET_APPS.md`, `Docs/AGEN
 
 Verdict: PASS. Commit `cd60521`.
 
-For the owner, two things, and the first is a decision rather than a report. **FREE ROAM's
-own-car third is blocked on the car art**, which sits in the section runs must skip. The pieces
-are written so piece 2 can ship honestly without it — the page will say in as many words that the
-choice does not change the car yet — but if you would rather FREE ROAM waited for real models than
-shipped with that sentence on it, say so and piece 2 moves behind the art. **And the SOCIAL MEDIA
-/ CLUBS conflict between your two 2026-12-27 decisions is still open and still untouched.** This
-run deliberately left it alone: the next sizing item is the same question, and the pages in both
-places are still empty, so it is still cheap.
+**You settled SOCIAL MEDIA / CLUBS while this run was working**, commit `d26a480` at 04:02, ten
+minutes after this run's baseline gate started. This entry was drafted before that landed and said
+the conflict was still open; that sentence is struck and this paragraph replaces it. Your commit is
+intact — the diff from `d26a480` to this run's is 109 insertions and one changed checkbox, with no
+content of yours removed, which was checked rather than assumed. Nothing in the FREE ROAM sizing
+depended on which way that question went, but the resolution is what turns the launcher count
+above into a real problem for the next section rather than a tidy note.
+
+For the owner, two things. **FREE ROAM's own-car third is blocked on the car art**, which sits in
+the section runs must skip. The pieces are written so piece 2 can ship honestly without it — the
+page will say in as many words that the choice does not change the car yet — but if you would
+rather FREE ROAM waited for real models than shipped with that sentence on it, say so and piece 2
+moves behind the art. **And the launcher runs out one app before your hub redesign does**: five
+sections plus DEP BOYS is six tiles, the panel takes the sixth slot, and the sixth app would be
+drawn underneath it with every suite still passing. FREE ROAM fits; CIRCUIT RACES is the one that
+does not. A four-column grid, DEP BOYS going under the tree the way D-BAY did, or the panel
+sharing a slot on purpose — that one is yours to pick.
 
 ## 2026-12-27 12:36 — beta one: break the tablet into sections, piece 3 — retiring three launcher tiles
 

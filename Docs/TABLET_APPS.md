@@ -132,6 +132,14 @@ artwork. Review trademark clearance before distributing the game.
 - **Nothing in this project measures text.** Notices are `NoWrap` labels in fixed rects, so a line
   longer than its rect spills past it silently and the layout walk measures the rect, never the
   glyphs. `DayWork.BoardNotice` already overflows.
+- **Nothing checks that two widgets are not in the same place**, which is the same hole from the
+  other side. The layout walk holds each rect against the footer rule, not against the other
+  rects, so two widgets drawn in one slot both pass. It is already loaded: `TileCapacity` is 6 but
+  the tester / MORE APPS panel takes a slot — `slot = Mathf.Min(apps.Length, TileCapacity - 1)` —
+  so the launcher holds **five apps plus the panel**, and a sixth app is drawn underneath the
+  panel with every suite still green. Piece 3's note of "room for three more apps" is one too
+  many; it is two. The hub redesign needs six tiles, so whoever adds the sixth should add the
+  overlap assertion first.
 - **The day/night table's `DK JOBS` lane is still named after a retired launcher entry.** The app
   still exists and the name is still its heading, so the lane is honest; but if DK JOBS is ever
   retired from the `App` enum, that lane must be renamed or re-pointed in the same run.

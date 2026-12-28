@@ -938,10 +938,25 @@ listings and leasing in run order.
       STREET TRACK. What is missing is a drive route with no race objective: `Page` is
       `Title, Hub, Race, Garage, Newspaper, Circuit, Hangout, Wager, PinkSlip`, and every one
       of those that drives is a race.
-      **The launcher is not the squeeze this time.** Piece 3 of the tablet item left three free
-      launcher slots, so FREE ROAM as a top-level section is one entry in `LauncherApps()`, and
-      a section of three rows sits inside `NavRowCapacity` of 5. Nothing here reopens the nav
-      geometry, and nothing here touches the open SOCIAL MEDIA / CLUBS question.
+      **The launcher is not the squeeze for FREE ROAM, but it is about to be, and piece 3's own
+      count of it is one too many.** FREE ROAM as a top-level section is one entry in
+      `LauncherApps()`, and a section of three rows sits inside `NavRowCapacity` of 5. But
+      `TileCapacity` is 6 and the tester / MORE APPS panel takes a slot of its own —
+      `slot = Mathf.Min(apps.Length, TileCapacity - 1)` — so the launcher holds **five apps plus
+      the panel, not six apps**. At six apps the sixth tile and the panel are both drawn at slot
+      5, on top of each other. Piece 3 recorded "room for three more apps"; it is room for two.
+      The hub redesign names five sections, and with the 2026-12-28 resolution SOCIAL MEDIA is
+      one of them: CLASSIFIEDS, DEP BOYS and DK GAZETTE are on the launcher today, FREE ROAM and
+      SOCIAL MEDIA take the two free slots, and **CIRCUIT RACES is then the sixth app with
+      nowhere to go.** FREE ROAM is not blocked by this — it takes the first of the two — but
+      whoever takes CIRCUIT RACES or SOCIAL MEDIA second meets it, and the choices are a
+      four-column grid, DEP BOYS moving under the tree the way D-BAY did, or the panel sharing a
+      slot deliberately rather than by collision.
+      **And the gate cannot see it.** `TileCapacity` fails a seventh app, but a sixth draws
+      inside the rule, and the `LAYOUT` walk measures each widget's rect against the footer rule
+      rather than against the other widgets' rects — two widgets in one slot both pass. This is
+      the same family as the text-measuring hole: nothing in this project checks that two things
+      are not in the same place. Whoever adds the sixth app should add that assertion first.
       **Sizes, against this repository's own history rather than a guess.** A run-sized piece
       here has been 673, 678 and 838 insertions over 4 to 10 files (the three tablet pieces);
       an item taken whole in one run has been 1,174 (day work), 1,491 (circuit), 1,539 (the
