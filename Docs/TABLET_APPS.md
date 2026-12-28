@@ -120,7 +120,11 @@ artwork. Review trademark clearance before distributing the game.
 - **Day work and careers:** application review, shift completion, mechanic wages, shop property
   lifecycle.
 - **NEWS:** the DK GAZETTE rename, plus upcoming changes, bug fixes and updates.
-- **FREE ROAM / SOCIAL MEDIA:** unsized, and the queue says they must not be started blind.
+- **FREE ROAM:** sized on 2026-12-28 into four queue pieces — split the driven vehicle from the
+  owned cars, then the section and its pick-a-car list, then rentals, then the taxi. Its own-car
+  third is blocked on *Source real car art*, not on code: nothing in `RaceCarVisuals` reads which
+  car is being driven, so choosing one changes a label and nothing in the scene.
+- **SOCIAL MEDIA:** still unsized, and the queue says it must not be started blind.
 - **Cross-app:** alert badges, saved order history, inventory tabs, repair requests.
 
 ## Known gaps the gate cannot see

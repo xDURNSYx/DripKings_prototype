@@ -3,6 +3,84 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-28 06:36 — size FREE ROAM (own car / rental car / taxi-Uber)
+
+Scheduled run, the 06:36 slot, fired late at 09:52 UTC. Branch `feature/npc-demand`, confirmed
+first. The Editor was shut. A sizing item, so **nothing was implemented** — that is the item's own
+instruction, not a shortfall.
+
+- Baseline gate: **PASS**, 33 suites, return code 0, 267s on a cold import.
+  `Logs/agent-verify-20261228-035419.log`.
+- **The item is ticked and its four pieces are in the queue below leasing**, where the
+  hub-redesign paragraph puts unsized FREE ROAM in run order. Sizing it does not earn it a jump
+  and this run did not give it one.
+- **The headline finding, and the one that decides the shape: the car you drive and a car you own
+  are one field, and the getter enforces it.** `CarOwnership.ActiveCarId` reads
+  `Owns(id) ? id : StarterCar`. Eight files outside `CarOwnership` read that as "the car I am
+  driving" — `PartFitting`, `CarRepair`, `CarValuation`, `PolicePenalty`,
+  `ClassifiedsMarket.PayToInstall`, both tablet files and `PlayerCues`. **A rental cannot be
+  written with that field at all**: an unowned id reads back as the starter car, silently, with
+  nothing failing. `StarterCarBody` is `Coupe`, so the first visible symptom would be a rented
+  sedan taking coupe parts and refusing sedan ones, with its repair bill and its fine charged
+  against the starter car. The obvious escape is worse — making a hire an owned car puts it in
+  `Roster()`, where `FleetValue` counts it, `TrySell` sells it and `PinkSlip` wagers it, minting
+  a car out of a hire. So piece 1 is the tenure split, carrying no rental and no page.
+- **And it is not a bug today.** Nothing in this build drives a car it does not own, so the
+  conflation costs nothing until a rental exists. Said plainly rather than dressed as a defect: a
+  sizing run that cries bug to justify its own first piece is the drift this log exists to stop.
+- **The second finding is a block, and it belongs to the owner rather than to a run.** FREE ROAM's
+  first third — "choose one of your owned cars" — is nearly built: `TryDrive`, `ActiveCarId`,
+  `Roster()`, and a DRIVE button per owned car already on D-BAY's car page. But `RaceCarVisuals`,
+  `ArcadeCarController`, `RaceHandlingFeedback`, `GarageVehiclePreview` and `CarBodyMesh` name
+  neither `CarOwnership` nor `CarCatalog` — grep returns nothing in all five. The ownership run
+  recorded this ("owning a different car does not yet change what you drive") and it is still
+  true. **So a pick-a-car page built today moves a label and nothing in the scene**, which is the
+  dead-end control `CUES` exists to catch, and the fix needs per-body geometry or a prefab:
+  *Source real car art*, in the owner-decisions section. Piece 2 therefore has to say so on the
+  page rather than imply a choice that lands.
+- **What exists by name: nothing.** No file, type, key or string under `Assets` matches free roam,
+  rental, rent-a, taxi, Uber, ride-hail or fare. The only hits in the repository are the queue,
+  this log and `TABLET_APPS.md`.
+- **What needs no building: the world.** `DripKingsMenuController.OpenRace()` already loads
+  `TrackCatalog.SelectedScene`, and both the circuit and the hangout arrive by loading a course.
+  Two courses exist. What is missing is only a drive route with no race objective — every driving
+  `Page` today is a race.
+- **The launcher is not the squeeze this time**, which is worth saying because the last three runs
+  all turned on it. Piece 3 left three free slots, so FREE ROAM as a top-level section is one
+  entry in `LauncherApps()`, and a three-row section sits inside `NavRowCapacity` of 5. Nothing
+  here reopens the nav geometry.
+- Sizes were taken from this repository's own commits rather than guessed: run-sized pieces have
+  been 673 / 678 / 838 insertions over 4 to 10 files; whole items taken in one run have been
+  1,174 (day work), 1,491 (circuit), 1,539 (the hangout) and 2,135 (the gas station's first
+  commit, 3,026 across both). Piece 3, rentals, lands at the top of that range and carries an
+  instruction to re-check its size before starting, with the seam named.
+- `Docs/TABLET_APPS.md` corrected in the same run: its "FREE ROAM / SOCIAL MEDIA: unsized" line
+  became false the moment this item was ticked, and a stale doc left behind by the run that staled
+  it is exactly what piece 3 had to clean up last time.
+- Gate after the change: **PASS**, 33 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261228-040733.log`. **Every suite count identical to the baseline**, down
+  to `STATION` at 228 and `LAYOUT` at 554 over 19 pages — as it had to be, since this run changed
+  three Markdown files and no code. A moved count would have meant something had gone wrong.
+- One thing this run got wrong and had to redo: the log entry was first drafted with the
+  after-change gate already written up as PASS and a placeholder commit hash, before the gate had
+  been run. Auto mode refused the write, correctly — that is a verification claimed rather than
+  performed. The gate was then run and this entry written from its actual output.
+- No whole-tree discard and no deletions. The ten untracked items in the tree are as they were.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Paths this run touched: `Docs/AGENT_QUEUE.md`, `Docs/TABLET_APPS.md`, `Docs/AGENT_LOG.md`.
+
+Verdict: PASS. Commit hash recorded by the follow-up commit below this entry's own.
+
+For the owner, two things, and the first is a decision rather than a report. **FREE ROAM's
+own-car third is blocked on the car art**, which sits in the section runs must skip. The pieces
+are written so piece 2 can ship honestly without it — the page will say in as many words that the
+choice does not change the car yet — but if you would rather FREE ROAM waited for real models than
+shipped with that sentence on it, say so and piece 2 moves behind the art. **And the SOCIAL MEDIA
+/ CLUBS conflict between your two 2026-12-27 decisions is still open and still untouched.** This
+run deliberately left it alone: the next sizing item is the same question, and the pages in both
+places are still empty, so it is still cheap.
+
 ## 2026-12-27 12:36 — beta one: break the tablet into sections, piece 3 — retiring three launcher tiles
 
 Scheduled run, the 12:36 slot. Branch `feature/npc-demand`, confirmed first. The Editor was shut.

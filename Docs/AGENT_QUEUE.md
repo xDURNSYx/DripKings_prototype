@@ -893,8 +893,61 @@ station's two-commit, 3,026-insertion history does for "X as a business," and sp
 run-sized pieces rather than taking it whole. Until sized, these sit below paint shop, property
 listings and leasing in run order.
 
-- [ ] **Size FREE ROAM** (own car / rental car / taxi-Uber) and add its run-sized pieces to
+- [x] **Size FREE ROAM** (own car / rental car / taxi-Uber) and add its run-sized pieces to
       this queue. Do not implement anything in the same run that does the sizing.
+      **Done on 2026-12-28**, commit recorded in the log. Nothing was implemented. The pieces
+      are the four below leasing, where the paragraph above puts them; the findings are here.
+      **What exists: nothing by that name, and more than nothing underneath it.** No file,
+      type, key or string under `Assets` matches free roam, rental, rent-a, taxi, Uber,
+      ride-hail or fare — the only hits in the repository are this queue, `AGENT_LOG.md` and
+      `TABLET_APPS.md`. But the first third is nearly built: `CarOwnership` has `Roster()`,
+      `Count`, `IdAt`, `ActiveCarId` and `TryDrive(id)`, and D-BAY's car page already draws a
+      DRIVE button per owned car. "Choose one of your owned cars" is a second route to a
+      control that is in the build, not a new one.
+      **And the reason that third cannot be finished: what it chooses never reaches the
+      world.** `RaceCarVisuals`, `ArcadeCarController`, `RaceHandlingFeedback`,
+      `GarageVehiclePreview` and `CarBodyMesh` name neither `CarOwnership` nor `CarCatalog` —
+      grep returns nothing in all five. The ownership run wrote this down ("owning a different
+      car does not yet change what you drive") and it is still true, so a FREE ROAM pick-a-car
+      page built today would move a label and nothing else: the dead-end control `CUES` exists
+      to stop. Wiring it up needs per-body geometry or a prefab, which is **Source real car
+      art** in the owner-decisions section. **So FREE ROAM's own-car third is blocked on the
+      art decision rather than on code**, and piece 2 below has to say so on the page.
+      **The root cause that makes the rest bigger than three pages: the car you drive and a
+      car you own are one field, and the getter enforces it.** `CarOwnership.ActiveCarId`
+      reads `Owns(id) ? id : StarterCar`. Eight files outside `CarOwnership` read it as "the
+      car I am driving": `PartFitting` (fitment, `OrderForDrivenCar`, the wrong-part count),
+      `CarRepair.TryRepairDrivenCar`, `CarValuation.CurrentCar` / `RecordedCondition` /
+      `RecordedRepairs` / `RecordedHistory`, `PolicePenalty`,
+      `ClassifiedsMarket.PayToInstall` (which refuses a part that does not fit the driven
+      car), both tablet files, and `PlayerCues`. A rental therefore cannot be written with
+      today's field at all: an id that is not owned reads back as the starter car, silently,
+      with nothing failing. The consequence is specific and checkable — `StarterCarBody` is
+      `Coupe`, so a rented sedan would take coupe parts and refuse sedan ones, and both its
+      repair bill and its fine would be assessed against the starter car. **The obvious way
+      out is worse:** making a rental an owned car so the field works puts it in `Roster()`,
+      where `FleetValue` counts it, `TrySell` sells it and `PinkSlip` wagers it — a car minted
+      out of a hire, which is the sort of thing the scope rule exists to stop. Hence piece 1,
+      which carries no rental and no page.
+      **Not a bug today**, and the sizing should not dress it as one: nothing in this build
+      drives a car it does not own, so the conflation costs nothing until a rental exists. It
+      is a precondition, not a defect, and that is why it is not being jumped up the queue.
+      **No new world is needed.** Driving a scene already exists —
+      `DripKingsMenuController.OpenRace()` loads `TrackCatalog.SelectedScene`, and both the
+      circuit and the hangout arrive by loading a course. There are two courses, COAST RUN and
+      STREET TRACK. What is missing is a drive route with no race objective: `Page` is
+      `Title, Hub, Race, Garage, Newspaper, Circuit, Hangout, Wager, PinkSlip`, and every one
+      of those that drives is a race.
+      **The launcher is not the squeeze this time.** Piece 3 of the tablet item left three free
+      launcher slots, so FREE ROAM as a top-level section is one entry in `LauncherApps()`, and
+      a section of three rows sits inside `NavRowCapacity` of 5. Nothing here reopens the nav
+      geometry, and nothing here touches the open SOCIAL MEDIA / CLUBS question.
+      **Sizes, against this repository's own history rather than a guess.** A run-sized piece
+      here has been 673, 678 and 838 insertions over 4 to 10 files (the three tablet pieces);
+      an item taken whole in one run has been 1,174 (day work), 1,491 (circuit), 1,539 (the
+      hangout) and 2,135 (the gas station's first commit, 3,026 across both). The four pieces
+      below are placed against those numbers, and piece 3 is the one that may need splitting
+      again — the run that takes it should check that before it starts, not after.
 - [ ] **Size SOCIAL MEDIA** (clubs / share progress) and add its run-sized pieces to this
       queue. Do not implement anything in the same run that does the sizing.
 
@@ -908,6 +961,61 @@ listings and leasing in run order.
 - [ ] **Leasing.** Lease one instead of buying, and lease out one you own. Watch the
       balance: lease income must stay well under what running the place earns, or
       nobody runs anything.
+
+## FREE ROAM, sized 2026-12-28 — four pieces, topmost first
+
+The findings are in the ticked sizing item above; these are only the pieces. Each is its own
+run, verified and committed on its own. They sit here, below leasing, because the hub-redesign
+paragraph puts unsized FREE ROAM below paint shop, property listings and leasing in run order,
+and sizing it does not earn it a jump.
+
+- [ ] **FREE ROAM piece 1: separate the car you are driving from the cars you own.** A tenure
+      behind `CarOwnership` — owned, hired, or no vehicle at all — with `ActiveCarId` left as
+      the owned-car accessor it already is and a driven-vehicle read that the eight reading
+      files go through instead. **No rental, no taxi, no page, no catalogue in this piece**:
+      it is finished when a driven vehicle that is not owned can be set, when fitment, the
+      repair bill, the valuation reads, the fine and the two tablet counters all answer about
+      *that* vehicle rather than about the starter coupe, and when a suite says so for each of
+      them. The sweep that matters is the one no screen can show: an unowned driven vehicle
+      must stay out of `Roster()`, `Count`, `FleetValue`, `TrySell` and `PinkSlip`, and a
+      suite should assert that rather than a comment claim it. Expect roughly 600–800
+      insertions over `CarOwnership.cs`, `PartFitting.cs`, `CarRepair.cs`, `CarValuation.cs`,
+      `PolicePenalty.cs`, `ClassifiedsMarket.cs` and the ownership suite — smaller than the
+      ownership item's own 1,174 because the catalogue, the save convention and the valuation
+      arithmetic all exist and none of them moves. **Both later pieces write through this
+      one**, so it is first whatever else changes.
+- [ ] **FREE ROAM piece 2: the section and the pick-a-car list, own cars only.** One entry in
+      `LauncherApps()`, a section page, and the owned-car list drawn through `ListPaging` the
+      way every other list on the tablet now is, with `TryDrive` behind the rows and a route
+      out to a course. Reads piece 1's driven-vehicle read; adds no rental and no fare.
+      **The page must state that the choice does not yet change the car in the scene**, for
+      the reason in the sizing item above — `RaceCarVisuals` reads nothing about the car, the
+      fix is blocked on *Source real car art*, and a row that silently changes nothing is the
+      dead-end control `CUES` was built to catch. The `CUES` tripwire added by tablet piece 3
+      applies here: a cue may name this section only if a player can press it. Sized against
+      tablet piece 1 — 673 insertions, 4 files, LAYOUT 127→238 assertions over 10 pages; this
+      one adds about four pages to today's nineteen. Do not grow `NavRowCapacity` for it.
+- [ ] **FREE ROAM piece 3: rental cars. Check whether this still fits one run before
+      starting it.** A rental catalogue, a daily fee stepped by `SimulationClock`, a return,
+      and the bill for a car handed back damaged — `CarRepair` already prices a knock and
+      `CarValuation` already has the repaired-value floor, so the bill has somewhere to come
+      from and nothing new needs inventing for it. The decision inside the piece: **a hire is
+      a liability, not an asset.** It must never reach `Roster()`, `FleetValue`, `TrySell` or
+      `PinkSlip`, and the suite's job is to hold that rather than to trust it. Sized against
+      the gas station's first commit, 2,135 insertions over 10 files, because like the station
+      it is a new economic object with its own keys, its own page and its own hours — which
+      puts it at the top of what one run has ever carried. Split it the moment it reads larger
+      than that: the natural seam is the hire and the fee in one run, the damage settlement in
+      the next. In-game credits only.
+- [ ] **FREE ROAM piece 4: taxi / Uber.** A ride rather than a car — no vehicle, a fare, and
+      arriving somewhere. Its dependency is not piece 1 but a list of places: a taxi means
+      nothing without addresses, and today the only destinations in the game are two course
+      scenes and the hub's own lanes. So the run that takes it spends the fare against
+      `DayNightCycle.OpenLanes()` and the two courses **and invents no new destination** —
+      a place to be driven to that a player cannot otherwise reach is its own item and
+      probably its own world work. Small on the economics (a fare table and a `TrySpend`),
+      unbounded on the destinations, which is why the bound is written here rather than left
+      to the run. Expect 400–600 insertions if the bound holds.
 
 # Owner decisions — runs must skip this section
 
