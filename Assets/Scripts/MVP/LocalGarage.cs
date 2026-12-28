@@ -122,12 +122,19 @@ namespace DripKings.MVP
             => BuySavedPaint((SavedPaintIndex + 1) % Palette.Length);
 
         // Purchase a SPECIFIC visible color. Existing owners get their own color for free.
+        //
+        // What it costs is PaintShop.ResprayPrice rather than PaintCost, and the difference is
+        // the whole of what owning the booth does: a player who owns it pays for the paint and
+        // not for the job. PaintCost stays what DEP BOYS charge everybody else - a suite holds
+        // it equal to ClassifiedsMarket.CustomPaintPrice - so a save that owns no booth is
+        // charged exactly what it was charged before.
         public static bool BuySavedPaint(int colorIndex)
         {
             if (!IsValidPaint(colorIndex) || colorIndex == SavedPaintIndex) return false;
+            int price = Mathf.Max(0, PaintShop.ResprayPrice);
             int credits = SavedCredits;
-            if (credits < PaintCost) return false;
-            PlayerPrefs.SetInt(CreditsKey, credits - PaintCost);
+            if (credits < price) return false;
+            PlayerPrefs.SetInt(CreditsKey, credits - price);
             PlayerPrefs.SetInt(ColorKey, colorIndex);
             PlayerPrefs.Save();
             return true;

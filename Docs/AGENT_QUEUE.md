@@ -1040,7 +1040,49 @@ where sizing does not earn them a jump.
       list. A suite added in C# is gated without `Tools/agent-verify.ps1` being edited. Do not
       edit the gate for it.
 
-- [ ] **Paint shop as a business.** Purchasable; the garage already has paint pricing.
+- [x] **Paint shop as a business.** Purchasable; the garage already has paint pricing.
+      Done on 2026-12-28. `PaintShop` is the third ownable business: bought through
+      `ClassifiedsMarket.TrySpend`, saved through `SimulationStore`, sold and run on a new
+      DEP BOYS / BOOTH page, with a 71-assertion `PAINTSHOP` suite.
+      **The shape decision, and it is not the forecourt's.** A booth has no stock — paint is
+      consumed by the job and never sits in the ground — so there is no tank, no wholesale
+      delivery and no stock verb here, and the margin is credited the way `ShopDemand` credits
+      the shelf's. What the booth has instead is the thing neither other business has: **its
+      service is one the player was already buying from somebody else.** A respray has cost
+      `ClassifiedsMarket.CustomPaintPrice` since the garage had a swatch row; owning the booth
+      turns that into a margin, so an owner pays 18 CR for the paint rather than 25 CR for the
+      job. Both paint buttons in the build read `PaintShop.ResprayPrice`, which makes this the
+      first of the three businesses whose purchase a player can see the effect of **without a
+      trading day existing**.
+      **No clientele of its own, deliberately.** The booth is an upsell on whoever the garage
+      served — `TryUpsell` takes `ShopDemand.Row`s and nothing else — rather than a third
+      catchment. Two reasons already written down here: the registry lesson (it adds **no
+      per-customer key at all**, and a suite bills 50 customers inside a `MemoryStore` and
+      asserts the key count did not move), and the tuning lesson (it adds **no field to
+      `DemandSettings`** and does not touch `PartCount`, so the 180-day table is untouched).
+      One scoring factor, not five: with no stock, no queue of its own and no price dial, four
+      of the five would be constants dressed as factors, which is the inert-weight finding of
+      2026-12-11 repeated on purpose.
+      **Priced at the garage's own price, 500 CR, and that is a floor rather than a valuation.**
+      A booth sized off what it saves its owner comes to about 180 CR, which would have made it
+      the first business relief work alone could buy — a line `DAYWORK`, `SKILL` and `CIRCUIT`
+      all hold against `MechanicShopPrice`, and not one a paint item gets to quietly move. The
+      suite asserts it against `DayWork.HighestReachableBalance` rather than trusting it.
+      **The page is on DEP BOYS and not beside the other two businesses, for a measured
+      reason.** DK JOBS / CAREERS already draws three rows running 330 to 562 against a footer
+      rule at 572 — no fourth row to have — and DK JOBS already draws `TabCapacity` tabs, so it
+      cannot grow a page either. DEP BOYS had the free tab and already owned the paint. That is
+      the same "a listed business has nowhere to be listed" constraint the property-listings
+      item names, met from the other side; the listing moving to a FOR SALE → BUSINESS page is
+      still that item's business.
+      **One bug found and fixed inside the run, and how.** The booth's day counter carried over
+      instead of resetting, because the day key was written before the new count was read — so
+      the booth turned round one car a day for ever after its first. The capacity assertion
+      could not see it (inside one day the counter is right); the **capture rate in the payback
+      run** did, reading 34% where it should read 100%. That number is in the suite because the
+      demand doc calls it the honesty check, and it earned its place first time out. The
+      assertion that missed it now serves a whole day's worth on the second day.
+      See the log entry for the figures.
 - [ ] **Property listings.** For sale and for lease, appearing and disappearing over
       time, so property is watched for rather than unlocked by a balance.
       **Needs the tablet section item above it first.** A listing that comes and goes needs a

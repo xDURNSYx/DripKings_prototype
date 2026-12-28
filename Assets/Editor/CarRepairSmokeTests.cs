@@ -727,8 +727,10 @@ namespace DripKings.EditorTools
         // ------------------------------------------------------------------- the pages
 
         /// <summary>
-        /// DEP BOYS has two pages, opens on the fitting counter, and refuses a section that
-        /// is not one - the habit the other two apps already keep.
+        /// DEP BOYS opens on the fitting counter and refuses a section that is not one - the
+        /// habit the other two apps already keep. Three pages since the spray booth became a
+        /// business; what the third one draws belongs to the booth's own suite, and the two
+        /// this suite cares about are the two below.
         /// </summary>
         private static void Pages(ref int count)
         {

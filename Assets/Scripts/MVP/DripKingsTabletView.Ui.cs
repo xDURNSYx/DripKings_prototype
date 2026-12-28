@@ -810,18 +810,31 @@ namespace DripKings.MVP
 
         private void DrawService(RectTransform root, Func<int, bool> buyPaint)
         {
-            bool fitting = CurrentServiceSection == ServiceSection.Fitting;
-            Header(root, "DEP BOYS", fitting
-                ? "Choose a visible paint color, or pay labor to install an owned part."
-                : "Panel and bodywork. Parts and labour, quoted against the car you drive.");
+            ServiceSection current = CurrentServiceSection;
+            bool fitting = current == ServiceSection.Fitting;
+            Header(root, "DEP BOYS", SubtitleFor(current));
+            // The two tabs that were here keep their slots, and the booth takes the one that
+            // was free. Slot 0 is the rightmost, so nothing that was already on this heading
+            // moves a pixel - the cheapest way to add a page to an app the LAYOUT walk has
+            // already measured.
+            PageTab(root, "Paint Shop Tab", TabX(2), TabRow,
+                current == ServiceSection.Paint, "BOOTH",
+                () => OpenServiceSection(ServiceSection.Paint));
             PageTab(root, "Fitting Tab", TabX(1), TabRow, fitting, "FITTING",
                 () => OpenServiceSection(ServiceSection.Fitting));
-            PageTab(root, "Bodywork Tab", TabX(0), TabRow, !fitting, "BODY",
+            PageTab(root, "Bodywork Tab", TabX(0), TabRow,
+                current == ServiceSection.Bodywork, "BODY",
                 () => OpenServiceSection(ServiceSection.Bodywork));
 
-            if (!fitting)
+            if (current == ServiceSection.Bodywork)
             {
                 DrawBodywork(root);
+                return;
+            }
+
+            if (current == ServiceSection.Paint)
+            {
+                DrawPaintShop(root);
                 return;
             }
 
@@ -848,8 +861,11 @@ namespace DripKings.MVP
                     "ALREADY APPLIED", 14, DripKingsUi.Gold, TextAlignmentOptions.Center,
                     FontStyles.Bold, false);
             else
+                // The asking price rather than the catalogue price: a save that owns the booth
+                // is charged for the paint and not for the job, and the button has to say so
+                // or the purchase is a business whose effect a player cannot see.
                 DripKingsUi.SmallButton(root, "Paint Buy", 908f, 347f, 195f, 36f,
-                    "PAINT " + LocalGarage.PaintCost + " CR", () => BuyPaint(buyPaint));
+                    "PAINT " + PaintShop.ResprayPrice + " CR", () => BuyPaint(buyPaint));
 
             int page = PageOf(PagedList.DepBoysFitting);
             int capacity = FittingRowCapacity;
@@ -897,6 +913,102 @@ namespace DripKings.MVP
             }
 
             PagerStrip(root, "Fitting", PagedList.DepBoysFitting);
+        }
+
+        /// <summary>The line under the app's name, per page.</summary>
+        private static string SubtitleFor(ServiceSection section)
+        {
+            switch (section)
+            {
+                case ServiceSection.Bodywork:
+                    return "Panel and bodywork. Parts and labour, quoted against the car you " +
+                           "drive.";
+                case ServiceSection.Paint:
+                    return "The spray booth as a business: what it costs, what it charges, " +
+                           "and what it has taken.";
+                default:
+                    return "Choose a visible paint color, or pay labor to install an owned " +
+                           "part.";
+            }
+        }
+
+        /// <summary>
+        /// The spray booth: the listing that sells it, what it charges this save, and what it
+        /// has taken since it changed hands.
+        ///
+        /// <para><b>Three rows on the careers page's own geometry</b>, because that is the
+        /// page this listing would have been on if there had been room - 330, 410 and 490, the
+        /// last running to 562 against a footer rule at 572. Copied rather than re-measured so
+        /// the two business listings in this build read the same way.</para>
+        ///
+        /// <para><b>Every line comes from <see cref="PaintShop"/>.</b> What it costs, what a
+        /// respray is asked of an owner against everybody else, what the booth has taken and
+        /// how many jobs pay it off - the screen states none of them in its own words, so a
+        /// re-priced booth cannot leave the page saying something the model does not.</para>
+        ///
+        /// <para><b>And the page says what the booth cannot do yet.</b> No build serves a
+        /// demand day, so the takings row reads nought resprays for ever on a save that never
+        /// runs the sweep - the hole the forecourt's "0 of N fills" sits in. Saying so on the
+        /// page is the honest half of shipping it, and it is the difference between a readout
+        /// with nothing behind it and a button that lies.</para>
+        /// </summary>
+        private void DrawPaintShop(RectTransform root)
+        {
+            const float rowTop = 330f;
+            const float rowStep = 80f;
+            const float rowHeight = 72f;
+
+            bool owned = PaintShop.OwnsPaintShop;
+
+            DripKingsUi.Panel(root, "Booth Row", 154f, rowTop, 970f, rowHeight,
+                DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Booth Title", 170f, rowTop + 6f, 602f, 28f,
+                owned ? "YOUR SPRAY BOOTH" : "SPRAY BOOTH FOR SALE", 20, DripKingsUi.Cream,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Booth Note", 170f, rowTop + 36f, 700f, 24f,
+                PaintShop.ForSaleNotice, 14, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            if (owned)
+                DripKingsUi.Label(root, "Booth Owned", 884f, rowTop + 22f, 213f, 32f,
+                    "BOOTH OWNED", 17, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                    FontStyles.Bold, false);
+            else
+                DripKingsUi.SmallButton(root, "Buy Booth", 884f, rowTop + 19f, 213f, 36f,
+                    "BUY " + PaintShop.PurchasePrice + " CR", BuyPaintShop);
+
+            float priceTop = rowTop + rowStep;
+            DripKingsUi.Panel(root, "Booth Price Row", 154f, priceTop, 970f, rowHeight,
+                DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Booth Price Title", 170f, priceTop + 6f, 602f, 28f,
+                "A RESPRAY COSTS YOU  " + PaintShop.ResprayPrice + " CR", 19,
+                DripKingsUi.Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Booth Price Note", 170f, priceTop + 36f, 930f, 24f,
+                PaintShop.CounterNotice, 14, DripKingsUi.Cream,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+            float takingsTop = rowTop + 2f * rowStep;
+            DripKingsUi.Panel(root, "Booth Takings Row", 154f, takingsTop, 970f, rowHeight,
+                DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Booth Takings Title", 170f, takingsTop + 6f, 602f, 28f,
+                "THE BOOTH TODAY", 19, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft,
+                FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Booth Takings Note", 170f, takingsTop + 34f, 930f, 36f,
+                owned ? PaintShop.BoothNotice : PaintShop.TakingsNotice, 13,
+                DripKingsUi.Muted, TextAlignmentOptions.TopLeft, FontStyles.Normal, true);
+        }
+
+        /// <summary>
+        /// Takes on the booth. The notice names what changes rather than only that a purchase
+        /// happened, because the one thing a player can see afterwards is a price on another
+        /// page and a row that said "BUY" is a poor place to learn it.
+        /// </summary>
+        private void BuyPaintShop()
+        {
+            SetNotice(PaintShop.TryBuy()
+                ? "Spray booth bought. A respray now costs you " + PaintShop.OwnerJobPrice +
+                  " CR for the paint instead of " + PaintShop.RetailJobPrice + " CR."
+                : "You need " + PaintShop.PurchasePrice +
+                  " saved game credits to take on this booth.");
         }
 
         // --------------------------------------------------------------- fitting rows

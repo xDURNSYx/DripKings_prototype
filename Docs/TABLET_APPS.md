@@ -1,7 +1,7 @@
 # Drip Kings Tablet | Player-facing app hub
 
 **Decision made:** 2026-11-26 (America/Chicago)
-**Last revised:** 2026-12-28, by the run that sized SOCIAL MEDIA.
+**Last revised:** 2026-12-28, by the run that made the paint shop a business.
 **Scope:** Offline MVP in Unity 6000.3.2f1 and C#. Work now happens on `feature/npc-demand`; the
 `feature/mvp-driving-sprint` branch this doc was written against is history.
 
@@ -25,7 +25,7 @@ tiles leave free. The grid holds six.
 | Tile | Purpose | What works in the offline prototype |
 | --- | --- | --- |
 | **CLASSIFIEDS** | Jobs, help wanted and the marketplace, in one place | The nav tree: five sections, three categories under FOR SALE. The leaves are skeletons that open the apps still holding their listings. |
-| **DEP BOYS** | Auto service, repairs, installation, custom paint | Purchase saved Garage paint, fit a previously purchased part, or get a bodywork quote, for local game-credit labor. Mechanic shop owners have zero labor cost. |
+| **DEP BOYS** | Auto service, repairs, installation, custom paint | Three pages. FITTING: purchase saved Garage paint, or fit a previously purchased part, for local game-credit labor; mechanic shop owners have zero labor cost. BODY: a bodywork quote against the car you drive. BOOTH: the spray booth as a business — buy it, and a respray costs you the paint rather than the job. |
 | **DK GAZETTE** | Game newspaper, news, race/event announcements | Static offline bulletin and future event placeholder. No live server feed. The owner's hub redesign renames this **NEWS**; not done yet. |
 
 ### The CLASSIFIEDS tree
@@ -35,7 +35,7 @@ tiles leave free. The grid holds six.
 | **HELP WANTED** | | Day work and standing positions | DK JOBS (day-work board) |
 | **FOR SALE** | **AUTO** | Cars from local sellers | D-BAY (cars page) |
 | | **AUTO PARTS** | Parts and upgrades | D-BAY and DAUTO ZONE |
-| | **BUSINESS** | Shops and forecourts | DK JOBS (careers page) |
+| | **BUSINESS** | Shops and forecourts | DK JOBS (careers page), and DEP BOYS (BOOTH) for the spray booth |
 | **FOR LEASE** | | Nothing listed yet | — |
 | **CLUBS** | | Not built yet | — |
 | **SOCIAL MEDIA** | | Not built yet | — |
@@ -151,11 +151,16 @@ artwork. Review trademark clearance before distributing the game.
   `DemandTuning.Sweep` and the Editor suites, `GasStation.TryServe` only from its suite, and
   `ClassifiedsMarket.Receive` only from suites; the sole day advance in shipped code is the hub
   clock button, which hangs no trade off it. So the demand model is a tuning instrument, as the
-  queue says, and **both businesses a player can buy have no custom in the build** — the
+  queue says, and **all three businesses a player can buy have no custom in the build** — the
   forecourt page draws `GasStation.ServedOn(SimulationClock.Day)` as "0 of N" on every day of
-  every save. A dead-end *readout* rather than a dead-end control, which is why `CUES` does not
-  catch it. Not a defect; a precondition, and the item that would fix it — serve a trading day
-  in the player's game — is in neither the queue nor the owner-decisions section.
+  every save, and the booth's own page draws `PaintShop.JobsOn` the same way. A dead-end
+  *readout* rather than a dead-end control, which is why `CUES` does not catch it. Not a defect;
+  a precondition, and the item that would fix it — serve a trading day in the player's game — is
+  in neither the queue nor the owner-decisions section. **The booth is the first of the three
+  whose purchase a player can see the effect of without one**, because what it changes is the
+  price of their own respray on the FITTING page rather than a trade it has to attract; both
+  paint buttons in the build read `PaintShop.ResprayPrice`, so the purchase moves something a
+  player presses. Its takings line is the part that waits, and its page says so in its own words.
 - **The day/night table's `DK JOBS` lane is still named after a retired launcher entry.** The app
   still exists and the name is still its heading, so the lane is honest; but if DK JOBS is ever
   retired from the `App` enum, that lane must be renamed or re-pointed in the same run.

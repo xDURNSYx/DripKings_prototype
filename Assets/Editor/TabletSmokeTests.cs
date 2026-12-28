@@ -87,6 +87,16 @@ namespace DripKings.EditorTools
             // a ceiling that moved should fail as a board before it surfaces here as a
             // forecourt a grinder can afford.
             ("STATION",     GasStationSmokeTests.Run),
+            // Then the booth, which is the third business and the only one that is an upsell
+            // rather than a trade of its own. It runs after DEMAND because it bills the
+            // customers that model produced and reads the reputation that model holds, so a
+            // scoring rule or a reputation delta that moved should name itself there rather
+            // than surface here as customers who will not take a respray. It runs after
+            // CLASSIFIEDS because the booth is priced as the garage and charges the paint
+            // price that catalogue spells, and after STATION because the two are read side by
+            // side: a price pegged to the garage that moved should fail as the forecourt's
+            // peg first.
+            ("PAINTSHOP",   PaintShopSmokeTests.Run),
             // Then the circuit, which is priced against the day-work board above it and gated
             // by the same cycle table: a board that moved should name itself as a day-work
             // failure before it surfaces here as relief work out-earning a race. It also runs

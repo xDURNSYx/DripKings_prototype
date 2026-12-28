@@ -65,9 +65,19 @@ namespace DripKings.MVP
         /// repair bill squeezed onto this page would have had to push the paint row or the
         /// parts off the bottom of the slate.
         ///
+        /// <para>A third page now, for the booth as a business. The same measurement decided
+        /// it and the measurement is worth stating, because the obvious home was wrong: the
+        /// other two businesses are listed on DK JOBS / CAREERS, whose three rows run from
+        /// 330 to 562 against a footer rule at 572 - there is no fourth row to have there
+        /// either, and DK JOBS already draws <see cref="TabCapacity"/> tabs, so it cannot
+        /// grow a page to put one on. DEP BOYS had a free tab and already owns the paint,
+        /// which is why the booth is sold at its own counter rather than beside the garage
+        /// and the forecourt. The listing moving to a FOR SALE page of its own is the
+        /// property item's business, not this one's.</para>
+        ///
         /// Not saved, like the other two: it is where a player is standing this minute.
         /// </summary>
-        public enum ServiceSection { Fitting, Bodywork }
+        public enum ServiceSection { Fitting, Bodywork, Paint }
 
         /// <summary>
         /// What CLASSIFIEDS is showing. The owner's decision of 2026-12-20, confirmed
@@ -295,9 +305,7 @@ namespace DripKings.MVP
         {
             if (!Enum.IsDefined(typeof(ServiceSection), section)) return;
             CurrentServiceSection = section;
-            notice = section == ServiceSection.Bodywork
-                ? BodyworkNotice
-                : "Paint and part fitting. Labour is free once you own the shop.";
+            notice = NoticeFor(section);
             Changed?.Invoke();
         }
 
@@ -461,6 +469,29 @@ namespace DripKings.MVP
                         : "The forecourt's own page. The station is listed for sale on CAREERS.";
                 default:
                     return DayWork.BoardNotice;
+            }
+        }
+
+        /// <summary>
+        /// What each DEP BOYS page says it is for, in one line. A switch rather than a
+        /// conditional pair now that there are three, for the reason DK JOBS became one.
+        ///
+        /// <para>The booth's line is read off <see cref="PaintShop"/> rather than written
+        /// here, the same habit <see cref="BodyworkNotice"/> set and the pumps line kept: a
+        /// booth that changes hands moves the price on the fitting page, the heading and this
+        /// notice together, because all three ask the model rather than stating a number of
+        /// their own.</para>
+        /// </summary>
+        public static string NoticeFor(ServiceSection section)
+        {
+            switch (section)
+            {
+                case ServiceSection.Bodywork:
+                    return BodyworkNotice;
+                case ServiceSection.Paint:
+                    return PaintShop.CounterNotice;
+                default:
+                    return "Paint and part fitting. Labour is free once you own the shop.";
             }
         }
 

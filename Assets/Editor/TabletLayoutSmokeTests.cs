@@ -63,6 +63,8 @@ namespace DripKings.EditorTools
                 () => t.OpenServiceSection(DripKingsTabletView.ServiceSection.Fitting))),
             ("DEP BOYS / BODY", t => Open(t, DripKingsTabletView.App.DepBoys,
                 () => t.OpenServiceSection(DripKingsTabletView.ServiceSection.Bodywork))),
+            ("DEP BOYS / BOOTH", t => Open(t, DripKingsTabletView.App.DepBoys,
+                () => t.OpenServiceSection(DripKingsTabletView.ServiceSection.Paint))),
             ("DAUTO ZONE", t => Open(t, DripKingsTabletView.App.DAutoZone, null)),
             ("DK JOBS / DAY WORK", t => Open(t, DripKingsTabletView.App.Jobs,
                 () => t.OpenJobsSection(DripKingsTabletView.JobsSection.DayWork))),
@@ -400,6 +402,10 @@ namespace DripKings.EditorTools
             ClassifiedsMarket.ApplyForMechanicJob();
             ClassifiedsMarket.BuyMechanicShop();
             GasStation.TryBuy();
+            // And the booth, so its own page is measured owned as well as for sale: the row
+            // swaps a BUY button for a badge and the takings row swaps one notice for another,
+            // which is exactly the width difference this second sweep exists to catch.
+            PaintShop.TryBuy();
 
             // A dented car, so the bodywork counter draws a quote and a REPAIR button rather
             // than the one line it shows for a car with nothing wrong with it. Half condition

@@ -420,8 +420,12 @@ namespace DripKings.MVP
                 DripKingsUi.Label(pageRoot, "Applied", 744f, 489f, 333f, 45f,
                     "THIS PAINT IS ALREADY APPLIED", 16, DripKingsUi.Gold);
             else
+                // The asking price rather than the catalogue price, for the reason the tablet's
+                // own paint button reads it: a save that owns the spray booth is charged for
+                // the paint and not for the job, and the hub sells paint too.
                 DripKingsUi.TextButton(pageRoot, "Buy Paint", 744f, 489f, 327f, 48f,
-                    "BUY PAINT  - " + LocalGarage.PaintCost + " CR", true, 20, BuyPaintClicked);
+                    "BUY PAINT  - " + PaintShop.ResprayPrice + " CR", true, 20,
+                    BuyPaintClicked);
 
             // This line used to read "Need credits? Use DEV REFILL in Tablet." - a dead end
             // in the release player the beta ships, because that button is compiled out

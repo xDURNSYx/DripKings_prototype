@@ -134,8 +134,19 @@ namespace DripKings.MVP
             public bool IsValid => Id >= FirstCustomerId;
 
             /// <summary>The id as the CSV writes it, for example <c>c_0831</c>.</summary>
-            public string Label => "c_" + Id.ToString("0000", CultureInfo.InvariantCulture);
+            public string Label => LabelFor(Id);
         }
+
+        /// <summary>
+        /// How a customer id is written on a row or a screen, for example <c>c_0831</c>.
+        ///
+        /// <para>Spelled here rather than only on <see cref="Customer.Label"/> because a
+        /// second ledger now names the same people: <see cref="PaintShop"/> bills the
+        /// customers this class produced, and a format written twice is the same drift as a
+        /// save key spelled twice, which this project has already been bitten by once.</para>
+        /// </summary>
+        public static string LabelFor(int customerId) =>
+            "c_" + customerId.ToString("0000", CultureInfo.InvariantCulture);
 
         /// <summary>Arrivals per in-game day at this site.</summary>
         public static int TrafficPerDay =>
