@@ -643,7 +643,8 @@ namespace DripKings.EditorTools
                        !SimulationStore.Current.HasKey(CarOwnership.HiredIdKey) &&
                        !SimulationStore.Current.HasKey(CarOwnership.HiredBodyKey) &&
                        !SimulationStore.Current.HasKey(CarOwnership.HiredBodyClassKey) &&
-                       !SimulationStore.Current.HasKey(CarOwnership.HiredRepairsKey),
+                       !SimulationStore.Current.HasKey(CarOwnership.HiredRepairsKey) &&
+                       !SimulationStore.Current.HasKey(CarOwnership.HiredNameKey),
                     "and leaves no key behind: a hire that is back is a vehicle the save has " +
                     "no business remembering the condition of", ref count);
                 Assert(!CarOwnership.EndHire(),

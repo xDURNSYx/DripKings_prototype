@@ -159,6 +159,23 @@ namespace DripKings.MVP
         public const string HiredRepairsKey = Prefix + "HiredRepairsV1";
 
         /// <summary>
+        /// What the hired vehicle is called. A key of its own, and the fourth fact a hire
+        /// states about itself rather than having looked up.
+        ///
+        /// <para><b>It exists because without it every screen that names the vehicle under the
+        /// player printed a raw id at them.</b> <see cref="NameOf"/> reads
+        /// <see cref="CarCatalog"/>, which is the cars for sale - so a hire fell through to the
+        /// id fallback and MY CARS read "Driving rental-sport", as did the bodywork counter and
+        /// the valuation line. The fallback itself is right for what it was written for, a car
+        /// whose advertisement has been withdrawn; it was never right for a vehicle that is in
+        /// a catalogue, just not that one. Keeping the name on the hire rather than teaching
+        /// <see cref="NameOf"/> about the rental counter is the same decision the body value,
+        /// the shape and the condition already took, and it means a hire from any other source
+        /// gets a name the same way.</para>
+        /// </summary>
+        public const string HiredNameKey = Prefix + "HiredNameV1";
+
+        /// <summary>
         /// What <see cref="DrivenVehicleId"/> reads while the player is in nothing at all.
         ///
         /// <para><b>It carries <see cref="RosterSeparator"/>, and that is the point.</b>
@@ -489,6 +506,16 @@ namespace DripKings.MVP
             // printing ",no-vehicle," at a player would be this item leaking into the page.
             if (id == NoVehicle) return NoVehicleName;
             if (string.IsNullOrEmpty(id)) return StarterCarName;
+            // A hire states its own name, for the reason HiredNameKey gives: the catalogue
+            // below is the cars for sale, so a hire fell through to the id and screens read
+            // "Driving rental-sport" at the player. Asked before the catalogue rather than
+            // after it, because a hire is the more specific answer.
+            if (IsHired(id))
+            {
+                string hired = Store.GetString(HiredNameKey, string.Empty);
+                return string.IsNullOrEmpty(hired) ? id : hired;
+            }
+
             int index = CarCatalog.IndexOf(id);
             return index < 0 ? id : CarCatalog.Get(index).Name;
         }
@@ -774,7 +801,7 @@ namespace DripKings.MVP
         /// an item says otherwise.</para>
         /// </summary>
         public static bool TryHire(string id, int bodyValue, CarCatalog.BodyClass body,
-            int condition)
+            int condition, string name = null)
         {
             if (string.IsNullOrEmpty(id)) return false;
             if (id.IndexOf(RosterSeparator) >= 0) return false;
@@ -788,6 +815,11 @@ namespace DripKings.MVP
             Store.SetInt(HiredBodyKey, bodyValue);
             Store.SetInt(HiredBodyClassKey, (int)body);
             Store.SetInt(HiredConditionKey, condition);
+            // Written whichever way round, so the key is never left behind by one hire for the
+            // next to read. The id is the fallback and not a placeholder: it is already what
+            // NameOf gives a car whose advertisement has gone, so a caller with no name to
+            // offer gets today's behaviour rather than a blank where a name should be.
+            Store.SetString(HiredNameKey, string.IsNullOrEmpty(name) ? id : name);
 
             // A hire arrives with no rebuilds against it, whatever the last hire left behind.
             // Same reasoning as TryBuy clearing the repair key on the way in: an id names a
@@ -824,6 +856,7 @@ namespace DripKings.MVP
             Store.DeleteKey(HiredBodyClassKey);
             Store.DeleteKey(HiredConditionKey);
             Store.DeleteKey(HiredRepairsKey);
+            Store.DeleteKey(HiredNameKey);
             if (wasDrivingIt) Store.SetInt(TenureKey, (int)Tenure.Owned);
             Store.Save();
             return true;
@@ -871,6 +904,7 @@ namespace DripKings.MVP
             Store.DeleteKey(HiredBodyClassKey);
             Store.DeleteKey(HiredConditionKey);
             Store.DeleteKey(HiredRepairsKey);
+            Store.DeleteKey(HiredNameKey);
             Store.DeleteKey(TenureKey);
             Store.Save();
         }

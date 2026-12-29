@@ -190,6 +190,17 @@ namespace DripKings.EditorTools
             // It runs before LAYOUT for the reason every content suite does: a row that names
             // the wrong vehicle should fail as a wrong vehicle, not as a widget.
             ("ROAM",        FreeRoamSmokeTests.Run),
+            // Then the rental counter, which is FREE ROAM's next page and the first economic
+            // object in this project that is not property. It runs after ROAM because it
+            // reads that section's tree and its driven-vehicle line, so a tile or a section
+            // that broke should name itself there. It runs after OWNERSHIP for the sharper
+            // reason: the one thing this item was told to hold - that a hire never reaches
+            // the roster, the fleet value, a sale or a slip - is made of that suite's verbs,
+            // and a hire that started being counted as property should fail as ownership
+            // before it surfaces here as a counter. And after DAYWORK, because the ceiling
+            // that keeps a fee payable is measured in rounds of that board: a round's pay
+            // that fell should fail as a board rather than as a hire nobody can afford.
+            ("RENTAL",      RentalCarsSmokeTests.Run),
             // Then the slate itself, measured rather than reasoned about: every page drawn
             // for real and every rect it produced walked, so a row that falls through the
             // footer rule fails here. It runs last of the tablet suites on purpose - it

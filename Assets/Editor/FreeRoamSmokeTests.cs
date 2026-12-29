@@ -194,12 +194,19 @@ namespace DripKings.EditorTools
                    DripKingsTabletView.AppTitle(DripKingsTabletView.App.FreeRoam),
                 "the index is titled with the app's own name", ref count);
 
-            // The two unbuilt sections say so. This is the honest-page rule rather than a
-            // style check: a RENTAL CARS page that read like a counter would be a shop with
-            // no till, which is the dead end CUES exists to stop one level deeper.
+            // The section still unbuilt says so. This is the honest-page rule rather than a
+            // style check: a page that read like a counter with no till behind it is the dead
+            // end CUES exists to stop one level deeper.
+            //
+            // **RENTAL CARS came off this list on 2026-12-29** and the removal is the whole
+            // record of it: FREE ROAM piece 3's front half put a real counter behind that row,
+            // so the notice is now RentalCars.CounterNotice and says what is out and what is
+            // owed. This assertion failing is exactly how that landing announced itself, which
+            // is what a tripwire of this kind is for - and the rule it enforces has not been
+            // relaxed, it has been met. The counter's own honesty, including that damage is
+            // not charged yet, is held by the RENTAL suite.
             foreach (DripKingsTabletView.FreeRoamSection unbuilt in new[]
                      {
-                         DripKingsTabletView.FreeRoamSection.Rental,
                          DripKingsTabletView.FreeRoamSection.Ride
                      })
                 Assert(DripKingsTabletView.NoticeForFreeRoam(unbuilt)
@@ -207,6 +214,16 @@ namespace DripKings.EditorTools
                     DripKingsTabletView.SectionTitle(unbuilt) +
                     " says it is not built yet rather than implying something is there",
                     ref count);
+
+            // And the section that was on that list is now held to the opposite: it must not
+            // say it is unbuilt, because it is. A notice that went back to a skeleton line
+            // while the counter still worked would be the same dishonesty pointing the other
+            // way, and nothing else in this project would catch it.
+            Assert(DripKingsTabletView.NoticeForFreeRoam(
+                           DripKingsTabletView.FreeRoamSection.Rental)
+                       .IndexOf("not built yet", StringComparison.Ordinal) < 0,
+                "RENTAL CARS no longer says it is unbuilt, because a counter is behind it",
+                ref count);
 
             // And MY CARS says the thing the queue requires it to say: that picking a car does
             // not change the car in the scene. Checked against the words rather than trusted,

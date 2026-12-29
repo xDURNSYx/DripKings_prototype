@@ -214,11 +214,19 @@ namespace DripKings.MVP
         /// pager is sitting on page two. <see cref="ListPaging.ClampPage"/> clamping on read
         /// rather than on write is what makes that safe, exactly as it is for the two
         /// boards.</para>
+        ///
+        /// <para><b>The ninth list is the only one whose rows never change at all.</b>
+        /// <c>RentalCars</c> is <see cref="RentalCars.Count"/> - a fixed counter, like the
+        /// paper's cars - so it is here for the geometry rather than for the arithmetic: a
+        /// fourth car on the counter would run through the footer rule without it, which is
+        /// exactly the mistake every list on this tablet was hand-laid into once. Its pager
+        /// costs nothing while the fleet is three and is the reason a fourth is a data change
+        /// rather than a screen change.</para>
         /// </summary>
         public enum PagedList
         {
             DBayParts, DBayCars, DAutoZone, DepBoysFitting, DayWork, Business, Lease,
-            FreeRoamCars
+            FreeRoamCars, RentalCars
         }
 
         /// <summary>Raised whenever the visible app changes, so the view can rebuild.</summary>
@@ -488,10 +496,13 @@ namespace DripKings.MVP
         /// body, which is <i>Source real car art</i> in the owner's own section and not a
         /// run's to take.</para>
         ///
-        /// <para>The two unbuilt sections say what they are and that they are not built,
-        /// following the habit the D-BAY notice set: a page that says so is the honest version
-        /// of what is there, where a page implying a rental counter would be a shop with no
-        /// till.</para>
+        /// <para>RENTAL CARS hands the question to <see cref="RentalCars.CounterNotice"/>,
+        /// because that line is the only one on this tablet whose truth changes with the date:
+        /// what a hire owes is the days since it was settled, so a notice written here would
+        /// have been accurate only on the day nothing was out. TAXI / UBER still says what it
+        /// is and that it is not built, following the habit the D-BAY notice set: a page that
+        /// says so is the honest version of what is there, where a page implying a fare
+        /// counter would be a shop with no till.</para>
         /// </summary>
         public static string NoticeForFreeRoam(FreeRoamSection section)
         {
@@ -500,8 +511,11 @@ namespace DripKings.MVP
                 case FreeRoamSection.MyCars:
                     return "Pick the car you drive. The scene still draws one shape until " +
                            "real car art lands.";
+                // The counter's own words rather than a line written here, because what this
+                // page says changes with what is out and what is owed, and a notice that was
+                // a literal would be right only on the day nothing was.
                 case FreeRoamSection.Rental:
-                    return "Hiring a car is not built yet. Nothing here can be rented.";
+                    return RentalCars.CounterNotice;
                 case FreeRoamSection.Ride:
                     return "Calling a ride is not built yet. Nothing here goes anywhere.";
                 default:

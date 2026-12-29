@@ -589,8 +589,16 @@ namespace DripKings.MVP
         /// here is nothing. Everything else is still earned: the board, the card and the yard
         /// all want a press. See <see cref="GasStation"/>.</para>
         ///
-        /// <para><b>And time now costs, for one thing only, which is the other half of the same
-        /// sentence.</b> <see cref="PropertyLeases.SettleDueDays"/> moves a day's rent in
+        /// <para><b>And time now costs, which is the other half of the same sentence - two
+        /// things, since the rental counter landed.</b>
+        /// <see cref="RentalCars.SettleDueDays"/> charges a day of whatever car is out on hire,
+        /// and is called last of the three: a lease that goes unpaid ends in eviction and a
+        /// hire that goes unpaid merely stands owed, so a balance that cannot meet both should
+        /// spend itself on the business. The rest of this note is about the rent, and the hire
+        /// sits behind it for the same reason the rent sits behind the
+        /// takings.</para>
+        ///
+        /// <para><see cref="PropertyLeases.SettleDueDays"/> moves a day's rent in
         /// whichever direction a lease runs, and it is called <i>after</i> the forecourt's
         /// settle rather than before it. That ordering is load-bearing and invisible: a player
         /// renting a forecourt on a thin balance pays the rent out of the day's takings this
@@ -610,6 +618,13 @@ namespace DripKings.MVP
             // difference between a leased forecourt that pays its own rent and one evicted
             // before the day it owes for has earned anything.
             PropertyLeases.SettleDueDays();
+            // And the hire last of the three, for the same kind of reason one step further
+            // on. A lease that goes unpaid ends in eviction and costs a player a business; a
+            // hire that goes unpaid costs them nothing yet and simply stands owed, so on a
+            // balance that cannot meet both the rent must be the one that gets paid. What is
+            // left owed is shown on the counter's own page and settles there or on the way
+            // out of the hire - see RentalCars.SettleDueDays.
+            RentalCars.SettleDueDays();
             MarkUiDirty();
         }
 

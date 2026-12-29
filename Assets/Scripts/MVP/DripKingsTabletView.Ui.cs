@@ -414,6 +414,11 @@ namespace DripKings.MVP
                 // screen whose job is to say what you are driving. Roster() is owned cars
                 // only, which is why this is a count and not Roster().Length.
                 case PagedList.FreeRoamCars: return CarOwnership.Count + 1;
+                // The counter, which is fixed: three cars whatever the save says. Read off
+                // the fleet rather than written down anyway, for the reason every count here
+                // is - the pager exists so that a fourth car is a data change and not a
+                // screen change.
+                case PagedList.RentalCars: return RentalCars.Count;
                 default: return ClassifiedsMarket.PartCount;
             }
         }
@@ -2174,6 +2179,8 @@ namespace DripKings.MVP
                     DrawMyCars(root, driveOut);
                     break;
                 case FreeRoamSection.Rental:
+                    DrawRentalCars(root);
+                    break;
                 case FreeRoamSection.Ride:
                     DrawFreeRoamLeaf(root, CurrentFreeRoamSection);
                     break;
@@ -2305,16 +2312,133 @@ namespace DripKings.MVP
         }
 
         /// <summary>
-        /// A section of this tree with nothing in it yet: RENTAL CARS and TAXI / UBER, each
-        /// naming the queue piece that will fill it.
+        /// The rental counter: what can be taken out, what a day of it costs, and what is out
+        /// right now.
+        ///
+        /// <para><b>Every control on this page is drawn only when it would do something</b>,
+        /// which is the rule this project has applied to DEV REFILL in a release player, to a
+        /// round that is not going and to a part DEP BOYS would not fit. HIRE is a row's
+        /// button only while <see cref="RentalCars.CanHire"/>; the car that is out carries a
+        /// badge instead. SETTLE appears only when something is owed and the balance covers at
+        /// least a day of it, and RETURN only when the keys could actually go back. A player
+        /// who can do nothing here sees no buttons and a notice saying why, rather than three
+        /// controls that all refuse.</para>
+        ///
+        /// <para><b>SETTLE and RETURN are tabs, for the measurement FREE ROAM's pick-a-car
+        /// list made.</b> Every other action on a list page sits in the column at
+        /// <see cref="PagerX"/>, which is where the pager strip also goes. This list is three
+        /// rows against a capacity of three, so the pager does not draw today - but the
+        /// counter is a catalogue, and the whole reason it pages is that a fourth car should
+        /// be a data change rather than a screen change. A page-level control in that column
+        /// would turn the fourth car into a widget drawn on top of another one, with every
+        /// suite still green. The tab row is the strip no list can grow into, and with the
+        /// walk back up it now holds exactly <see cref="TabCapacity"/> - which the suite
+        /// asserts, so a fourth page control fails there rather than being drawn over the
+        /// heading.</para>
+        ///
+        /// <para><b>The page says damage is not charged, on every row.</b> It is the next
+        /// queue piece, and a counter that implied a damage bill no verb takes would be the
+        /// dead-end control <c>CUES</c> exists to stop - the same reason MY CARS says the
+        /// scene does not change.</para>
+        /// </summary>
+        private void DrawRentalCars(RectTransform root)
+        {
+            Header(root, SectionTitle(FreeRoamSection.Rental),
+                RentalCars.HasHire || RentalCars.HasUnknownHire
+                    ? DrivenVehicleLine
+                    : "Take a car by the day. Nothing is spent at the counter.");
+
+            FreeRoamUpTab(root, "Free Roam Tab", TabX(0), AppTitle(App.FreeRoam));
+            if (RentalCars.FeeDue > 0 && ClassifiedsMarket.Credits >= RentalCars.DailyFee)
+                PageTab(root, "Rental Settle Tab", TabX(1), TabRow, false, "SETTLE",
+                    SettleHire);
+            if (RentalCars.CanReturn)
+                PageTab(root, "Rental Return Tab", TabX(2), TabRow, false, "RETURN",
+                    ReturnHire);
+
+            int page = PageOf(PagedList.RentalCars);
+            int count = ListCount(PagedList.RentalCars);
+            int capacity = ListCapacity(PagedList.RentalCars);
+            int first = ListPaging.FirstRow(page, count, capacity);
+            int rows = ListPaging.RowsOnPage(page, count, capacity);
+
+            for (int slot = 0; slot < rows; slot++)
+            {
+                int i = first + slot;
+                int which = i;
+                float y = RowTop + slot * RowStep;
+
+                DripKingsUi.Panel(root, "Rental Row " + i, 154f, y, 970f, RowHeight,
+                    DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Rental Name " + i, 171f, y + 5f, 520f, 30f,
+                    RentalCars.NameOf(i), 21, DripKingsUi.Cream,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Rental Note " + i, 171f, y + 34f, 700f, 22f,
+                    RentalCars.HireLineOf(i), 14, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+                if (RentalCars.OnHireIndex == i)
+                    DripKingsUi.Label(root, "Rental State " + i, 896f, y + 11f, 205f, 39f,
+                        "OUT", 15, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                        FontStyles.Bold, false);
+                else if (RentalCars.CanHire(i))
+                    DripKingsUi.SmallButton(root, "Rental Hire " + i, 896f, y + 12f, 205f, 38f,
+                        "HIRE", () => HireCar(which));
+            }
+
+            DripKingsUi.Label(root, "Rental Note", NoticeX, 543f,
+                NoticeWidth(Pages(PagedList.RentalCars), 850f), 23f,
+                NoticeForFreeRoam(FreeRoamSection.Rental), 14, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            PagerStrip(root, "Rental Cars", PagedList.RentalCars);
+        }
+
+        /// <summary>
+        /// Takes a car off the counter, and says what happened either way.
+        ///
+        /// <para>The refusal is the counter's own sentence rather than one written here, which
+        /// is the arrangement the lease board and the sale board both have: the condition that
+        /// hid the button and the reason a press would fail are the same string, so a screen
+        /// cannot say one thing while the model means another.</para>
+        /// </summary>
+        private void HireCar(int index)
+        {
+            string why = RentalCars.WhyNotHirable(index);
+            SetNotice(why ?? (RentalCars.TryHire(index)
+                ? RentalCars.NameOf(index) + " is yours by the day. The fee runs from " +
+                  "tomorrow."
+                : "The counter would not let that car out. Nothing was charged."));
+        }
+
+        /// <summary>Clears what the hire owes without giving the car back.</summary>
+        private void SettleHire()
+        {
+            int settled = RentalCars.SettleDueDays();
+            SetNotice(settled <= 0
+                ? "Nothing was settled. " + RentalCars.CounterNotice
+                : settled + " day" + (settled == 1 ? "" : "s") + " settled. " +
+                  RentalCars.CounterNotice);
+        }
+
+        /// <summary>Hands the keys back, settling the fee on the way.</summary>
+        private void ReturnHire()
+        {
+            string why = RentalCars.WhyNotReturnable;
+            SetNotice(why ?? (RentalCars.TryReturn()
+                ? "Keys handed back. You are in your own car again."
+                : "The counter would not take the keys. " + RentalCars.CounterNotice));
+        }
+
+        /// <summary>
+        /// A section of this tree with nothing in it yet: TAXI / UBER, naming the queue piece
+        /// that will fill it. RENTAL CARS was the other, until this run.
         ///
         /// <para><b>It names no holder app and offers no button out, unlike a CLASSIFIEDS
-        /// skeleton, because there is nothing anywhere to be handed on to.</b> A hire and a
-        /// fare do not exist under another name in this build - no file, type or key under
-        /// <c>Assets</c> matches rental or taxi - so a button here would be the thing a
-        /// skeleton leaf exists to avoid. What it carries instead is the walk back up, which
-        /// is the one thing the two empty CLASSIFIEDS leaves do not have and the reason the
-        /// queue is moving them.</para>
+        /// skeleton, because there is nothing anywhere to be handed on to.</b> A fare does not
+        /// exist under another name in this build - no file, type or key under <c>Assets</c>
+        /// matches taxi or ride - so a button here would be the thing a skeleton leaf exists to
+        /// avoid. What it carries instead is the walk back up, which is the one thing the two
+        /// empty CLASSIFIEDS leaves do not have and the reason the queue is moving them.</para>
         /// </summary>
         private void DrawFreeRoamLeaf(RectTransform root, FreeRoamSection section)
         {
@@ -2331,11 +2455,8 @@ namespace DripKings.MVP
                 NoticeForFreeRoam(section), 15, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
             DripKingsUi.Label(root, "Roam Leaf Queue", 172f, y + 70f, 930f, 24f,
-                section == FreeRoamSection.Rental
-                    ? "Hires are the next FREE ROAM piece on the queue: a catalogue, a daily " +
-                      "fee and the bill for a car brought back bent."
-                    : "Rides are the FREE ROAM piece after that: a fare, and somewhere to be " +
-                      "taken that a player cannot already walk to.", 14, DripKingsUi.Muted,
+                "Rides are the last FREE ROAM piece on the queue: a fare, and somewhere to " +
+                "be taken that a player cannot already walk to.", 14, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
         }
 
@@ -2397,7 +2518,17 @@ namespace DripKings.MVP
                     return ListCount(PagedList.FreeRoamCars) == 1
                         ? "1 to drive"
                         : ListCount(PagedList.FreeRoamCars) + " to drive";
-                case FreeRoamSection.Rental: return "Not built yet";
+                // What is out, or what is on the counter. A count on a row whose page has
+                // something on it, and the state of the hire when there is one, because the
+                // one thing a player wants off this row without opening it is whether a car
+                // of theirs is still somebody else's.
+                case FreeRoamSection.Rental:
+                    if (RentalCars.HasUnknownHire) return "A hire is out";
+                    if (!RentalCars.HasHire) return RentalCars.Count + " on the counter";
+                    return RentalCars.FeeDue > 0
+                        ? RentalCars.NameOf(RentalCars.OnHireIndex) + " out, " +
+                          RentalCars.FeeDue + " CR owed"
+                        : RentalCars.NameOf(RentalCars.OnHireIndex) + " out, settled";
                 case FreeRoamSection.Ride: return "Not built yet";
                 default: return "";
             }

@@ -283,6 +283,17 @@ namespace DripKings.EditorTools
                         DripKingsTabletView.PagedList.FreeRoamCars),
                     "the pick-a-car list");
 
+                // And the rental counter, which is a fixed catalogue again - and is paged for
+                // exactly the reason the three above are: a fourth car on the counter should
+                // land on a second page rather than through the footer rule. It is the list
+                // whose pager is least likely to be seen and the one whose absence would be
+                // found last, which is why the walk is cheaper than the discovery.
+                PagingReaches(DripKingsTabletView.ListCount(
+                        DripKingsTabletView.PagedList.RentalCars),
+                    DripKingsTabletView.ListCapacity(
+                        DripKingsTabletView.PagedList.RentalCars),
+                    "the rental counter");
+
                 using (SimulationStore.Isolate())
                 {
                     int bare = Sweep(tablet, root, "a fresh save");

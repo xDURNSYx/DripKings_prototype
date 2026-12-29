@@ -1,7 +1,8 @@
 # Drip Kings Tablet | Player-facing app hub
 
 **Decision made:** 2026-11-26 (America/Chicago)
-**Last revised:** 2026-12-29, by the run that added the FREE ROAM section and its pick-a-car list.
+**Last revised:** 2026-12-29, by the run that put the rental counter behind FREE ROAM's RENTAL CARS
+row (the hire and the fee; the damage settlement is the next piece).
 **Scope:** Offline MVP in Unity 6000.3.2f1 and C#. Work now happens on `feature/npc-demand`; the
 `feature/mvp-driving-sprint` branch this doc was written against is history.
 
@@ -28,7 +29,7 @@ panel.
 | --- | --- | --- |
 | **CLASSIFIEDS** | Jobs, help wanted and the marketplace, in one place | The nav tree: five sections, three categories under FOR SALE. **FOR SALE / BUSINESS is a real listings page** — the businesses that are for sale on today's date, each with its price, how many days it stays, and the one BUY button in the game that buys a business. The other six leaves are still skeletons that open the apps holding their listings. |
 | **DEP BOYS** | Auto service, repairs, installation, custom paint | Three pages. FITTING: purchase saved Garage paint, or fit a previously purchased part, for local game-credit labor; mechanic shop owners have zero labor cost. BODY: a bodywork quote against the car you drive. BOOTH: the spray booth as a business — buy it, and a respray costs you the paint rather than the job. |
-| **FREE ROAM** | Your own cars, a hire, or a ride out of the garage | A tree of three. **MY CARS is live**: the loaner plus every car you own, each with its shape and condition, DRIVE THIS behind the row and the one you are actually in marked DRIVING. DRIVE OUT, in the tab row, leaves the tablet for the course the hub last chose. RENTAL CARS and TAXI / UBER are honest skeletons naming the queue pieces that fill them. |
+| **FREE ROAM** | Your own cars, a hire, or a ride out of the garage | A tree of three. **MY CARS is live**: the loaner plus every car you own, each with its shape and condition, DRIVE THIS behind the row and the one you are actually in marked DRIVING. DRIVE OUT, in the tab row, leaves the tablet for the course the hub last chose. **RENTAL CARS is live too**: three cars by the day, a fee that runs from the day after, SETTLE and RETURN in the tab row, and no damage charge yet. TAXI / UBER is an honest skeleton naming the queue piece that fills it. |
 | **DK GAZETTE** | Game newspaper, news, race/event announcements | Static offline bulletin and future event placeholder. No live server feed. The owner's hub redesign renames this **NEWS**; not done yet. |
 
 ### The FREE ROAM tree
@@ -41,7 +42,7 @@ fails the gate.
 | Section | What goes there | State |
 | --- | --- | --- |
 | **MY CARS** | The loaner and every car you own | Live. `TryDrive` behind each row; the pager is the first in the game whose length is the player's own property |
-| **RENTAL CARS** | Hire a car you do not own | Skeleton. FREE ROAM piece 3 on the queue |
+| **RENTAL CARS** | Hire a car you do not own | Live. A three-car counter, a fee a day, SETTLE and RETURN in the tab row. **Damage on a car brought back bent is not charged yet** — that is the back half of FREE ROAM piece 3 |
 | **TAXI / UBER** | A fare rather than a car | Skeleton. FREE ROAM piece 4 |
 
 **The page asks two different questions, and that is what the piece before it made possible.** Which
@@ -73,6 +74,50 @@ route itself goes through `DripKingsMenuController.DriveOutFromTablet`, which ca
 hub is still the only screen that loads a scene, and the build check, the time scale and the page
 all happen there. It drives the course `TrackCatalog` already holds — no new course, no new `Page`,
 no world work.
+
+#### RENTAL CARS, the counter
+
+Three cars at 6, 10 and 16 CR a day, cheapest first, in `RentalCars`. **Nothing is spent at the
+counter and the fee runs from the day after the keys change hands** — both are `PropertyLeases`'
+rules, kept so the two read the same way. What is checked at the counter is only that the balance
+could cover one day, because a hire taken on an empty balance is a control that works once.
+
+**The fee is arithmetic over `SimulationClock.Day`, not a key per day.** One key says which day the
+hire is settled to; what is owed is the days since, capped at `MaxCatchUpDays` of 365. The `RENTAL`
+suite takes fifty cars out and hands them back and asserts the store's key count did not move — the
+per-record shape is the one that cost this project 866 seconds a sweep once, and a hire is exactly
+the thing that invites it.
+
+**`RentalCars.SettleDueDays` is called by the hub when a player lets the clock run on, last of
+three.** Takings first (`GasStation`), then rent (`PropertyLeases`), then the hire. The order is
+load-bearing for the same reason the first two are: a lease that goes unpaid ends in eviction and
+costs a player a business, while a hire that goes unpaid merely stands owed, so a balance that
+cannot meet both spends itself on the business.
+
+**A hire in arrears is not repossessed, and the keys will not go back until it is cleared.** That is
+not a corner, and the suite drives the way out rather than claiming it: the loaner is always in the
+yard, one round of day work pays more than the dearest day on this counter costs, so a player with
+nothing can work their way out. `DearestDailyFee < the cheapest day-work round` is asserted, walked
+off the board rather than written down, because a fee that outran earning would be a dead end no
+gate could see.
+
+**A hire is a liability and never an asset**, enforced in `CarOwnership` rather than here, and swept
+in the suite rather than trusted: a car taken through this counter stays out of the roster, the
+count, `FleetValue`, `TrySell` and `PinkSlip`. The counter's ids are also asserted disjoint from
+`CarCatalog`'s — an id the player could come to own would make `HiredVehicleId` read the hire as no
+hire at all.
+
+**SETTLE and RETURN are tabs, for DRIVE OUT's reason one page over.** The action column is the
+pager's column, and this list pages so that a fourth car is a data change rather than a screen
+change. With the walk back up the row now holds exactly `TabCapacity`, and the suite renders the
+page and counts the tab widgets — including that no two share an x, which is the only place in this
+project where a widget is measured against another widget rather than against the footer rule.
+
+**Damage is not charged.** A car brought back bent costs nothing today. `CarRepair.TotalBill` would
+price it and the hire's condition is already on its own key, so what the next piece adds is the
+charge and the refusal, not the arithmetic. Every row says so in words and the suite checks the
+words, because a counter implying a damage bill no verb takes would be the dead-end control `CUES`
+exists to stop.
 
 ### The CLASSIFIEDS tree
 
@@ -189,6 +234,12 @@ artwork. Review trademark clearance before distributing the game.
    loaner and every owned car, marks the one being driven, and DRIVE THIS on any other row takes the
    wheel of it. With a vehicle on hire, no row is marked and the heading says why. DRIVE OUT loads
    the course the hub last chose, or says it cannot.
+2b. RENTAL CARS lists three cars with a day rate on each, and a HIRE only on the rows a press would
+   work on — none at all on a balance that cannot cover a day. One car at a time: the one that is
+   out carries OUT where its button was. Letting the hub's clock run on charges a day. SETTLE
+   appears only while something is owed and the balance covers a day of it, RETURN only while the
+   keys could go back, and the notice says what is owed when neither does. A car brought back bent
+   is not charged for.
 3. OPEN enters each app, HOME returns to tablet home. ESC from an app returns home; ESC from home
    returns to the main hub.
 4. CLASSIFIEDS opens on its index, never on the section a previous visit left it in. SECTIONS and
@@ -228,6 +279,11 @@ artwork. Review trademark clearance before distributing the game.
 - `Assets/Editor/FreeRoamSmokeTests.cs`: the FREE ROAM tile, tree and pick-a-car list, with the
   driven row driven in all three tenures — owned, hired, on foot — and the launcher held to the
   five-apps-plus-panel ceiling it actually has.
+- `Assets/Scripts/MVP/RentalCars.cs`: the rental counter — the fleet, the daily fee as arithmetic
+  over the day counter, the settle and the hand-back. No damage charge; that is the next piece.
+- `Assets/Editor/RentalCarsSmokeTests.cs`: the counter, with the hire swept against the roster, the
+  fleet value, a sale and a slip; the fee ceiling measured off the day-work board; fifty hires
+  asserted to leave the save no extra keys; and the page's tab row rendered and counted.
 - `Assets/Editor/TabletLayoutSmokeTests.cs`: renders every page in two saves and holds every widget
   between the content ceiling and the footer rule.
 - `Assets/Editor/MvpWindowsBuild.cs`: development and release build plans, with a prune of old builds.
@@ -243,9 +299,11 @@ artwork. Review trademark clearance before distributing the game.
 - **Day work and careers:** application review, shift completion, mechanic wages, shop property
   lifecycle.
 - **NEWS:** the DK GAZETTE rename, plus upcoming changes, bug fixes and updates.
-- **FREE ROAM:** sized on 2026-12-28 into four queue pieces. **Pieces 1 and 2 have landed** — the
-  driven vehicle is split from the owned cars, and the section and its pick-a-car list are on the
-  launcher. **Rentals and the taxi are next.** The own-car third is still blocked on *Source real
+- **FREE ROAM:** sized on 2026-12-28 into four queue pieces. **Pieces 1 and 2 have landed, and the
+  front half of piece 3** — the driven vehicle is split from the owned cars, the section and its
+  pick-a-car list are on the launcher, and the rental counter hires and charges by the day. Piece 3
+  was split on sizing: **the damage settlement on a car brought back bent is the next item**, and
+  the taxi is behind it. The own-car third is still blocked on *Source real
   car art*, not on code: nothing in `RaceCarVisuals` reads which car is being driven, so choosing
   one changes every screen that asks about the car and nothing in the scene. The page says so.
 - **SOCIAL MEDIA:** sized on 2026-12-28 into three queue pieces — move the section and CLUBS up
