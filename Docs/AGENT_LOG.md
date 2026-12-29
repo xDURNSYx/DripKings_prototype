@@ -3,6 +3,117 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-29 12:36 — queue item: FREE ROAM piece 3, rental cars — split, front half taken
+
+Scheduled run, the 12:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
+Editor was shut. Topmost unchecked item.
+
+- Baseline gate before any edit: **PASS**, 37 suites, return code 0, no `error CS`, no `_FAIL`
+  markers, 110s on a warm import. `Logs/agent-verify-20261229-123728.log`.
+- **The item told the run to size itself before starting, so that came first, and the answer was
+  no.** Piece 3 was sized against the gas station's first commit at 2,135 insertions over 10
+  files, with the instruction to split at the hire-and-fee / damage-settlement seam the moment it
+  read larger. The hire and the fee alone came to **1,684 insertions over 13 files**. The
+  settlement needs its own page state, its own refusal, and the suite coverage of a condition read
+  against `CarRepair`'s pricing and `CarValuation`'s floor — which lands the pair past the top of
+  anything this queue has carried in one run. So the queue item is now **3a, done, and 3b,
+  unchecked**, and 3b carries what 3a deliberately left standing.
+- **What shipped.** `RentalCars`: a three-car counter at 6, 10 and 16 CR a day behind FREE ROAM's
+  RENTAL CARS row, which stops being a skeleton. HIRE behind each row, SETTLE and RETURN in the
+  tab row, a new `PagedList.RentalCars`, and a 315-assertion `RENTAL` suite. No damage charge.
+- **Nothing is spent at the counter and the fee runs from the day after the keys change hands.**
+  Both are `PropertyLeases`' rules rather than this run's, kept so the two read the same way: a
+  hire with no deposit is what makes it the route for a player who cannot reach a purchase price,
+  and what is checked instead is that the balance could cover a day, because a hire taken on an
+  empty balance is a control that works once.
+- **The fee is arithmetic over `SimulationClock.Day`, not a key per day.** One key says which day
+  the hire is settled to and what is owed is the days since. The suite takes fifty cars out and
+  hands them back and asserts the store's key count did not move, because a hire is exactly the
+  thing that invites one key per hire and that shape cost this project 866 seconds a sweep once.
+- **`SettleDueDays` is called by the hub on a clock roll, last of three.** Takings
+  (`GasStation`), then rent (`PropertyLeases`), then the hire. The order is this run's one
+  deliberate placement in somebody else's method and it is load-bearing for the same reason the
+  existing pair is: a lease that goes unpaid ends in eviction and costs a player a business, a
+  hire that goes unpaid merely stands owed, so a balance that cannot meet both must spend itself
+  on the business.
+- **A hire in arrears is not repossessed and the keys will not go back until it is cleared** —
+  and that is only not a corner because of something piece 2 did. The loaner is always a row on
+  MY CARS, so a player out of credits can get back in a car; one round on the day-work board pays
+  more than the dearest day on this counter costs; so arrears can always be worked off at the rate
+  they were run up. `DearestDailyFee < the cheapest day-work round` is asserted and the round is
+  walked off the board rather than written down. **A fee that outran earning would have been a
+  dead end nothing could see**: no suite would fail, no page would look wrong, and a balance would
+  simply never recover.
+- **Two faults found by writing the test rather than by reading the code, and both were fixed at
+  the cause.**
+- **A hire had no name.** `CarOwnership.NameOf` reads `CarCatalog`, which is the cars for sale, so
+  a hire missed and fell through to the id fallback — and **every screen that names the vehicle
+  under the player read "Driving rental-sport" at them**: MY CARS' own heading line, the bodywork
+  counter, the valuation line. The fallback is right for what it was written for, a car whose
+  advertisement has been withdrawn; it was never right for a vehicle that is in a catalogue, just
+  not that one. Fixed by giving the hire a `HiredNameKey` — **the fourth fact a hire states about
+  itself**, beside the body value, the shape and the condition that piece 1 already hands in —
+  rather than by teaching `NameOf` about the rental counter, which would have left a hire from any
+  other source nameless. `TryHire` takes the name as an optional argument defaulting to the id, so
+  the two existing hand-made hires in the suites answer exactly what they answered before.
+- **The lease's catch-up cap, copied straight across, would have built a dead end.** `MaxCatchUpDays`
+  caps what a lease *owes*, which is a mercy where non-payment ends in eviction and the rest is
+  forgiven. A hire cannot go back until it is cleared — so a capped bill would have left a save
+  that sat out more than a year **holding a car it could never return, however much money it
+  had**: every settle would clear the cap, the page would report the cap as the whole debt, and
+  the hand-back would refuse for the days the cap hid. The debt is now the truth, the cap is on
+  what one settle charges, and `TryReturn` settles until it is clear rather than once. The suite
+  drives a 415-day absence and asserts the keys still go back in one press.
+- **The page draws no control that would refuse** — HIRE only on rows that can be hired, SETTLE
+  only while something is owed and the balance covers a day of it, RETURN only while the keys
+  could go back — which is the rule this project has applied to DEV REFILL, to a round that is not
+  going and to a part DEP BOYS would not fit. **SETTLE and RETURN are tabs** for DRIVE OUT's
+  reason one page over: the action column is the pager's column, and this list pages so that a
+  fourth car is a data change and not a screen change.
+- **One measurement that is new to this project, and it is small: the suite renders the counter
+  and asserts no two tab widgets share an x.** That is the first time anything here has measured a
+  widget against another widget rather than against the footer rule. **It is not the general
+  pairwise-overlap walk the queue owes** — it covers one strip on one page — and that walk still
+  belongs to SOCIAL MEDIA piece 1. What it does prove is that the strip this run filled to
+  `TabCapacity` is filled once.
+- **The run's own tripwire fired on the first gate run after the change, which is what it is for.**
+  The `ROAM` suite held that RENTAL CARS says it is not built yet. That assertion was true until
+  this item and false after it, so the gate failed and named it. It was **inverted rather than
+  deleted**: RENTAL CARS is now asserted *not* to say it is unbuilt, because a notice that went
+  back to a skeleton line while the counter still worked would be the same dishonesty pointing the
+  other way and nothing else here would catch it. Two fix attempts were spent, both on faults the
+  gate found: this one, and the hire's missing name.
+- Gate after the change: **PASS**, 38 suites, return code 0, no `error CS`, no `_FAIL` markers,
+  83s. `Logs/agent-verify-20261229-130652.log`. `DRIP_KINGS_RENTAL_PASS` **315 assertions** (new).
+  `TABLET` navigation **156 → 162**, which is the new paged list walked by the enum-driven pager
+  check. `LAYOUT` **623 → 629 across the same 24 pages** — no new page, because RENTAL CARS was
+  already a page in the walk and only its contents changed. `ROAM` **136**, unchanged, one
+  assertion retired and one added. `OWNERSHIP` **171**, unchanged, which is the evidence that a
+  sixth hire key and a new argument on `TryHire` moved nothing that was already there. Every other
+  suite count identical to the baseline.
+- 13 files, 1,684 insertions against 34 deletions, two of them new (`Assets/Scripts/MVP/RentalCars.cs`,
+  `Assets/Editor/RentalCarsSmokeTests.cs`).
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `1e4ba68`.
+
+For the owner, two things. **The fleet's figures are this run's judgement and neither doc names
+them** — 6, 10 and 16 CR a day, and three cars. What they are pinned against is in the suite rather
+than in a comment: the dearest day comes in under the cheapest day-work round, and a day out costs
+less than the cheapest car the paper sells. Move them and those two assertions are what will tell
+you. **And a hire is now the second thing in a shipped build whose cost moves when a player lets
+the clock run on**, after the lease — the forecourt and the booth still serve nobody, because
+nothing in a build serves a demand day, which is the finding the SOCIAL MEDIA sizing item carries.
+So the counter is one of the few economic objects here that a beta tester can actually watch
+working.
+
+For the next run: 3b is the damage settlement, and three things this run left standing are written
+into that queue item rather than left to be rediscovered — a bent car goes back free today and both
+the page's words and the suite's check of them move with the item; a hire this counter did not let
+must keep going back free, because refusing it is the dead end `HasUnknownHire` exists to avoid;
+and a damage bill stacked on arrears needs the same work-your-way-out test this run wrote rather
+than a fresh assumption that a player can pay it.
+
 ## 2026-12-29 06:36 — queue item: FREE ROAM piece 2, the section and the pick-a-car list
 
 Scheduled run, the 06:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The

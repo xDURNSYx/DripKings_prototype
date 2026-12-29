@@ -1142,7 +1142,7 @@ where sizing does not earn them a jump.
       later run tidying two adjacent lines in `AdvanceClock` fails rather than quietly evicting
       everybody. See the log entry.
 
-## FREE ROAM, sized 2026-12-28 — four pieces, topmost first
+## FREE ROAM, sized 2026-12-28 — four pieces, topmost first; piece 3 split in two on 2026-12-29
 
 The findings are in the ticked sizing item above; these are only the pieces. Each is its own
 run, verified and committed on its own. They sit here, below leasing, because the hub-redesign
@@ -1192,18 +1192,42 @@ and sizing it does not earn it a jump.
       suite rather than being drawn underneath the tester panel. The general pairwise-overlap
       walk is still owed and still belongs to SOCIAL MEDIA piece 1, which fills the last slot.
       See the log entry.
-- [ ] **FREE ROAM piece 3: rental cars. Check whether this still fits one run before
-      starting it.** A rental catalogue, a daily fee stepped by `SimulationClock`, a return,
-      and the bill for a car handed back damaged — `CarRepair` already prices a knock and
-      `CarValuation` already has the repaired-value floor, so the bill has somewhere to come
-      from and nothing new needs inventing for it. The decision inside the piece: **a hire is
-      a liability, not an asset.** It must never reach `Roster()`, `FleetValue`, `TrySell` or
-      `PinkSlip`, and the suite's job is to hold that rather than to trust it. Sized against
-      the gas station's first commit, 2,135 insertions over 10 files, because like the station
-      it is a new economic object with its own keys, its own page and its own hours — which
-      puts it at the top of what one run has ever carried. Split it the moment it reads larger
-      than that: the natural seam is the hire and the fee in one run, the damage settlement in
-      the next. In-game credits only.
+- [x] **FREE ROAM piece 3a: rental cars — the hire and the fee.** Sized first, as the item
+      asked, and **split at the seam the item itself named**: the catalogue, the daily fee and
+      the hand-back here, the damage settlement as 3b below. The hire and the fee came to 1,684
+      insertions over 13 files against the 2,135 the whole piece was sized at, which is the
+      evidence the split was needed rather than tidy — the settlement's own page state, refusal
+      and suite would have carried it past the top of what one run has ever done.
+      Done on 2026-12-29. `RentalCars` is a three-car counter at 6, 10 and 16 CR a day behind
+      FREE ROAM's RENTAL CARS row, with SETTLE and RETURN in the tab row and a 315-assertion
+      `RENTAL` suite. Nothing is spent at the counter and the fee runs from the day after the
+      keys change hands, both `PropertyLeases`' rules; the fee is arithmetic over
+      `SimulationClock.Day` rather than a key per day, and fifty hires are asserted to leave the
+      store no extra keys. The hub settles it on a clock roll, last of three — takings, rent,
+      then the hire, because a lease that goes unpaid costs a business and a hire that goes
+      unpaid only stands owed. A hire is swept against `Roster()`, `Count`, `FleetValue`,
+      `TrySell` and `PinkSlip` as the item required, for a car taken through the counter rather
+      than one made by hand.
+      **Two faults found by writing the test rather than by reading the code.** A hire had no
+      name — `CarOwnership.NameOf` reads `CarCatalog`, which is the cars for sale, so it fell
+      through to the id and every screen naming the driven vehicle read "Driving rental-sport"
+      at the player. And the lease's catch-up cap, copied straight, would have built a dead end:
+      a capped *bill* leaves a save that sat out over a year holding a car it can never return,
+      so the debt is now the truth and the cap is on what one settle charges. See the log entry.
+- [ ] **FREE ROAM piece 3b: the bill for a hire brought back bent.** The back half of piece 3,
+      left where its own sizing note put it. `CarRepair` already prices a knock, `CarValuation`
+      already holds the repaired-value floor, and the hire's condition is already on its own
+      key — so what this adds is the charge and the refusal, not the arithmetic. **Three things
+      3a left standing that this one must settle.** `RentalCars.TryReturn` takes a bent car back
+      for nothing today, and every row on the counter says so in words that the `RENTAL` suite
+      checks, so the page and the suite both move with this item. A hire that this counter did
+      not let still goes back free, and must keep doing so — see `HasUnknownHire`: refusing it
+      is the dead end that rule exists to avoid, and a damage charge must not quietly reintroduce
+      it. And the way out has to stay walkable: arrears already hold the keys, so a damage bill
+      stacked on top of them needs the same test 3a wrote — that a player with nothing can work
+      out of it on the day-work board — rather than a new assumption that they can. Expect 700-900
+      insertions over `RentalCars.cs`, the two tablet files, `RentalCarsSmokeTests.cs` and
+      `Docs/TABLET_APPS.md`. In-game credits only.
 - [ ] **FREE ROAM piece 4: taxi / Uber.** A ride rather than a car — no vehicle, a fare, and
       arriving somewhere. Its dependency is not piece 1 but a list of places: a taxi means
       nothing without addresses, and today the only destinations in the game are two course
