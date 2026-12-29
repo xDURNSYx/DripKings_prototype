@@ -1149,7 +1149,7 @@ run, verified and committed on its own. They sit here, below leasing, because th
 paragraph puts unsized FREE ROAM below paint shop, property listings and leasing in run order,
 and sizing it does not earn it a jump.
 
-- [ ] **FREE ROAM piece 1: separate the car you are driving from the cars you own.** A tenure
+- [x] **FREE ROAM piece 1: separate the car you are driving from the cars you own.** A tenure
       behind `CarOwnership` — owned, hired, or no vehicle at all — with `ActiveCarId` left as
       the owned-car accessor it already is and a driven-vehicle read that the eight reading
       files go through instead. **No rental, no taxi, no page, no catalogue in this piece**:

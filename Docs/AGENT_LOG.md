@@ -3,6 +3,80 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-29 00:36 — queue item: FREE ROAM piece 1, the driven vehicle against the owned car
+
+Scheduled run, the 00:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
+Editor was shut. Topmost unchecked item, taken whole.
+
+- Baseline gate before any edit: **PASS**, 36 suites, return code 0, no `error CS`, no `_FAIL`
+  markers, 75s on a warm import. `Logs/agent-verify-20261229-003727.log`.
+- **What shipped.** A `CarOwnership.Tenure` — `Owned`, `Hired`, `None` — with `ActiveCarId` left
+  exactly as it was (which car the player owns and has taken out) and a new `DrivenVehicleId`
+  that fitment, the repair bill, the valuation reads, the police wreck and both bodywork
+  counters go through instead. `TryHire`, `EndHire` and `DriveNothing` are the verbs; the hire's
+  body value, shape and condition are handed in rather than looked up, because there is no
+  rental catalogue in this piece and that is the next one's job.
+- **`Owned` is nought, and that is the whole migration story.** An absent integer key reads as
+  nought, so every save written before this item — and every save that never hires anything —
+  reads as `Owned` and answers byte for byte what it answered before. The suite asserts that a
+  fresh save writes no tenure key at all, which is also what keeps this out of every key-count
+  assertion this project has paid for.
+- **The seam is `Knows(id)` in place of `Owns(id)`, on the per-vehicle reads only.** A hire has a
+  condition, a shape and a repair history, and none of them is property. Everything that is
+  about property — `Count`, `Roster()`, `FleetValue`, `CanSell`, `TrySell` and `PinkSlip` — stays
+  on `Owns`, so a hire can never be sold, staked or counted as an asset. All five are swept in
+  one save rather than left to a comment: a 900-credit hire out on the drive, a fleet worth
+  exactly the one car owned, no roster key written at all, `TrySell` refused, `CanStakeCar`
+  refused.
+- **Two faults found on the way through, both invisible in a diff, and the first is a money
+  printer this item would have opened.** `Describe` credited the fitted parts to `ActiveCarId`,
+  and the starter car's own branch credited them unconditionally whatever the player was
+  driving. With a hire in the picture that prices a brake kit bolted to a hired car into a car
+  parked in the garage — and pays for it on a sale that hands over neither the parts nor the
+  vehicle carrying them. Parts now land on `DrivenVehicleId` and nowhere else, asserted from
+  both ends: the hire gains the part's resale value, the owned car gains nothing, and selling
+  the owned car pays the bare figure and leaves the part fitted.
+- The second: an unknown vehicle's condition reads as nought, and nought is below every
+  threshold, so `DrivenCarLooksRough` would have told a player on foot that their car looks
+  rough — on three screens, as a pure read with no seen-once flag, which is how a wrong answer
+  becomes permanent furniture. Guarded on `HasVehicle`, asserted on foot.
+- **`TrySell`'s one line asking "is this the car being driven" was two different facts.** Whether
+  the parts are on it, which decides the price and the release, and whether the owned slot names
+  it, which decides where the slot points afterwards. A player can now be in one vehicle and own
+  another, so the two are asked separately. `TryBuy` fills the owned slot without yanking a
+  player out of a hire mid-journey, and refuses a car that is out on hire under the same id —
+  `HiredVehicleId` refuses an id the player owns, so buying one would have made the hire read as
+  no hire at all, losing a vehicle somebody still has to bring back.
+- **`None` is not the starter car, and that distinction is the point of the third tenure.** The
+  starter car is a vehicle: it has a body, takes parts, bends and mends. `None` is a player on
+  foot, which is what piece 4's fare means, and without it every read would have fallen back to
+  the coupe. The sentinel `NoVehicle` carries the roster separator deliberately, which both
+  `TryBuy` and `TryHire` refuse — so no car in any save can wear that name, and `Owns` and
+  `IsHired` answer "not yours" without a single call site learning a fourth case.
+- **One hire at a time, refused rather than replaced.** Silently replacing a hire would lose a
+  vehicle still in somebody's possession along with whatever damage it has taken. `EndHire`
+  releases no fitted parts, which is the opposite of what `TrySell` does and for the reason that
+  makes both right: a sale is paid for the parts, so leaving the flags up would sell the same
+  brake kit twice; handing a hire back pays for nothing, so releasing them would quietly destroy
+  parts the player bought.
+- Gate after the change: **PASS**, 36 suites, return code 0, no `error CS`, no `_FAIL` markers,
+  first attempt, no fix attempts spent. `Logs/agent-verify-20261229-005428.log`.
+  `DRIP_KINGS_OWNERSHIP_PASS` **99 → 171 assertions**. Every other suite count identical to the
+  baseline: `TABLET` 148, `FITMENT` 193, `REPAIR` 1,459, `HISTORY` 1,597, `PENALTY` 681,
+  `SELLING` 116, `SLIPS` 286, `LAYOUT` 570 across 20 pages in two saves, `CUES` 114. That the
+  seam moved fitment, the bill, the valuation, the wreck and two counters without moving one of
+  those counts is the evidence that the driven read answers exactly as `ActiveCarId` did while
+  nothing is hired.
+- 8 files, 827 insertions against 51 deletions — the item sized itself at 600–800 and named seven
+  files; the eighth is `DripKingsTabletView.cs`, which holds one of the two counters.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `ad9b50a`.
+
+For the next run: piece 2 is the section and the pick-a-car list. It reads `DrivenVehicleId` for
+the row that says what is being driven, and `ActiveCarId` for which rows exist at all — those are
+now two different questions and the page has to ask both.
+
 ## 2026-12-28 18:36 — queue item: leasing
 
 Scheduled run, the 18:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
