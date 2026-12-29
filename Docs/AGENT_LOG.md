@@ -82,7 +82,7 @@ Editor was shut. Topmost unchecked item, taken whole.
   touched in one place.
 - In-game credits only. No token, no convertibility, no real-world value.
 
-Verdict: PASS. Commit `30de550`.
+Verdict: PASS. Commit `e0ee91a`.
 
 For the next run: piece 3 is rentals, and the item tells it to check its own size before starting.
 Two things from in here bear on it. `TryHire` takes the hire's body value, shape and condition as
