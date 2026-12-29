@@ -3,6 +3,124 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-28 18:36 — queue item: leasing
+
+Scheduled run, the 18:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
+Editor was shut. Topmost unchecked item, taken whole — both halves, because both needed the same
+seam and the seam is the expensive part.
+
+- Baseline gate: **PASS**, 35 suites, return code 0, no `error CS`, no `_FAIL` markers, 75s on a
+  warm import. `Logs/agent-verify-20261228-183748.log`.
+- **What shipped.** `PropertyLeases`: the tenure on each of the three businesses, the rent that
+  moves either way when the clock does, and the two verbs. It reads the sale board — the same ids,
+  the same prices, the same window — rather than carrying a table of its own, which is exactly
+  what the property run said it had left for this one. FOR LEASE is no longer a skeleton: a LEASE
+  on a listing that is not yours, a LET on one that is, HAND BACK THE KEYS or TAKE IT BACK on one
+  already running, and the empty-board row on the days there is nothing.
+- **The finding, and it is the reason the rent is priced the way it is. The queue's balance rule
+  cannot be read off daily income, because only one of the three businesses has any.** The
+  forecourt trades, and `GasStation.SettleDueDays` is the one verb in a shipped build that turns
+  time into credits because the hub calls it. `PaintShop.TryUpsell` has **no caller outside its own
+  suite** and `ShopDemand.TryServeToday` has exactly one, `DemandTuning.Sweep`, which is the
+  offline sweep. So the booth and the garage return a **discount on the player's own spending** —
+  paint at cost, wholesale parts and free labour — and nothing per day at all. A rent set as a
+  share of daily takings would have been a share of nothing for two of the three, and letting a
+  garage out would have been strictly better than running one for any player not buying parts:
+  the queue's own "nobody runs anything", arriving from the opposite direction to the one it
+  expected.
+- **So rent is priced off the asset and the agent's cut is the wedge.** A day costs the purchase
+  price over a 100-day term, rounded up and never nought — 5 CR for the garage, 10 for the
+  forecourt, 5 for the booth — so a term always covers the price and no landlord on the board is
+  letting at a loss. Letting your own place out pays 60% of that: 3, 6, 3. The wedge is the whole
+  point of the second number. At 100% the two verbs would be one number in opposite directions and
+  a player could take a lease, let it straight back out and stand still, which is a factor with one
+  value wearing two names — the mistake this queue has now named four times.
+- **Measured, three ways, because the three earn in three different senses.** The suite sweeps 20
+  days of the forecourt's own settle with a stocked tank: **32 CR a day run against 6 CR a day
+  let**. The booth's capacity is **21 CR a day against 3**. The garage earns **nothing per day**,
+  so the rule is read against what its discount is worth — **52 CR on one part and its labour,
+  against 3 CR a day to let it**, which means one part a fortnight and running it wins. All three
+  figures are in the marker line rather than in this entry only.
+- **What a lease actually changes is who runs the place, and that is a seam rather than a flag.**
+  Each business now answers two questions: the deed (`OwnsShop`, `OwnsStation`, `OwnsPaintShop`,
+  unchanged) decides the for-sale board and whether it can be let; the keys (`RunsShop`,
+  `RunsStation`, `RunsPaintShop`, new) carry every operational read — the wholesale counter, the
+  free labour, the pump dial, the tank, a day's trade and the price of a respray. Collapsing them
+  again breaks in both directions at once, and both are asserted: a tenant buys at wholesale on a
+  lift they are renting, and **a landlord who has let the garage out pays retail again**. Without
+  that second half, letting a business out would be free money — running the place twice.
+- **The trap this item sat over, and it is invisible in the diff: the order of the two settles on
+  the hub's clock.** `AdvanceClock` now calls `GasStation.SettleDueDays()` and then
+  `PropertyLeases.SettleDueDays()`. The other way round, a tenant on a thin balance is evicted at
+  dawn for want of credits that arrive at noon. The suite runs **both orders from the same opening
+  state** — a leased forecourt, a full tank, a balance of exactly nothing — and asserts that one
+  keeps the lease and the other loses it. A comment claiming the order matters would be true today
+  and silently false the first time somebody tidied two adjacent lines.
+- **And the thing that happens to a player who is not looking.** The clock only moves when they
+  press for it, so a leaseholder who goes racing for twenty days comes back to twenty days of rent
+  due at once. The lease ends on the first day the balance will not cover it — the market refuses
+  to spend below nought, so there is no debt to collect — and the business, the day and the reason
+  are written down, because a business that silently stopped being theirs is the dead end this
+  project has now removed from eight directions. `EndedNotice` names all three and the lease board
+  carries it until something else ends.
+- Buying out a lease ends it, in `PropertyListings.TryBuy` and nowhere else: a buy-out that left
+  the lease running would charge rent on a place whose deed is in the buyer's own name. Asserted,
+  along with twenty days of no further rent afterwards.
+- The lease table writes **no key on a save with no lease on it**: a hundred days of every read on
+  the class against a `MemoryStore` adds nothing to the key count, which is the registry lesson
+  this project paid 866 seconds a sweep for, applied to a table that could have written three keys
+  per business per day and still looked like it worked.
+- **Two failures during the run, both the suite being wrong rather than the code.** The first was
+  `the booth is taken on a lease`: the booth is first on the board on day five and a lease goes
+  through the sale's window, so the suite was leasing it off-board on day one — the clock is now
+  walked to a listed day, which is the same thing the sale's own tests do. The second was the key
+  count, `2 against 2`: the baseline was measured after `SimulationClock.Reset()`, which writes the
+  clock's two keys, so the expected figure was one too many. Both were assertions, not code. Two
+  fix attempts, which is the budget.
+- Gate after the change: **PASS**, 36 suites, return code 0, no `error CS`, no `_FAIL` markers.
+  `Logs/agent-verify-20261228-190457.log`. `DRIP_KINGS_LEASES_PASS` **150 assertions** (new).
+  `TABLET` 142 → 148 navigation assertions, the new suite picked up off the registry without that
+  file being edited beyond its entry. Every other suite count identical to the baseline:
+  `STATION` 228, `PAINTSHOP` 71, `PROPERTY` 7,160, `LAYOUT` 570 across 20 pages in two saves,
+  `CUES` 114, `FITMENT` 193, `SKILL` 123, `REPAIR` 1,459. That the seam moved the garage's
+  wholesale counter, the free labour, the respray price and the first-launch cue without moving
+  one of those counts is the evidence that `Runs` reads exactly as `Owns` did while no lease
+  exists.
+- 11 files and 2 generated `.meta`, 392 insertions against 59 deletions in the tracked files plus
+  the two new ones — inside the run-sized band this queue measures against.
+- No whole-tree discard and no deletions. `ProjectSettings/PackageManagerSettings.asset` was
+  modified in the tree before this run began and was left exactly as it was; the eleven untracked
+  items are as they were.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Paths this run touched: `Assets/Scripts/MVP/PropertyLeases.cs` (new),
+`Assets/Scripts/MVP/PropertyListings.cs`, `Assets/Scripts/MVP/ClassifiedsMarket.cs`,
+`Assets/Scripts/MVP/GasStation.cs`, `Assets/Scripts/MVP/PaintShop.cs`,
+`Assets/Scripts/MVP/CarRepair.cs`, `Assets/Scripts/MVP/MechanicSkill.cs`,
+`Assets/Scripts/MVP/PlayerCues.cs`, `Assets/Scripts/MVP/DripKingsMenuController.cs`,
+`Assets/Scripts/MVP/DripKingsTabletView.cs`, `Assets/Scripts/MVP/DripKingsTabletView.Ui.cs`,
+`Assets/Editor/PropertyLeaseSmokeTests.cs` (new), `Assets/Editor/TabletSmokeTests.cs`,
+`Docs/TABLET_APPS.md`, `Docs/AGENT_QUEUE.md`, `Docs/AGENT_LOG.md`, plus the two generated `.meta`.
+
+Verdict: PASS. Commit `dfe59b4`, with this entry in a follow-up commit.
+
+For the owner, three things. **The first is the pair of numbers you may want to turn**, and it is
+the 100-day term and the 60% landlord's share. Those set all six rents between them, and the one to
+watch in a beta is the forecourt: 10 CR a day to rent against 32 CR a day of takings makes leasing
+it in a very good deal for a player who cannot reach 950 CR, which is what it is for — but if the
+beta reads as "why would anyone ever buy one", the term is the dial, not the share. **The second is
+the thing this item surfaced rather than built.** Two of your three businesses earn nothing per
+in-game day in a shipped build, because nothing in a build serves a demand day; the 06:37 entry
+found that and this item is the first one whose arithmetic could not route around it. Leasing works
+anyway — the garage's and booth's returns are real, they are just discounts rather than income —
+but every future item that wants to compare a business against a business is going to hit the same
+wall, and the fix is a caller for `ShopDemand.TryServeToday` in the hub beside the forecourt's.
+**The third is small and worth knowing.** A tenant can buy the place they are renting, and the
+rent they have already paid does not come off the price. That is deliberate — rent is rent, not a
+deposit — but it is the one rule here a player might reasonably expect to work the other way, so if
+it reads badly in a beta, the change is a credit against the purchase rather than anything
+structural.
+
 ## 2026-12-28 16:30 — queue item: property listings
 
 Scheduled run, the 16:30 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
