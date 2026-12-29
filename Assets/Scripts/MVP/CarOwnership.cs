@@ -114,6 +114,66 @@ namespace DripKings.MVP
         public const CarCatalog.BodyClass StarterCarBody = CarCatalog.BodyClass.Coupe;
 
         /// <summary>
+        /// On what terms the player holds the vehicle they are in: one they own (the starter
+        /// car counts, because it is always theirs to drive), one they are hiring, or nothing
+        /// at all.
+        ///
+        /// <para><b><see cref="Owned"/> is nought deliberately.</b> An integer key absent from
+        /// a save reads as nought, so every save written before this existed — and every save
+        /// that never hires anything — reads as <see cref="Owned"/> and answers exactly what it
+        /// answered before. Nothing had to be migrated.</para>
+        ///
+        /// <para><see cref="None"/> is not the same as being in the starter car. The starter
+        /// car is a vehicle: it has a body, it takes parts, it can be bent and it can be put
+        /// right. <see cref="None"/> is a player on foot, which is what a fare rather than a
+        /// car means, and every read about the driven vehicle has to answer about nothing
+        /// rather than fall back to the coupe.</para>
+        /// </summary>
+        public enum Tenure
+        {
+            Owned = 0,
+            Hired = 1,
+            None = 2
+        }
+
+        /// <summary>Which of the three <see cref="Tenure"/> terms is in force.</summary>
+        public const string TenureKey = Prefix + "TenureV1";
+
+        /// <summary>The id of the vehicle on hire, or absent when none is.</summary>
+        public const string HiredIdKey = Prefix + "HiredIdV1";
+
+        /// <summary>What the hired vehicle's body is worth, for the bill if it comes back bent.</summary>
+        public const string HiredBodyKey = Prefix + "HiredBodyV1";
+
+        /// <summary>What shape the hired vehicle is, which is what decides what fits it.</summary>
+        public const string HiredBodyClassKey = Prefix + "HiredBodyClassV1";
+
+        /// <summary>
+        /// What state the hired vehicle is in. A key of its own rather than
+        /// <see cref="ConditionKeyPrefix"/> plus the id: a hire is not property, and a per-car
+        /// key under the ownership prefix for something nobody owns is a key nothing cleans up.
+        /// </summary>
+        public const string HiredConditionKey = Prefix + "HiredConditionV1";
+
+        /// <summary>How many times the hired vehicle has been put right, for the same reason.</summary>
+        public const string HiredRepairsKey = Prefix + "HiredRepairsV1";
+
+        /// <summary>
+        /// What <see cref="DrivenVehicleId"/> reads while the player is in nothing at all.
+        ///
+        /// <para><b>It carries <see cref="RosterSeparator"/>, and that is the point.</b>
+        /// <see cref="TryBuy"/> and <see cref="TryHire"/> both refuse an id holding the
+        /// separator, so no car in any save can ever wear this name: a reader asking this
+        /// record about it gets "not a vehicle of yours" from <see cref="Owns"/> and
+        /// <see cref="IsHired"/> without a single call site having to be taught a fourth
+        /// answer. Empty would not do — empty already means the starter car.</para>
+        /// </summary>
+        public const string NoVehicle = ",no-vehicle,";
+
+        /// <summary>What a screen calls being on foot.</summary>
+        public const string NoVehicleName = "No Vehicle";
+
+        /// <summary>
         /// The store in force, read through a property for the same reason the market reads
         /// it that way: an isolated run takes effect on the next call rather than on the next
         /// domain reload.
@@ -158,8 +218,110 @@ namespace DripKings.MVP
             }
         }
 
-        /// <summary>Whether the player is in the car they started with rather than one they bought.</summary>
-        public static bool DrivingStarterCar => string.IsNullOrEmpty(ActiveCarId);
+        /// <summary>
+        /// Whether the player is in the car they started with rather than one they bought.
+        ///
+        /// Reads the tenure as well as the id, because an empty <see cref="ActiveCarId"/> no
+        /// longer settles it on its own: a player hiring something, or walking, owns no car
+        /// and is still not in the loaner.
+        /// </summary>
+        public static bool DrivingStarterCar =>
+            DrivenTenure == Tenure.Owned && string.IsNullOrEmpty(ActiveCarId);
+
+        /// <summary>
+        /// On what terms the player holds whatever they are in.
+        ///
+        /// <para>Two readings are recovered forward rather than trusted, the habit
+        /// <see cref="ActiveCarId"/> set: a tenure outside the three reads as
+        /// <see cref="Tenure.Owned"/>, and so does <see cref="Tenure.Hired"/> with no hire on
+        /// the save, because a save claiming to be in a hired vehicle that is not named is a
+        /// save with nothing to price.</para>
+        /// </summary>
+        public static Tenure DrivenTenure
+        {
+            get
+            {
+                int stored = Store.GetInt(TenureKey, (int)Tenure.Owned);
+                if (stored == (int)Tenure.None) return Tenure.None;
+                if (stored == (int)Tenure.Hired && !string.IsNullOrEmpty(HiredVehicleId))
+                    return Tenure.Hired;
+                return Tenure.Owned;
+            }
+        }
+
+        /// <summary>
+        /// The id of the vehicle on hire, or <see cref="StarterCar"/> when none is. Independent
+        /// of what is being driven: a hire the player has parked to take their own car out is
+        /// still on hire, still theirs to bring back, and still has to answer about its own
+        /// condition when it does.
+        ///
+        /// <para>Three readings are refused the same way <see cref="ActiveCarId"/> refuses a
+        /// car it does not own: an id carrying <see cref="RosterSeparator"/>, and an id the
+        /// player owns. Neither can be written by <see cref="TryHire"/>; both can arrive in a
+        /// hand-edited save, and a hire that is also a car on the roster would be counted once
+        /// as property and once as a liability.</para>
+        /// </summary>
+        public static string HiredVehicleId
+        {
+            get
+            {
+                string id = Store.GetString(HiredIdKey, StarterCar);
+                if (string.IsNullOrEmpty(id)) return StarterCar;
+                if (id.IndexOf(RosterSeparator) >= 0) return StarterCar;
+                return Owns(id) ? StarterCar : id;
+            }
+        }
+
+        /// <summary>Whether that id names the vehicle currently on hire.</summary>
+        public static bool IsHired(string id) =>
+            !string.IsNullOrEmpty(id) && id == HiredVehicleId;
+
+        /// <summary>Whether there is a vehicle out on hire at all.</summary>
+        public static bool HasHire => !string.IsNullOrEmpty(HiredVehicleId);
+
+        /// <summary>
+        /// <b>The read every system that asks "what am I driving" goes through.</b> An owned
+        /// car's id, <see cref="StarterCar"/> for the loaner, the hire's id while one is being
+        /// driven, or <see cref="NoVehicle"/> for a player on foot.
+        ///
+        /// <para><see cref="ActiveCarId"/> is deliberately left as what it was — which car the
+        /// player owns and has taken out — so the car pages, the roster and everything about
+        /// property keep reading it unchanged. Fitment, the repair bill, the valuation, the
+        /// police and the bodywork counter read this instead, because those are questions about
+        /// the vehicle in front of the player and not about the one in their name.</para>
+        /// </summary>
+        public static string DrivenVehicleId
+        {
+            get
+            {
+                switch (DrivenTenure)
+                {
+                    case Tenure.Hired: return HiredVehicleId;
+                    case Tenure.None: return NoVehicle;
+                    default: return ActiveCarId;
+                }
+            }
+        }
+
+        /// <summary>Whether the player is in anything at all.</summary>
+        public static bool HasVehicle => DrivenTenure != Tenure.None;
+
+        /// <summary>Whether what they are in is hired rather than theirs.</summary>
+        public static bool DrivingHiredVehicle => DrivenTenure == Tenure.Hired;
+
+        /// <summary>
+        /// Whether this record can answer about that vehicle at all: the starter car, a car the
+        /// player owns, or the vehicle on hire.
+        ///
+        /// <para>The one predicate the per-vehicle reads below are gated on, where they used to
+        /// be gated on <see cref="Owns"/>. The difference is the whole of this item: a hire has
+        /// a condition, a shape and a repair history, and none of them is property. Everything
+        /// that is about <i>property</i> — <see cref="Count"/>, <see cref="FleetValue"/>,
+        /// <see cref="CanSell"/>, the roster and a pink slip — stays on <see cref="Owns"/>, so a
+        /// hire can never be sold, staked or counted as an asset.</para>
+        /// </summary>
+        public static bool Knows(string id) =>
+            string.IsNullOrEmpty(id) || Owns(id) || IsHired(id);
 
         /// <summary>
         /// What an owned car's body was worth when it was bought, before condition and before
@@ -169,8 +331,11 @@ namespace DripKings.MVP
         /// catalogue must not be able to move. A listing re-priced, re-ordered or taken out of
         /// the paper leaves an owned car worth exactly what it was worth yesterday.
         /// </summary>
-        public static int BodyValueOf(string id) =>
-            Owns(id) ? Mathf.Max(0, Store.GetInt(BodyKeyPrefix + id, 0)) : 0;
+        public static int BodyValueOf(string id)
+        {
+            if (IsHired(id)) return Mathf.Max(0, Store.GetInt(HiredBodyKey, 0));
+            return Owns(id) ? Mathf.Max(0, Store.GetInt(BodyKeyPrefix + id, 0)) : 0;
+        }
 
         /// <summary>
         /// What shape a car is, which is the only thing that decides whether a part goes on
@@ -190,6 +355,18 @@ namespace DripKings.MVP
         public static CarCatalog.BodyClass BodyClassOf(string id)
         {
             if (string.IsNullOrEmpty(id)) return StarterCarBody;
+
+            // A hire states its own shape when it is taken out, so there is no catalogue to
+            // fall back to and nothing older to migrate. Out of range reads as Unknown, which
+            // takes a universal part and nothing else.
+            if (IsHired(id))
+            {
+                int hired = Store.GetInt(HiredBodyClassKey, (int)CarCatalog.BodyClass.Unknown);
+                return System.Enum.IsDefined(typeof(CarCatalog.BodyClass), hired)
+                    ? (CarCatalog.BodyClass)hired
+                    : CarCatalog.BodyClass.Unknown;
+            }
+
             if (!Owns(id)) return CarCatalog.BodyClass.Unknown;
 
             string key = BodyClassKeyPrefix + id;
@@ -204,8 +381,12 @@ namespace DripKings.MVP
             return CarCatalog.BodyClassOf(CarCatalog.IndexOf(id));
         }
 
-        /// <summary>What shape the car being driven is.</summary>
-        public static CarCatalog.BodyClass DrivenCarBodyClass => BodyClassOf(ActiveCarId);
+        /// <summary>
+        /// What shape the vehicle being driven is: the hire's while one is out, and
+        /// <see cref="CarCatalog.BodyClass.Unknown"/> for a player on foot, who has nothing for
+        /// a part to go on.
+        /// </summary>
+        public static CarCatalog.BodyClass DrivenCarBodyClass => BodyClassOf(DrivenVehicleId);
 
         /// <summary>
         /// What state a car is in, nought to mint, exactly as the save holds it. Accepts
@@ -215,7 +396,7 @@ namespace DripKings.MVP
         /// </summary>
         public static int ConditionOf(string id)
         {
-            if (!string.IsNullOrEmpty(id) && !Owns(id)) return 0;
+            if (!Knows(id)) return 0;
             return Mathf.Clamp(
                 Store.GetInt(ConditionKey(id), CarValuation.MintCondition),
                 0, CarValuation.Permille);
@@ -231,7 +412,7 @@ namespace DripKings.MVP
         public static bool SetConditionOf(string id, int permille)
         {
             if (permille < 0 || permille > CarValuation.Permille) return false;
-            if (!string.IsNullOrEmpty(id) && !Owns(id)) return false;
+            if (!Knows(id)) return false;
             Store.SetInt(ConditionKey(id), permille);
             Store.Save();
             return true;
@@ -240,7 +421,7 @@ namespace DripKings.MVP
         /// <summary>Forgets a car's condition, so it reads as mint again.</summary>
         public static void ResetConditionOf(string id)
         {
-            if (!string.IsNullOrEmpty(id) && !Owns(id)) return;
+            if (!Knows(id)) return;
             Store.DeleteKey(ConditionKey(id));
             Store.Save();
         }
@@ -252,7 +433,7 @@ namespace DripKings.MVP
         /// </summary>
         public static int RepairsOf(string id)
         {
-            if (!string.IsNullOrEmpty(id) && !Owns(id)) return 0;
+            if (!Knows(id)) return 0;
             return Mathf.Max(0, Store.GetInt(RepairsKey(id), 0));
         }
 
@@ -276,7 +457,7 @@ namespace DripKings.MVP
         /// </summary>
         public static bool RecordRepairOf(string id)
         {
-            if (!string.IsNullOrEmpty(id) && !Owns(id)) return false;
+            if (!Knows(id)) return false;
 
             int repairs = RepairsOf(id);
             if (repairs < int.MaxValue) Store.SetInt(RepairsKey(id), repairs + 1);
@@ -291,7 +472,7 @@ namespace DripKings.MVP
         /// </summary>
         public static void ResetRepairsOf(string id)
         {
-            if (!string.IsNullOrEmpty(id) && !Owns(id)) return;
+            if (!Knows(id)) return;
             Store.DeleteKey(RepairsKey(id));
             Store.Save();
         }
@@ -304,6 +485,9 @@ namespace DripKings.MVP
         /// </summary>
         public static string NameOf(string id)
         {
+            // Named before the empty check, because the sentinel is a real string and a screen
+            // printing ",no-vehicle," at a player would be this item leaking into the page.
+            if (id == NoVehicle) return NoVehicleName;
             if (string.IsNullOrEmpty(id)) return StarterCarName;
             int index = CarCatalog.IndexOf(id);
             return index < 0 ? id : CarCatalog.Get(index).Name;
@@ -323,20 +507,51 @@ namespace DripKings.MVP
         /// </summary>
         public static CarValuation.Car Describe(string id)
         {
+            // Nothing is worth nothing. A player on foot has no body, no condition worth
+            // reading and no parts counted anywhere, which is what stops a fare being priced
+            // as if the starter coupe were still underneath them.
+            if (id == NoVehicle) return new CarValuation.Car(0, CarValuation.MintCondition, 0);
+
             if (string.IsNullOrEmpty(id))
                 return new CarValuation.Car(CarValuation.PrototypeCarValue,
-                    ConditionOf(StarterCar), CarValuation.FittedPartsValue(),
+                    ConditionOf(StarterCar), FittedPartsOn(StarterCar),
                     HistoryOf(StarterCar));
+
+            if (IsHired(id))
+                return new CarValuation.Car(BodyValueOf(id), ConditionOf(id),
+                    FittedPartsOn(id), HistoryOf(id));
 
             if (!Owns(id)) return new CarValuation.Car(0, CarValuation.MintCondition, 0);
 
-            int fitted = id == ActiveCarId ? CarValuation.FittedPartsValue() : 0;
-            return new CarValuation.Car(BodyValueOf(id), ConditionOf(id), fitted,
+            return new CarValuation.Car(BodyValueOf(id), ConditionOf(id), FittedPartsOn(id),
                 HistoryOf(id));
         }
 
-        /// <summary>The car the player is driving, described for pricing.</summary>
-        public static CarValuation.Car DrivenCar() => Describe(ActiveCarId);
+        /// <summary>
+        /// What the parts bolted on are worth, for this vehicle and no other.
+        ///
+        /// <para><b>Keyed off <see cref="DrivenVehicleId"/>, not <see cref="ActiveCarId"/>, and
+        /// that is a correction this item had to make rather than a convenience.</b> Parts are
+        /// a flag on the save and go on the vehicle the player is in; with a hire in the
+        /// picture the vehicle they are in is no longer necessarily the car in their name. Left
+        /// on <see cref="ActiveCarId"/> the parts would have been priced into a car parked in
+        /// the garage while they were bolted to a hire — paid for on a sale that handed over
+        /// neither the parts nor the vehicle carrying them.</para>
+        ///
+        /// <para>The starter car goes through the same read for the same reason, which also
+        /// closes a count it has always had: its branch in <see cref="Describe"/> used to add
+        /// the fitted parts whatever the player was driving, so the loaner and an owned car
+        /// both priced the same brake kit. Nothing summed the two, so nothing was wrong on any
+        /// screen; it was one caller away from being.</para>
+        /// </summary>
+        private static int FittedPartsOn(string id) =>
+            id == DrivenVehicleId ? CarValuation.FittedPartsValue() : 0;
+
+        /// <summary>
+        /// The vehicle the player is driving, described for pricing: their own car, the
+        /// starter car, the hire, or nothing.
+        /// </summary>
+        public static CarValuation.Car DrivenCar() => Describe(DrivenVehicleId);
 
         /// <summary>What a car is worth, by the one valuation every system shares.</summary>
         public static int ValueOf(string id) => CarValuation.Value(Describe(id));
@@ -388,6 +603,14 @@ namespace DripKings.MVP
             if (listing.Id.IndexOf(RosterSeparator) >= 0) return false;
             if (Owns(listing.Id)) return false;
 
+            // And never a car that is out on hire under the same id. HiredVehicleId refuses an
+            // id the player owns, so buying one would have made the hire read as no hire at
+            // all: a vehicle still in somebody's possession, quietly gone from the save, with
+            // its condition and its repair count orphaned under keys nothing would clean up.
+            // Refused here rather than reconciled, because a hire that becomes property is
+            // a buy-out, which is its own verb and not a side effect of the paper.
+            if (IsHired(listing.Id)) return false;
+
             int price = CarCatalog.AskingPrice(listingIndex);
             if (price <= 0) return false;
             if (!ClassifiedsMarket.TrySpend(price)) return false;
@@ -411,7 +634,12 @@ namespace DripKings.MVP
             Store.DeleteKey(RepairsKeyPrefix + listing.Id);
             AddToRoster(listing.Id);
 
-            if (DrivingStarterCar) Store.SetString(ActiveKey, listing.Id);
+            // The owned slot, not the tenure: a player who has never bought a car takes the
+            // wheel of their first one, and a player who buys their first car while out in a
+            // hire gets the car in their name without being yanked out of the hire mid-journey.
+            // Reading DrivingStarterCar here would have left the owned slot empty for them, so
+            // the car they had just paid for would not have been the one ActiveCarId named.
+            if (string.IsNullOrEmpty(ActiveCarId)) Store.SetString(ActiveKey, listing.Id);
             Store.Save();
             return true;
         }
@@ -464,7 +692,15 @@ namespace DripKings.MVP
 
             // Before the release: the parts are part of what is being paid for.
             int offer = SellBackPriceOf(id);
-            bool drivingIt = id == ActiveCarId;
+
+            // Two questions this item had to prise apart, because they used to be one line and
+            // are now two different facts. Is this the vehicle the player is actually in — so
+            // the parts are on it, so the price includes them and the sale releases them? And
+            // is it the car the owned slot names — so the slot has to be repointed when it
+            // goes? With a hire in the picture a player can be in one and own the other, and
+            // asking only the second would have paid for a brake kit bolted to a hired car.
+            bool drivingIt = id == DrivenVehicleId;
+            bool wasActiveCar = id == ActiveCarId;
 
             // And before the record goes: whether this car was on the line tonight. Asked here
             // rather than after, because a stake naming a car the player no longer owns already
@@ -483,7 +719,7 @@ namespace DripKings.MVP
 
             // Written rather than left to ActiveCarId's read-time fallback: the save should
             // say which car the player is in, not merely fail to name one that is gone.
-            if (drivingIt) Store.SetString(ActiveKey, NewestOwnedCar());
+            if (wasActiveCar) Store.SetString(ActiveKey, NewestOwnedCar());
 
             // A pink slip on this car goes with it, and is cleared rather than left to read as
             // void. <b>A car id is not unique over time</b>: a listing sells once while it is
@@ -507,14 +743,105 @@ namespace DripKings.MVP
             if (string.IsNullOrEmpty(id))
             {
                 Store.SetString(ActiveKey, StarterCar);
+                Store.SetInt(TenureKey, (int)Tenure.Owned);
                 Store.Save();
                 return true;
             }
 
             if (!Owns(id)) return false;
             Store.SetString(ActiveKey, id);
+            Store.SetInt(TenureKey, (int)Tenure.Owned);
             Store.Save();
             return true;
+        }
+
+        /// <summary>
+        /// Takes out a vehicle on hire and takes the wheel of it: a driven vehicle that is not
+        /// the player's, which is the whole of this item.
+        ///
+        /// <para><b>The hire's facts are handed in rather than looked up, deliberately.</b>
+        /// There is no rental catalogue and no daily fee in this piece — both are their own
+        /// item — so the body value, the shape and the state come from the caller and are
+        /// written down, the same way <see cref="TryBuy"/> writes down what it bought. When the
+        /// catalogue arrives it fills these arguments and nothing here changes.</para>
+        ///
+        /// <para>Refuses, and writes nothing: no id, an id carrying
+        /// <see cref="RosterSeparator"/> (which is also what keeps <see cref="NoVehicle"/>
+        /// out), a car the player owns, a body value below nought, a condition outside nought
+        /// to mint, a shape that is not one, and <b>a second hire while one is already out</b>.
+        /// The last matters most: silently replacing a hire would lose a vehicle somebody still
+        /// has to bring back, along with whatever damage it has taken. One hire at a time until
+        /// an item says otherwise.</para>
+        /// </summary>
+        public static bool TryHire(string id, int bodyValue, CarCatalog.BodyClass body,
+            int condition)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            if (id.IndexOf(RosterSeparator) >= 0) return false;
+            if (Owns(id)) return false;
+            if (HasHire) return false;
+            if (bodyValue < 0) return false;
+            if (condition < 0 || condition > CarValuation.Permille) return false;
+            if (!System.Enum.IsDefined(typeof(CarCatalog.BodyClass), body)) return false;
+
+            Store.SetString(HiredIdKey, id);
+            Store.SetInt(HiredBodyKey, bodyValue);
+            Store.SetInt(HiredBodyClassKey, (int)body);
+            Store.SetInt(HiredConditionKey, condition);
+
+            // A hire arrives with no rebuilds against it, whatever the last hire left behind.
+            // Same reasoning as TryBuy clearing the repair key on the way in: an id names a
+            // vehicle, not a vehicle for all time.
+            Store.DeleteKey(HiredRepairsKey);
+            Store.SetInt(TenureKey, (int)Tenure.Hired);
+            Store.Save();
+            return true;
+        }
+
+        /// <summary>
+        /// Hands the hire back. Refuses when there is none, and writes nothing.
+        ///
+        /// <para><b>Fitted parts are not released, and that is the opposite of what
+        /// <see cref="TrySell"/> does for a reason.</b> A sale is paid for the parts, so leaving
+        /// the flags up would sell the same brake kit twice; handing a hire back pays for
+        /// nothing, so releasing them would quietly destroy parts the player bought. Nothing is
+        /// written either way, which is the same thing that happens when a player simply swaps
+        /// cars — a part can end up on a body it does not suit, and reads as wrong until they
+        /// change back.</para>
+        ///
+        /// <para>A player who was out in it lands back in whatever the owned slot names, which
+        /// is their newest car or the starter car. Nobody is ever left with nothing to drive by
+        /// bringing a hire back.</para>
+        /// </summary>
+        public static bool EndHire()
+        {
+            if (!HasHire) return false;
+
+            bool wasDrivingIt = DrivenTenure == Tenure.Hired;
+
+            Store.DeleteKey(HiredIdKey);
+            Store.DeleteKey(HiredBodyKey);
+            Store.DeleteKey(HiredBodyClassKey);
+            Store.DeleteKey(HiredConditionKey);
+            Store.DeleteKey(HiredRepairsKey);
+            if (wasDrivingIt) Store.SetInt(TenureKey, (int)Tenure.Owned);
+            Store.Save();
+            return true;
+        }
+
+        /// <summary>
+        /// Puts the player on foot: no vehicle at all, which is what a fare rather than a car
+        /// means. The hire, if there is one, stays out — walking is not handing it back.
+        ///
+        /// <para>Nothing in the game calls this yet; the taxi is its own item. It is here
+        /// because the third tenure is what makes the other two readable: without it, "no
+        /// vehicle" and "the starter car" would have been the same state and every read would
+        /// have answered about the coupe.</para>
+        /// </summary>
+        public static void DriveNothing()
+        {
+            Store.SetInt(TenureKey, (int)Tenure.None);
+            Store.Save();
         }
 
         /// <summary>
@@ -534,6 +861,17 @@ namespace DripKings.MVP
             }
             Store.DeleteKey(RosterKey);
             Store.DeleteKey(ActiveKey);
+
+            // The hire and the tenure go with the fleet, or a fresh run would start in a
+            // vehicle the run before it took out. Tenure is deleted rather than set to Owned:
+            // absent reads as Owned, and a key written where none was before would show up in
+            // every key-count assertion this project measures a save with.
+            Store.DeleteKey(HiredIdKey);
+            Store.DeleteKey(HiredBodyKey);
+            Store.DeleteKey(HiredBodyClassKey);
+            Store.DeleteKey(HiredConditionKey);
+            Store.DeleteKey(HiredRepairsKey);
+            Store.DeleteKey(TenureKey);
             Store.Save();
         }
 
@@ -598,7 +936,9 @@ namespace DripKings.MVP
         /// car could be bought.
         /// </summary>
         private static string ConditionKey(string id) =>
-            string.IsNullOrEmpty(id) ? CarValuation.ConditionKey : ConditionKeyPrefix + id;
+            string.IsNullOrEmpty(id) ? CarValuation.ConditionKey
+            : IsHired(id) ? HiredConditionKey
+            : ConditionKeyPrefix + id;
 
         /// <summary>
         /// Where a car's repair count is written. The starter car takes
@@ -609,6 +949,8 @@ namespace DripKings.MVP
         /// prefix. Two prefixes cannot collide; one prefix and a reserved word can.
         /// </summary>
         private static string RepairsKey(string id) =>
-            string.IsNullOrEmpty(id) ? CarValuation.RepairsKey : RepairsKeyPrefix + id;
+            string.IsNullOrEmpty(id) ? CarValuation.RepairsKey
+            : IsHired(id) ? HiredRepairsKey
+            : RepairsKeyPrefix + id;
     }
 }

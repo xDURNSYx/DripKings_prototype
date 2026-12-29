@@ -68,12 +68,18 @@ namespace DripKings.MVP
             Fits(ClassifiedsMarket.FitmentOf(partIndex), CarOwnership.BodyClassOf(carId));
 
         /// <summary>
-        /// Whether that listing goes on the car the player is in. The question every screen
+        /// Whether that listing goes on the vehicle the player is in. The question every screen
         /// and <see cref="ClassifiedsMarket.PayToInstall"/> actually asks, since a part is
-        /// bolted to the car being driven and to no other.
+        /// bolted to the vehicle being driven and to no other.
+        ///
+        /// <para>Reads <see cref="CarOwnership.DrivenVehicleId"/> rather than
+        /// <see cref="CarOwnership.ActiveCarId"/>: a part has to fit the car in front of the
+        /// player, which may be a hire, and nothing fits a player on foot — whose
+        /// <see cref="CarCatalog.BodyClass"/> is Unknown, so <see cref="Fits"/> refuses
+        /// everything but a universal part without a line being written for that case.</para>
         /// </summary>
         public static bool FitsDrivenCar(int partIndex) =>
-            FitsCar(partIndex, CarOwnership.ActiveCarId);
+            FitsCar(partIndex, CarOwnership.DrivenVehicleId);
 
         /// <summary>
         /// Every listing, in the order the paper should draw them for that car: the ones that
@@ -102,8 +108,8 @@ namespace DripKings.MVP
             return order;
         }
 
-        /// <summary>The listing order for the car the player is in.</summary>
-        public static int[] OrderForDrivenCar() => OrderFor(CarOwnership.ActiveCarId);
+        /// <summary>The listing order for the vehicle the player is in, hire or own car alike.</summary>
+        public static int[] OrderForDrivenCar() => OrderFor(CarOwnership.DrivenVehicleId);
 
         /// <summary>
         /// What a listing's row should say about fitment: the misfit warning when it will not
@@ -116,9 +122,9 @@ namespace DripKings.MVP
                 ? ClassifiedsMarket.FitmentLabel(partIndex)
                 : MisfitLabel;
 
-        /// <summary>The row wording for the car the player is in.</summary>
+        /// <summary>The row wording for the vehicle the player is in.</summary>
         public static string LabelForDrivenCar(int partIndex) =>
-            LabelFor(partIndex, CarOwnership.ActiveCarId);
+            LabelFor(partIndex, CarOwnership.DrivenVehicleId);
 
         /// <summary>
         /// How many parts the player owns that will not go on the car they are driving. The

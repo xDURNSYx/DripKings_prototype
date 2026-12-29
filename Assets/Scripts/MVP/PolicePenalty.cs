@@ -427,13 +427,20 @@ namespace DripKings.MVP
         }
 
         /// <summary>
-        /// Bends the car being driven. Returns how much condition came off, which is nought
+        /// Bends the vehicle being driven. Returns how much condition came off, which is nought
         /// for a car already at the bottom. Writes no rebuild record: nobody rebuilt anything,
         /// and a wreck that quietly aged the car's history would price the next repair twice.
+        ///
+        /// <para>The vehicle the player is in, which since the tenure seam may be a hire: a
+        /// night that ends badly in a hired car bends the hired car. Reading
+        /// <see cref="CarOwnership.ActiveCarId"/> would have put the damage on whatever sat in
+        /// the garage and left the car actually in the chase untouched — and
+        /// <see cref="CarRepair.IsRepairable"/>, already asked one line down, refuses a player
+        /// on foot, so a fare that meets the police costs a fine and no panel work.</para>
         /// </summary>
         private static int Wreck()
         {
-            string id = CarOwnership.ActiveCarId;
+            string id = CarOwnership.DrivenVehicleId;
             if (!CarRepair.IsRepairable(id)) return 0;
 
             int current = CarOwnership.ConditionOf(id);

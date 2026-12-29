@@ -50,6 +50,9 @@ namespace DripKings.EditorTools
                 TakingTheWheel(ref assertions);
                 ConditionTravelsWithTheCar(ref assertions);
                 WhatTheCuesSee(ref assertions);
+                TenureAndTheDrivenVehicle(ref assertions);
+                NothingAtAll(ref assertions);
+                AHireIsNotProperty(ref assertions);
 
                 Debug.Log("DRIP_KINGS_OWNERSHIP_PASS: " + assertions + " assertions passed");
             }
@@ -499,6 +502,385 @@ namespace DripKings.EditorTools
                        PlayerCues.For(PlayerCues.Place.Hub).Id != "first-steps",
                     "so the hub is not still greeting them as new", ref count);
             }
+        }
+
+        /// <summary>
+        /// <b>The driven vehicle against the car in the player's name.</b> Every read in this
+        /// block used to go through <c>ActiveCarId</c> and would therefore have answered about
+        /// the starter coupe while the player sat in something else. Each one is asked twice:
+        /// once of the hire, which must answer, and once of the coupe, which must be untouched.
+        /// A comment claiming the seam holds would be true today and silently false the first
+        /// time one of the eight reading files was tidied back.
+        /// </summary>
+        private static void TenureAndTheDrivenVehicle(ref int count)
+        {
+            using (SimulationStore.Isolate())
+            {
+                const string hireId = "hire-sedan";
+                const int hireBody = 900;
+
+                Assert(!SimulationStore.Current.HasKey(CarOwnership.TenureKey),
+                    "a fresh save writes no tenure key: absent reads as Owned, which is why " +
+                    "no save written before this item existed had to be migrated", ref count);
+                Assert(CarOwnership.DrivenTenure == CarOwnership.Tenure.Owned &&
+                       CarOwnership.DrivenVehicleId == CarOwnership.StarterCar &&
+                       CarOwnership.HasVehicle && !CarOwnership.HasHire,
+                    "and reads as a player in the starter car, owning nothing and hiring " +
+                    "nothing", ref count);
+
+                Assert(CarOwnership.TryHire(hireId, hireBody, CarCatalog.BodyClass.Sedan,
+                           CarValuation.MintCondition),
+                    "a vehicle that is not theirs can be taken out, which is the one thing " +
+                    "this item exists to make possible", ref count);
+
+                Assert(CarOwnership.DrivenTenure == CarOwnership.Tenure.Hired &&
+                       CarOwnership.DrivingHiredVehicle &&
+                       CarOwnership.DrivenVehicleId == hireId,
+                    "and it is what the driven-vehicle read answers", ref count);
+                Assert(CarOwnership.ActiveCarId == CarOwnership.StarterCar &&
+                       !CarOwnership.DrivingStarterCar,
+                    "while ActiveCarId stays the owned-car accessor it was - naming no owned " +
+                    "car - and the player is plainly not in the starter car either", ref count);
+                Assert(CarOwnership.Knows(hireId) && !CarOwnership.Owns(hireId),
+                    "the record can answer about the hire without the hire being property: " +
+                    "the whole of the seam in one line", ref count);
+
+                // 1. Fitment.
+                Assert(CarOwnership.DrivenCarBodyClass == CarCatalog.BodyClass.Sedan &&
+                       CarOwnership.BodyClassOf(CarOwnership.StarterCar) ==
+                           CarCatalog.BodyClass.Coupe,
+                    "fitment reads the hire's shape, not the coupe's: a sedan part goes on " +
+                    "a hired sedan", ref count);
+                for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+                    Assert(PartFitting.FitsDrivenCar(i) ==
+                           PartFitting.Fits(ClassifiedsMarket.FitmentOf(i),
+                               CarCatalog.BodyClass.Sedan),
+                        "part " + i + " is judged against the hire for every listing in the " +
+                        "paper, not only the one a case happened to pick", ref count);
+
+                // 2. The valuation.
+                Assert(CarValuation.CurrentCar().BodyValue == hireBody,
+                    "the valuation prices the hire's own body", ref count);
+                Assert(CarValuation.CurrentCarValue == CarOwnership.ValueOf(hireId) &&
+                       CarOwnership.ValueOf(hireId) > 0,
+                    "and what the player is in is worth what that vehicle is worth", ref count);
+
+                // 3. Condition, written through the verb the damage model calls.
+                Assert(CarValuation.SetCondition(500),
+                    "damage is recorded against the vehicle being driven", ref count);
+                Assert(CarOwnership.ConditionOf(hireId) == 500 &&
+                       CarValuation.RecordedCondition == 500,
+                    "and lands on the hire", ref count);
+                Assert(CarOwnership.ConditionOf(CarOwnership.StarterCar) ==
+                       CarValuation.MintCondition,
+                    "and not on the starter car, which is what reading ActiveCarId would " +
+                    "have done: a hired car bent in a race, with the coupe in the garage " +
+                    "taking the damage", ref count);
+                Assert(SimulationStore.Current.GetInt(CarOwnership.HiredConditionKey, -1) == 500,
+                    "written under the hire's own key rather than a per-car key under the " +
+                    "ownership prefix, so nothing is orphaned when the hire goes", ref count);
+
+                // 4. The repair bill.
+                Assert(CarRepair.IsRepairable(hireId) && CarRepair.NeedsRepair(hireId) &&
+                       CarRepair.TotalBill(hireId) > 0,
+                    "a shop will look at a hire and quote for it", ref count);
+                Assert(!CarRepair.NeedsRepair(CarOwnership.StarterCar),
+                    "and has nothing to say about the coupe nobody bent", ref count);
+                Assert(CarRepair.DrivenCarLooksRough,
+                    "the cue notices the hire rather than the car in their name", ref count);
+
+                // 5. The bodywork counter, which is the notice and the page reading one model.
+                Assert(DripKingsTabletView.BodyworkNotice.Contains(
+                           CarOwnership.NameOf(hireId)) &&
+                       !DripKingsTabletView.BodyworkNotice.Contains(
+                           CarOwnership.StarterCarName),
+                    "the counter names the vehicle in front of it and not the one in the " +
+                    "garage", ref count);
+
+                // 6. The repair itself, and the history it leaves on that vehicle.
+                ClassifiedsMarket.Receive(CarRepair.TotalBill(hireId));
+                Assert(CarRepair.TryRepairDrivenCar(),
+                    "the hire is put right through the driven-vehicle verb", ref count);
+                Assert(CarOwnership.RepairsOf(hireId) == 1 &&
+                       CarValuation.RecordedRepairs == 1,
+                    "and the rebuild is written against the hire", ref count);
+                Assert(CarOwnership.RepairsOf(CarOwnership.StarterCar) == 0,
+                    "and not against the starter car", ref count);
+
+                // 7. The fine, through the one verb every stop goes through. Nothing has to be
+                // cleared first: the block runs inside an isolated store and nothing above
+                // this line has written a police key.
+                Assert(CarOwnership.SetConditionOf(hireId, CarValuation.MintCondition),
+                    "the hire is straight again before the police block", ref count);
+                ClassifiedsMarket.Receive(5000);
+                PolicePenalty.Settle(StreetPolice.Outcome.Caught, 1000);
+                Assert(CarOwnership.ConditionOf(hireId) < CarValuation.MintCondition,
+                    "a night that ends in a catch bends the hire", ref count);
+                Assert(CarOwnership.ConditionOf(CarOwnership.StarterCar) ==
+                       CarValuation.MintCondition,
+                    "and leaves the coupe in the garage alone, which is the same mistake as " +
+                    "the damage one and would have been just as invisible", ref count);
+
+                // 8. And back out again: the hire stays out, the tenure does not.
+                Assert(CarOwnership.TryDrive(CarOwnership.StarterCar) &&
+                       CarOwnership.DrivingStarterCar &&
+                       CarOwnership.DrivenVehicleId == CarOwnership.StarterCar,
+                    "taking the coupe back out returns the tenure to Owned", ref count);
+                Assert(CarOwnership.HasHire && CarOwnership.IsHired(hireId),
+                    "while the hire is still out: parking a hire is not handing it back, " +
+                    "and the fee the rental item will charge has to keep running", ref count);
+                Assert(CarOwnership.ConditionOf(hireId) < CarValuation.MintCondition,
+                    "and a parked hire still answers about its own state, which is what the " +
+                    "bill for handing one back bent will be read off", ref count);
+                Assert(CarValuation.RecordedCondition == CarValuation.MintCondition,
+                    "even though the player is reading the coupe's condition again", ref count);
+
+                Assert(CarOwnership.EndHire() && !CarOwnership.HasHire &&
+                       CarOwnership.DrivenTenure == CarOwnership.Tenure.Owned,
+                    "handing it back ends the hire and puts them in their own car", ref count);
+                Assert(!CarOwnership.Knows(hireId) && CarOwnership.ConditionOf(hireId) == 0 &&
+                       !SimulationStore.Current.HasKey(CarOwnership.HiredConditionKey) &&
+                       !SimulationStore.Current.HasKey(CarOwnership.HiredIdKey) &&
+                       !SimulationStore.Current.HasKey(CarOwnership.HiredBodyKey) &&
+                       !SimulationStore.Current.HasKey(CarOwnership.HiredBodyClassKey) &&
+                       !SimulationStore.Current.HasKey(CarOwnership.HiredRepairsKey),
+                    "and leaves no key behind: a hire that is back is a vehicle the save has " +
+                    "no business remembering the condition of", ref count);
+                Assert(!CarOwnership.EndHire(),
+                    "handing back a hire that is not out is refused rather than waved through",
+                    ref count);
+
+                // What a hand-edited save reads as, the habit ActiveCarId set.
+                SimulationStore.Current.SetInt(CarOwnership.TenureKey, 99);
+                Assert(CarOwnership.DrivenTenure == CarOwnership.Tenure.Owned,
+                    "a tenure outside the three recovers forward to Owned", ref count);
+                SimulationStore.Current.SetInt(CarOwnership.TenureKey,
+                    (int)CarOwnership.Tenure.Hired);
+                Assert(CarOwnership.DrivenTenure == CarOwnership.Tenure.Owned &&
+                       CarOwnership.DrivenVehicleId == CarOwnership.StarterCar,
+                    "and so does a save claiming to be in a hired vehicle it does not name: " +
+                    "there would be nothing to price", ref count);
+            }
+        }
+
+        /// <summary>
+        /// The third tenure, which is the one with no vehicle in it at all. It exists so that
+        /// "on foot" and "in the starter car" are not the same state - without it the taxi
+        /// item would have had every read answering about a coupe the player is not in.
+        /// </summary>
+        private static void NothingAtAll(ref int count)
+        {
+            using (SimulationStore.Isolate())
+            {
+                Assert(CarOwnership.NoVehicle.IndexOf(CarOwnership.RosterSeparator) >= 0,
+                    "the no-vehicle id carries the roster separator, so no car in any save " +
+                    "can ever wear it: that is what lets Owns and IsHired answer 'not yours' " +
+                    "without a single call site learning a fourth case", ref count);
+                Assert(CarOwnership.NoVehicle != CarOwnership.StarterCar,
+                    "and it is not empty, because empty already means the starter car",
+                    ref count);
+                Assert(CarOwnership.NameOf(CarOwnership.NoVehicle) ==
+                       CarOwnership.NoVehicleName,
+                    "a screen printing the driven vehicle's name gets words rather than the " +
+                    "sentinel", ref count);
+
+                CarOwnership.DriveNothing();
+                Assert(CarOwnership.DrivenTenure == CarOwnership.Tenure.None &&
+                       !CarOwnership.HasVehicle &&
+                       CarOwnership.DrivenVehicleId == CarOwnership.NoVehicle,
+                    "a player on foot is in nothing", ref count);
+                Assert(!CarOwnership.DrivingStarterCar && !CarOwnership.DrivingHiredVehicle,
+                    "and is neither in the loaner nor in a hire", ref count);
+
+                Assert(CarValuation.CurrentCarValue == 0 &&
+                       CarValuation.CurrentCar().BodyValue == 0 &&
+                       CarValuation.CurrentCar().FittedPartsValue == 0,
+                    "nothing is worth nothing, parts included: a fare priced as the starter " +
+                    "coupe would have put " + CarValuation.PrototypeCarValue +
+                    " CR of car under a player standing on the pavement", ref count);
+                Assert(CarOwnership.DrivenCarBodyClass == CarCatalog.BodyClass.Unknown,
+                    "and has no shape for a part to go on", ref count);
+
+                Assert(!CarRepair.IsRepairable(CarOwnership.NoVehicle) &&
+                       !CarRepair.NeedsRepair(CarOwnership.NoVehicle) &&
+                       !CarRepair.DrivenCarLooksRough,
+                    "no shop will quote and no cue fires - the trap here is that an unknown " +
+                    "vehicle's condition reads as nought, which is below every threshold, so " +
+                    "an unguarded cue would have told a pedestrian their car looks rough",
+                    ref count);
+                Assert(!CarValuation.SetCondition(500) &&
+                       !CarOwnership.SetConditionOf(CarOwnership.NoVehicle, 500) &&
+                       !CarOwnership.RecordRepairOf(CarOwnership.NoVehicle),
+                    "and nothing can be written against it, so a knock taken on foot marks " +
+                    "no car anywhere", ref count);
+                Assert(CarOwnership.ConditionOf(CarOwnership.StarterCar) ==
+                       CarValuation.MintCondition,
+                    "least of all the starter car", ref count);
+                Assert(!DripKingsTabletView.BodyworkNotice.Contains(
+                           CarOwnership.StarterCarName),
+                    "and the bodywork counter does not quote for a car nobody is in",
+                    ref count);
+
+                Assert(CarOwnership.TryDrive(CarOwnership.StarterCar) &&
+                       CarOwnership.HasVehicle && CarOwnership.DrivingStarterCar &&
+                       CarValuation.CurrentCarValue == CarValuation.PrototypeCarValue,
+                    "and getting back in the loaner is all it takes to undo: nobody is " +
+                    "stranded by walking", ref count);
+            }
+        }
+
+        /// <summary>
+        /// <b>The sweep no screen can show, and the half of this item that matters most.</b> A
+        /// hire is a liability, not an asset. It must stay out of the roster, the count, the
+        /// fleet value, a sale and a pink slip, and a suite has to hold that rather than a
+        /// comment claim it - every one of those five is a route by which a vehicle nobody owns
+        /// could have been turned into credits.
+        /// </summary>
+        private static void AHireIsNotProperty(ref int count)
+        {
+            using (SimulationStore.Isolate())
+            {
+                const string hireId = "hire-coupe";
+
+                Assert(CarOwnership.TryHire(hireId, 900, CarCatalog.BodyClass.Coupe,
+                           CarValuation.MintCondition),
+                    "a vehicle is out on hire", ref count);
+                Assert(CarOwnership.ValueOf(hireId) > 0,
+                    "and it is worth something, so every assertion below is about a vehicle " +
+                    "with a price rather than about nothing", ref count);
+
+                Assert(CarOwnership.Count == 0 && !CarOwnership.OwnsAnyCar &&
+                       CarOwnership.FleetValue == 0,
+                    "the player owns nothing and their fleet is worth nothing: a hire that " +
+                    "reached FleetValue would be an asset nobody paid for", ref count);
+                Assert(CarOwnership.IdAt(0) == CarOwnership.StarterCar &&
+                       !SimulationStore.Current.HasKey(CarOwnership.RosterKey),
+                    "it is not on the roster, and the roster key is not even written",
+                    ref count);
+                Assert(!CarOwnership.CanSell(hireId) && !CarOwnership.TrySell(hireId),
+                    "no dealer will take it: selling a hired car is selling something that " +
+                    "is not yours", ref count);
+                Assert(!PinkSlip.CanStakeCar(hireId),
+                    "and nobody can put it on the line", ref count);
+
+                int index = CarCatalog.CheapestIndex;
+                string ownedId = CarCatalog.Get(index).Id;
+                ClassifiedsMarket.Receive(CarCatalog.AskingPrice(index));
+                Assert(CarOwnership.TryBuy(index) && CarOwnership.Count == 1,
+                    "a car is bought while the hire is still out", ref count);
+                Assert(CarOwnership.ActiveCarId == ownedId &&
+                       CarOwnership.DrivenVehicleId == hireId,
+                    "the owned slot names the car they paid for and the driven read names " +
+                    "the hire they are sitting in: the two answers this item exists to keep " +
+                    "apart, diverging in one save", ref count);
+                Assert(CarOwnership.DrivenTenure == CarOwnership.Tenure.Hired,
+                    "and buying a car did not yank them out of the hire mid-journey",
+                    ref count);
+                Assert(CarOwnership.FleetValue == CarOwnership.ValueOf(ownedId),
+                    "the fleet is worth the one car they own and not a credit more, with a " +
+                    "900-credit hire parked beside it", ref count);
+
+                int universal = UniversalPart();
+                if (universal >= 0)
+                {
+                    ClassifiedsMarket.Receive(ClassifiedsMarket.PartPrice(universal) +
+                                              ClassifiedsMarket.LaborPrice(universal));
+                    int bareOwned = CarOwnership.ValueOf(ownedId);
+                    int bareHire = CarOwnership.ValueOf(hireId);
+                    Assert(ClassifiedsMarket.BuyPart(universal) &&
+                           ClassifiedsMarket.PayToInstall(universal),
+                        "a part that fits anything is bolted on while they are in the hire",
+                        ref count);
+
+                    int fitted = CarValuation.PartResalePrice(universal, true);
+                    Assert(fitted > 0, "and is worth something second-hand", ref count);
+                    Assert(CarOwnership.ValueOf(hireId) == bareHire + fitted,
+                        "it is on the hire, because the hire is what they are driving",
+                        ref count);
+                    Assert(CarOwnership.ValueOf(ownedId) == bareOwned,
+                        "and not on the car in the garage. <b>This is the money printer this " +
+                        "item had to close.</b> Describe used to credit the parts to " +
+                        "ActiveCarId, so a part bolted to a hire would have been priced into " +
+                        "a car sitting in the garage - and paid for by a sale that handed " +
+                        "over neither the parts nor the vehicle carrying them", ref count);
+
+                    int before = ClassifiedsMarket.Credits;
+                    int offer = CarOwnership.SellBackPriceOf(ownedId);
+                    Assert(CarOwnership.TrySell(ownedId) &&
+                           ClassifiedsMarket.Credits == before + offer,
+                        "the owned car is sold for what it is worth without the parts",
+                        ref count);
+                    Assert(ClassifiedsMarket.InstalledPart(universal),
+                        "and the part stays fitted, because nobody was paid for it: a sale " +
+                        "releases parts only when it was paid for them, and handing a hire " +
+                        "back releases nothing at all, which is what stops either direction " +
+                        "from quietly destroying a part the player bought", ref count);
+                }
+
+                // The refusals, every one of which writes nothing.
+                Assert(!CarOwnership.TryHire("second-hire", 500, CarCatalog.BodyClass.Coupe,
+                           CarValuation.MintCondition) &&
+                       CarOwnership.HiredVehicleId == hireId,
+                    "a second hire is refused while one is out: silently replacing it would " +
+                    "lose a vehicle somebody still has to bring back, along with its damage",
+                    ref count);
+                Assert(!CarOwnership.TryHire(CarOwnership.StarterCar, 500,
+                           CarCatalog.BodyClass.Coupe, CarValuation.MintCondition),
+                    "and so is a hire with no id", ref count);
+
+                Assert(CarOwnership.EndHire(), "the hire goes back", ref count);
+                Assert(!CarOwnership.TryHire("a,b", 500, CarCatalog.BodyClass.Coupe,
+                           CarValuation.MintCondition) &&
+                       !CarOwnership.TryHire(CarOwnership.NoVehicle, 500,
+                           CarCatalog.BodyClass.Coupe, CarValuation.MintCondition),
+                    "an id carrying the roster separator is refused, which is also what " +
+                    "keeps the no-vehicle sentinel out of the save", ref count);
+                Assert(!CarOwnership.TryHire("bad", -1, CarCatalog.BodyClass.Coupe,
+                           CarValuation.MintCondition) &&
+                       !CarOwnership.TryHire("bad", 500, CarCatalog.BodyClass.Coupe, -1) &&
+                       !CarOwnership.TryHire("bad", 500, CarCatalog.BodyClass.Coupe,
+                           CarValuation.Permille + 1) &&
+                       !CarOwnership.TryHire("bad", 500, (CarCatalog.BodyClass)99,
+                           CarValuation.MintCondition),
+                    "and so are a body value below nought, a condition outside nought to " +
+                    "mint, and a shape that is not one", ref count);
+                Assert(!CarOwnership.HasHire &&
+                       !SimulationStore.Current.HasKey(CarOwnership.HiredIdKey),
+                    "none of which wrote anything", ref count);
+
+                int ownedIndex = CarCatalog.CheapestIndex;
+                string boughtId = CarCatalog.Get(ownedIndex).Id;
+                if (!CarOwnership.Owns(boughtId))
+                {
+                    ClassifiedsMarket.Receive(CarCatalog.AskingPrice(ownedIndex));
+                    Assert(CarOwnership.TryBuy(ownedIndex), "a car is owned again", ref count);
+                }
+                Assert(!CarOwnership.TryHire(boughtId, 500, CarCatalog.BodyClass.Coupe,
+                           CarValuation.MintCondition),
+                    "a car the player owns cannot also be hired: one vehicle counted once as " +
+                    "property and once as a liability is the double count this block is for",
+                    ref count);
+
+                CarOwnership.Forget();
+                Assert(CarOwnership.DrivenTenure == CarOwnership.Tenure.Owned &&
+                       !CarOwnership.HasHire &&
+                       !SimulationStore.Current.HasKey(CarOwnership.TenureKey),
+                    "forgetting the fleet forgets the hire and the tenure with it, so a run " +
+                    "cannot start in a vehicle the run before it took out", ref count);
+            }
+        }
+
+        /// <summary>
+        /// A listing that goes on any body, or -1. The fitted-parts assertions need one that
+        /// cannot be refused for fitment, since the point there is where the value lands and
+        /// not whether the part suits the shape.
+        /// </summary>
+        private static int UniversalPart()
+        {
+            for (int i = 0; i < ClassifiedsMarket.PartCount; i++)
+                if (ClassifiedsMarket.FitmentOf(i) == ClassifiedsMarket.PartFitment.Anything)
+                    return i;
+            return -1;
         }
 
         private static void Assert(bool condition, string message, ref int total)

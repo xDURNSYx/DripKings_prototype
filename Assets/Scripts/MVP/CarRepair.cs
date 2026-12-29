@@ -163,7 +163,12 @@ namespace DripKings.MVP
             int damage = DamageFromImpact(relativeSpeed, normalUpDot);
             if (damage <= 0) return 0;
 
-            string id = CarOwnership.ActiveCarId;
+            // The vehicle in front of the player, which may be a hire they will hand back bent.
+            // A knock while on foot marks nothing, and is refused here rather than landing on
+            // the starter car, which is what reading ActiveCarId would have done.
+            string id = CarOwnership.DrivenVehicleId;
+            if (!IsRepairable(id)) return 0;
+
             int current = CarOwnership.ConditionOf(id);
             int next = Mathf.Max(0, current - damage);
             if (next == current) return 0;
@@ -178,12 +183,18 @@ namespace DripKings.MVP
         public static int ConditionOf(string id) => CarOwnership.ConditionOf(id);
 
         /// <summary>
-        /// Whether this is a car a shop will look at: the starter car, or one the player owns.
-        /// A car they do not own prices to nothing, so asking first is what separates "no
-        /// damage" from "not your car" in <see cref="WhyNoRepair"/>.
+        /// Whether this is a vehicle a shop will look at: the starter car, one the player owns,
+        /// or the one they have on hire. A vehicle that is none of the three prices to nothing,
+        /// so asking first is what separates "no damage" from "not your car" in
+        /// <see cref="WhyNoRepair"/>.
+        ///
+        /// <para>A hire is mended here like anything else, and that is the point rather than a
+        /// convenience: <see cref="CarOwnership.NoVehicle"/> is not repairable, so a player on
+        /// foot gets "not your car" rather than a quote for the coupe they are not in. What a
+        /// bent hire costs to hand back is the rental item's question; what it costs to put
+        /// right is this one's, and it is the same bill it has always been.</para>
         /// </summary>
-        public static bool IsRepairable(string id) =>
-            string.IsNullOrEmpty(id) || CarOwnership.Owns(id);
+        public static bool IsRepairable(string id) => CarOwnership.Knows(id);
 
         /// <summary>Whether there is anything to put right.</summary>
         public static bool NeedsRepair(string id) =>
@@ -413,8 +424,8 @@ namespace DripKings.MVP
             return true;
         }
 
-        /// <summary>Mends the car the player is in.</summary>
-        public static bool TryRepairDrivenCar() => TryRepair(CarOwnership.ActiveCarId);
+        /// <summary>Mends the vehicle the player is in, their own or a hire.</summary>
+        public static bool TryRepairDrivenCar() => TryRepair(CarOwnership.DrivenVehicleId);
 
         /// <summary>
         /// Whether the car being driven is damaged enough to be worth telling the player
@@ -425,9 +436,17 @@ namespace DripKings.MVP
         /// seen-once flag, so a cue that fired on a single per mille of wear would be
         /// permanent furniture on three screens and would stop being read - which is how a
         /// nudge turns back into the decoration the spec rules out.</para>
+        ///
+        /// <para>Guarded on there being a vehicle at all, and that guard is not decoration.
+        /// <see cref="CarOwnership.ConditionOf"/> answers nought for a vehicle this record
+        /// knows nothing about, and nought is below every threshold — so a player on foot would
+        /// have been told their car looks rough, on three screens, with no car to look at.
+        /// A pure read with no seen-once flag turns a wrong answer into permanent
+        /// furniture.</para>
         /// </summary>
         public static bool DrivenCarLooksRough =>
-            ConditionOf(CarOwnership.ActiveCarId) < CarCatalog.CleanCondition;
+            CarOwnership.HasVehicle &&
+            ConditionOf(CarOwnership.DrivenVehicleId) < CarCatalog.CleanCondition;
 
         /// <summary>
         /// How a car's state reads on the bodywork page: the percentage and the same grade the

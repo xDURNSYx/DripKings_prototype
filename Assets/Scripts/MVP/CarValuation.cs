@@ -385,8 +385,14 @@ namespace DripKings.MVP
         /// which <see cref="CarOwnership"/> keeps per car. For a save that has bought no car
         /// that is the starter car, under this same key and with this same default, so an
         /// existing save reads exactly what it read before.</para>
+        ///
+        /// <para>Reads <see cref="CarOwnership.DrivenVehicleId"/> since vehicles can be hired:
+        /// the condition that matters is the one of the thing the player is in, which is not
+        /// always the car in their name. A player on foot reads nought, because there is
+        /// nothing to be in any condition.</para>
         /// </summary>
-        public static int RecordedCondition => CarOwnership.ConditionOf(CarOwnership.ActiveCarId);
+        public static int RecordedCondition =>
+            CarOwnership.ConditionOf(CarOwnership.DrivenVehicleId);
 
         /// <summary>
         /// Records the car's condition. Refuses anything outside nought to mint and writes
@@ -396,20 +402,22 @@ namespace DripKings.MVP
         /// priced, not when the damage is written down.
         /// </summary>
         public static bool SetCondition(int permille) =>
-            CarOwnership.SetConditionOf(CarOwnership.ActiveCarId, permille);
+            CarOwnership.SetConditionOf(CarOwnership.DrivenVehicleId, permille);
 
-        /// <summary>Forgets the condition, so the car reads as mint again.</summary>
+        /// <summary>Forgets the condition, so the vehicle reads as mint again.</summary>
         public static void ResetCondition() =>
-            CarOwnership.ResetConditionOf(CarOwnership.ActiveCarId);
+            CarOwnership.ResetConditionOf(CarOwnership.DrivenVehicleId);
 
         /// <summary>
         /// How many times the car being driven has been put right. The save's own count, which
         /// only <see cref="CarRepair.TryRepair"/> adds to.
         /// </summary>
-        public static int RecordedRepairs => CarOwnership.RepairsOf(CarOwnership.ActiveCarId);
+        public static int RecordedRepairs =>
+            CarOwnership.RepairsOf(CarOwnership.DrivenVehicleId);
 
         /// <summary>What that history leaves of its body value, per mille.</summary>
-        public static int RecordedHistory => CarOwnership.HistoryOf(CarOwnership.ActiveCarId);
+        public static int RecordedHistory =>
+            CarOwnership.HistoryOf(CarOwnership.DrivenVehicleId);
 
         /// <summary>
         /// Forgets the repair history, so the car books as one nobody has had to put right.
@@ -418,7 +426,7 @@ namespace DripKings.MVP
         /// <see cref="ResetCondition"/> is for.
         /// </summary>
         public static void ResetRepairHistory() =>
-            CarOwnership.ResetRepairsOf(CarOwnership.ActiveCarId);
+            CarOwnership.ResetRepairsOf(CarOwnership.DrivenVehicleId);
 
         /// <summary>
         /// The car the player is driving, described for pricing. The one place in this class

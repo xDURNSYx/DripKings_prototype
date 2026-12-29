@@ -1082,7 +1082,10 @@ namespace DripKings.MVP
         /// </summary>
         private void DrawBodywork(RectTransform root)
         {
-            string id = CarOwnership.ActiveCarId;
+            // The vehicle in front of the counter, hire included, and not the car in the
+            // player's name - the same read the notice above this page makes, so the tile and
+            // the page cannot name two different cars.
+            string id = CarOwnership.DrivenVehicleId;
 
             DripKingsUi.Panel(root, "Body Row", 154f, 337f, 970f, 104f, DripKingsUi.Tile);
             DripKingsUi.Label(root, "Body Car", 173f, 344f, 600f, 30f,
@@ -1132,7 +1135,7 @@ namespace DripKings.MVP
 
         private void RepairDrivenCar()
         {
-            string id = CarOwnership.ActiveCarId;
+            string id = CarOwnership.DrivenVehicleId;
             string name = CarOwnership.NameOf(id);
             int bill = CarRepair.TotalBill(id);
             // Read before the work, because the repair is what changes it.

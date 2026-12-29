@@ -520,15 +520,24 @@ namespace DripKings.MVP
         }
 
         /// <summary>
-        /// What the bodywork counter says about the car the player is in: the quote, or the
+        /// What the bodywork counter says about the vehicle the player is in: the quote, or the
         /// reason there is no quote to give. One sentence, built from the repair model so the
         /// notice and the page agree.
+        ///
+        /// <para>The vehicle, not the car in their name: a counter quoting for a car parked in
+        /// the garage while the player stands in front of it in a hire is a counter saying
+        /// something untrue. A player on foot is told so, rather than read the first line —
+        /// an unknown vehicle's condition is nought, which would have had the counter
+        /// cheerfully quoting for a wreck nobody is in.</para>
         /// </summary>
         public static string BodyworkNotice
         {
             get
             {
-                string id = CarOwnership.ActiveCarId;
+                string id = CarOwnership.DrivenVehicleId;
+                if (!CarOwnership.HasVehicle)
+                    return "Bodywork and panel work. Nothing here to put right until you are " +
+                           "in something.";
                 if (!CarRepair.NeedsRepair(id))
                     return "Bodywork and panel work. Nothing to put right on this car.";
                 if (!CarRepair.WorthMending(id))
