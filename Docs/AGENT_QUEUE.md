@@ -1164,7 +1164,7 @@ and sizing it does not earn it a jump.
       ownership item's own 1,174 because the catalogue, the save convention and the valuation
       arithmetic all exist and none of them moves. **Both later pieces write through this
       one**, so it is first whatever else changes.
-- [ ] **FREE ROAM piece 2: the section and the pick-a-car list, own cars only.** One entry in
+- [x] **FREE ROAM piece 2: the section and the pick-a-car list, own cars only.** One entry in
       `LauncherApps()`, a section page, and the owned-car list drawn through `ListPaging` the
       way every other list on the tablet now is, with `TryDrive` behind the rows and a route
       out to a course. Reads piece 1's driven-vehicle read; adds no rental and no fare.
@@ -1175,6 +1175,23 @@ and sizing it does not earn it a jump.
       applies here: a cue may name this section only if a player can press it. Sized against
       tablet piece 1 — 673 insertions, 4 files, LAYOUT 127→238 assertions over 10 pages; this
       one adds about four pages to today's nineteen. Do not grow `NavRowCapacity` for it.
+      Done on 2026-12-29. `App.FreeRoam` is the fourth launcher tile and a tree of three -
+      MY CARS live, RENTAL CARS and TAXI / UBER as honest skeletons naming pieces 3 and 4.
+      MY CARS draws the loaner plus the roster through `ListPaging`, `TryDrive` behind each
+      row, and a 136-assertion `ROAM` suite. `NavRowCapacity` unchanged at 5; LAYOUT went
+      570 → 623 assertions over 20 → 24 pages, four more as sized.
+      **The loaner is a row**, because it is a vehicle and because without it a save that owns
+      nothing draws an empty page on the one screen whose job is to say what you are driving.
+      **DRIVE OUT is a tab rather than a button in the action column**, and that is a
+      measurement: this is the first list in the game that reaches a second page from what the
+      player owns - loaner plus three cars is four rows against a capacity of three - so a
+      control in the `PagerX` column would be drawn on top of the pager in exactly the save
+      that can afford it, and nothing here checks that two widgets share a place.
+      **One thing was closed that this item did not ask for and the launcher needed**: the
+      `ROAM` suite holds `LauncherApps().Length <= TileCapacity - 1`, so the sixth app fails a
+      suite rather than being drawn underneath the tester panel. The general pairwise-overlap
+      walk is still owed and still belongs to SOCIAL MEDIA piece 1, which fills the last slot.
+      See the log entry.
 - [ ] **FREE ROAM piece 3: rental cars. Check whether this still fits one run before
       starting it.** A rental catalogue, a daily fee stepped by `SimulationClock`, a return,
       and the bill for a car handed back damaged — `CarRepair` already prices a knock and

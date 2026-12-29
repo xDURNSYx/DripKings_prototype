@@ -818,7 +818,8 @@ namespace DripKings.MVP
 
         private void BuildTabletPage()
         {
-            if (tabletView != null) tabletView.Render(pageRoot, BuySelectedPaint);
+            if (tabletView != null)
+                tabletView.Render(pageRoot, BuySelectedPaint, DriveOutFromTablet);
 
             // Screen-anchored, because the footer bar is anchored to the screen rather than
             // the 720-tall design box and the two must stay together on tall displays.

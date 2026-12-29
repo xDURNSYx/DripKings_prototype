@@ -18,8 +18,29 @@ namespace DripKings.MVP
         /// nothing saves an app today, but <c>DayNightCycleSmokeTests.PlayerRoutes</c> walks
         /// this enum to build the list of routes a player can press, and a renumbering would
         /// be a silent change to what that walk compares.
+        ///
+        /// <para><c>FreeRoam</c> is appended for the same reason, and it is the first app added
+        /// since the launcher stopped being typed into the screen: it is a tile because
+        /// <see cref="LauncherApps"/> names it, and it is a route a player can press because
+        /// <see cref="ReachableApps"/> reads that list. Nothing else had to be told.</para>
         /// </summary>
-        public enum App { Home, DBay, DepBoys, DAutoZone, Jobs, Gazette, Classifieds }
+        public enum App { Home, DBay, DepBoys, DAutoZone, Jobs, Gazette, Classifieds, FreeRoam }
+
+        /// <summary>
+        /// Where in the FREE ROAM tree the player is standing: its own index, the cars they own,
+        /// or one of the two pieces still to come.
+        ///
+        /// <para><b>A tree rather than a tab row, following CLASSIFIEDS rather than D-BAY.</b>
+        /// The owner's hub redesign names three things under FREE ROAM — choose one of your own
+        /// cars, rent a car, call a taxi — and the queue splits them across three runs. Three
+        /// tabs would exactly fill <see cref="TabCapacity"/> and leave the heading nothing to
+        /// grow into, while a nav row page holds <see cref="NavRowCapacity"/> of five and lets
+        /// the two unbuilt rows say so in a line of their own, which a tab cannot do.</para>
+        ///
+        /// <para>Not saved, like the other four section members: it is where a player is
+        /// standing this minute, not a decision about their game.</para>
+        /// </summary>
+        public enum FreeRoamSection { Index, MyCars, Rental, Ride }
 
         /// <summary>
         /// What D-BAY is showing. The paper now carries cars as well as parts and the screen
@@ -149,6 +170,14 @@ namespace DripKings.MVP
             ForSaleCategory.Index;
 
         /// <summary>
+        /// Where in the FREE ROAM tree the player is standing. The index, for the reason
+        /// CLASSIFIEDS opens on its own: an app whose home screen is a menu opens on its menu,
+        /// and landing anywhere else would let a player's last visit decide what the app is for.
+        /// </summary>
+        public FreeRoamSection CurrentFreeRoamSection { get; private set; } =
+            FreeRoamSection.Index;
+
+        /// <summary>
         /// Every list on the tablet that is longer than its screen can be, named per screen
         /// rather than per catalogue.
         ///
@@ -177,10 +206,19 @@ namespace DripKings.MVP
         /// pages off <see cref="PropertyLeases.RowCount"/> for the same reason <c>Business</c>
         /// pages off the sale board: the count moves with the date and with what the player
         /// owns, and <see cref="ListPaging.ClampPage"/> already clamps on read.</para>
+        ///
+        /// <para><b>The eighth list is the first drawn from the player's own property rather
+        /// than from a catalogue or a board.</b> <c>FreeRoamCars</c> is the loaner plus
+        /// <see cref="CarOwnership.Count"/>, so it grows on a purchase and shrinks on a sale -
+        /// and a sale can happen on another screen entirely, D-BAY's car page, while this
+        /// pager is sitting on page two. <see cref="ListPaging.ClampPage"/> clamping on read
+        /// rather than on write is what makes that safe, exactly as it is for the two
+        /// boards.</para>
         /// </summary>
         public enum PagedList
         {
-            DBayParts, DBayCars, DAutoZone, DepBoysFitting, DayWork, Business, Lease
+            DBayParts, DBayCars, DAutoZone, DepBoysFitting, DayWork, Business, Lease,
+            FreeRoamCars
         }
 
         /// <summary>Raised whenever the visible app changes, so the view can rebuild.</summary>
@@ -248,6 +286,10 @@ namespace DripKings.MVP
             if (!Enum.IsDefined(typeof(App), app)) return;
             CurrentApp = app;
             if (app == App.Classifieds) ResetClassifiedsNav();
+            // The second app whose home screen is a menu, wound back on the way in for the
+            // reason above. Two apps now do this, which is why each winds back its own tree
+            // rather than one verb knowing about both.
+            if (app == App.FreeRoam) ResetFreeRoamNav();
             notice = NoticeForApp(app);
             Changed?.Invoke();
         }
@@ -261,6 +303,8 @@ namespace DripKings.MVP
                     return "Select an app. Your credits and owned parts work across every shop.";
                 case App.Classifieds:
                     return NoticeForClassifieds(ClassifiedsSection.Index, ForSaleCategory.Index);
+                case App.FreeRoam:
+                    return NoticeForFreeRoam(FreeRoamSection.Index);
                 default:
                     return "Offline simulator — no real payments, player listings or outside stores.";
             }
@@ -271,6 +315,12 @@ namespace DripKings.MVP
         {
             CurrentClassifiedsSection = ClassifiedsSection.Index;
             CurrentForSaleCategory = ForSaleCategory.Index;
+        }
+
+        /// <summary>Stands the FREE ROAM tree back at its root, without raising Changed.</summary>
+        private void ResetFreeRoamNav()
+        {
+            CurrentFreeRoamSection = FreeRoamSection.Index;
         }
 
         public void GoHome() => OpenApp(App.Home);
@@ -385,6 +435,78 @@ namespace DripKings.MVP
             }
 
             OpenClassifiedsSection(ClassifiedsSection.Index);
+        }
+
+        /// <summary>
+        /// Walks FREE ROAM to one of its sections. Refuses a section that is not one and
+        /// changes nothing, exactly as the four section verbs above do.
+        /// </summary>
+        public void OpenFreeRoamSection(FreeRoamSection section)
+        {
+            if (!Enum.IsDefined(typeof(FreeRoamSection), section)) return;
+            CurrentFreeRoamSection = section;
+            notice = NoticeForFreeRoam(section);
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// The way back up the FREE ROAM tree, which is one level deep: any section to the
+        /// section index. Its own verb rather than <see cref="GoUpClassifieds"/> because "up"
+        /// is a property of the tree the player is standing in, and one verb reading two trees
+        /// would be a second place each tree's shape is written down.
+        /// </summary>
+        public void GoUpFreeRoam() => OpenFreeRoamSection(FreeRoamSection.Index);
+
+        /// <summary>
+        /// How a FREE ROAM section is named, on its row and in its own heading. Spelled once,
+        /// for the reason <see cref="SectionTitle(ClassifiedsSection)"/> is: the row a player
+        /// presses and the heading they land on are drawn by different methods, and two
+        /// literals would let the gate pass while the screen said something else.
+        /// </summary>
+        public static string SectionTitle(FreeRoamSection section)
+        {
+            switch (section)
+            {
+                case FreeRoamSection.MyCars: return "MY CARS";
+                case FreeRoamSection.Rental: return "RENTAL CARS";
+                case FreeRoamSection.Ride: return "TAXI / UBER";
+                default: return AppTitle(App.FreeRoam);
+            }
+        }
+
+        /// <summary>
+        /// What a FREE ROAM page says it is for, in one line.
+        ///
+        /// <para><b>MY CARS says the thing this piece is required to say, and it is not a
+        /// caveat.</b> Nothing in <c>RaceCarVisuals</c>, <c>ArcadeCarController</c>,
+        /// <c>RaceHandlingFeedback</c>, <c>GarageVehiclePreview</c> or <c>CarBodyMesh</c> reads
+        /// <see cref="CarOwnership"/> or <see cref="CarCatalog"/> at all, so choosing a car
+        /// moves a saved id and every screen that reads it - fitment, the repair bill, the
+        /// valuation, the fine - and does not move the thing in the scene. A row that silently
+        /// changed nothing visible would be the dead-end control the cue table exists to stop,
+        /// so the page says so rather than the queue saying it for it. The fix is a prefab per
+        /// body, which is <i>Source real car art</i> in the owner's own section and not a
+        /// run's to take.</para>
+        ///
+        /// <para>The two unbuilt sections say what they are and that they are not built,
+        /// following the habit the D-BAY notice set: a page that says so is the honest version
+        /// of what is there, where a page implying a rental counter would be a shop with no
+        /// till.</para>
+        /// </summary>
+        public static string NoticeForFreeRoam(FreeRoamSection section)
+        {
+            switch (section)
+            {
+                case FreeRoamSection.MyCars:
+                    return "Pick the car you drive. The scene still draws one shape until " +
+                           "real car art lands.";
+                case FreeRoamSection.Rental:
+                    return "Hiring a car is not built yet. Nothing here can be rented.";
+                case FreeRoamSection.Ride:
+                    return "Calling a ride is not built yet. Nothing here goes anywhere.";
+                default:
+                    return "Your own cars, a hire, or a ride. Pick a section.";
+            }
         }
 
         /// <summary>
@@ -572,6 +694,7 @@ namespace DripKings.MVP
                 case App.Jobs: return "DK JOBS";
                 case App.Gazette: return "DK GAZETTE";
                 case App.Classifieds: return "CLASSIFIEDS";
+                case App.FreeRoam: return "FREE ROAM";
                 default: return "HOME";
             }
         }
@@ -595,9 +718,27 @@ namespace DripKings.MVP
         /// is what the item asked for. DEP BOYS keeps its tile because it is a counter rather
         /// than a listing - a part is fitted there, not bought - and DK GAZETTE because it is
         /// the news, which the owner's hub redesign renames rather than absorbs.</para>
+        ///
+        /// <para><b>FREE ROAM is the fourth tile, and the first app added to the launcher
+        /// rather than taken off it.</b> It goes second because the owner's hub redesign reads
+        /// FREE ROAM, CIRCUIT RACES, SOCIAL MEDIA, NEWS, CLASSIFIEDS and the two of those five
+        /// that exist as tiles today should sit in that order; it does not go first because
+        /// CLASSIFIEDS is where a player with nothing finds work, and three cues walk them
+        /// there by name.</para>
+        ///
+        /// <para><b>The count is now four of the five slots the launcher really has.</b>
+        /// <see cref="TileCapacity"/> is six, but the tester / MORE APPS panel takes the first
+        /// free slot of its own - <c>slot = Mathf.Min(apps.Length, TileCapacity - 1)</c> - so
+        /// five apps plus the panel is the true ceiling and the sixth app would be drawn
+        /// underneath the panel with every suite still green, because the layout walk measures
+        /// each rect against the footer rule and never against another rect. SOCIAL MEDIA
+        /// piece 1 takes the fifth slot and the queue tells that run to add the overlap
+        /// assertion before its tile. This run did not need it and did not add it: it is one
+        /// app short of the collision, and an assertion written here would be written against
+        /// a case this run cannot produce.</para>
         /// </summary>
         public static App[] LauncherApps() =>
-            new[] { App.Classifieds, App.DepBoys, App.Gazette };
+            new[] { App.Classifieds, App.FreeRoam, App.DepBoys, App.Gazette };
 
         /// <summary>
         /// Which apps still hold a CLASSIFIEDS leaf's listings, newest-first in the order
@@ -666,6 +807,7 @@ namespace DripKings.MVP
                 case App.Jobs: return "Day work, jobs & shops for sale";
                 case App.Gazette: return "Community news & events";
                 case App.Classifieds: return "Jobs, help wanted & marketplace";
+                case App.FreeRoam: return "Your cars, hires & rides";
                 default: return "Your apps";
             }
         }

@@ -1,7 +1,7 @@
 # Drip Kings Tablet | Player-facing app hub
 
 **Decision made:** 2026-11-26 (America/Chicago)
-**Last revised:** 2026-12-28, by the run that added leasing beside the property board.
+**Last revised:** 2026-12-29, by the run that added the FREE ROAM section and its pick-a-car list.
 **Scope:** Offline MVP in Unity 6000.3.2f1 and C#. Work now happens on `feature/npc-demand`; the
 `feature/mvp-driving-sprint` branch this doc was written against is history.
 
@@ -18,15 +18,61 @@ launcher tiles, which is what this revision records.
 
 ### The launcher today
 
-Three tiles, drawn from `DripKingsTabletView.LauncherApps()` rather than typed into the screen, plus
+Four tiles, drawn from `DripKingsTabletView.LauncherApps()` rather than typed into the screen, plus
 the beta tester's credit panel (or "MORE APPS COMING" in a build without it) in the first slot the
-tiles leave free. The grid holds six.
+tiles leave free. The grid states six and really holds **five apps plus the panel** — see the known
+gaps below; the `ROAM` suite now fails a sixth app rather than letting it be drawn underneath the
+panel.
 
 | Tile | Purpose | What works in the offline prototype |
 | --- | --- | --- |
 | **CLASSIFIEDS** | Jobs, help wanted and the marketplace, in one place | The nav tree: five sections, three categories under FOR SALE. **FOR SALE / BUSINESS is a real listings page** — the businesses that are for sale on today's date, each with its price, how many days it stays, and the one BUY button in the game that buys a business. The other six leaves are still skeletons that open the apps holding their listings. |
 | **DEP BOYS** | Auto service, repairs, installation, custom paint | Three pages. FITTING: purchase saved Garage paint, or fit a previously purchased part, for local game-credit labor; mechanic shop owners have zero labor cost. BODY: a bodywork quote against the car you drive. BOOTH: the spray booth as a business — buy it, and a respray costs you the paint rather than the job. |
+| **FREE ROAM** | Your own cars, a hire, or a ride out of the garage | A tree of three. **MY CARS is live**: the loaner plus every car you own, each with its shape and condition, DRIVE THIS behind the row and the one you are actually in marked DRIVING. DRIVE OUT, in the tab row, leaves the tablet for the course the hub last chose. RENTAL CARS and TAXI / UBER are honest skeletons naming the queue pieces that fill them. |
 | **DK GAZETTE** | Game newspaper, news, race/event announcements | Static offline bulletin and future event placeholder. No live server feed. The owner's hub redesign renames this **NEWS**; not done yet. |
+
+### The FREE ROAM tree
+
+The second tree on the slate, and a tree for the same reason CLASSIFIEDS is one: the owner's redesign
+names three things under it and `TabCapacity` is 3, so tabs would fill exactly and leave the heading
+nothing to grow into. `NavRowCapacity` is 5 and derived, so a fourth section still fits and a sixth
+fails the gate.
+
+| Section | What goes there | State |
+| --- | --- | --- |
+| **MY CARS** | The loaner and every car you own | Live. `TryDrive` behind each row; the pager is the first in the game whose length is the player's own property |
+| **RENTAL CARS** | Hire a car you do not own | Skeleton. FREE ROAM piece 3 on the queue |
+| **TAXI / UBER** | A fare rather than a car | Skeleton. FREE ROAM piece 4 |
+
+**The page asks two different questions, and that is what the piece before it made possible.** Which
+rows exist is property — `CarOwnership.Count` and `IdAt` — and which row is marked DRIVING is the
+vehicle under the player, `CarOwnership.DrivenVehicleId`. While a hire is out those two disagree on
+purpose: `ActiveCarId` still names the owned car the player will land back in, so a page reading it
+would tell somebody sitting in a hired sedan that they are in their own coupe. All three tenures are
+driven in the `ROAM` suite — owned, hired, on foot — rather than reasoned about.
+
+**The loaner is a row.** It is a vehicle: it has a body, takes parts, bends and mends, and
+`TryDrive("")` is the verb that hands it back. Without it a save that owns nothing would draw an
+empty page on the one screen whose job is to say what you are driving.
+
+**The page states that choosing a car does not change the car in the scene**, because it does not.
+`RaceCarVisuals`, `ArcadeCarController`, `RaceHandlingFeedback`, `GarageVehiclePreview` and
+`CarBodyMesh` name neither `CarOwnership` nor `CarCatalog`, so a row moves a saved id and every
+screen that reads it — fitment, the repair bill, the valuation, the fine, both bodywork counters —
+and leaves the shape in the scene alone. A row that silently changed nothing visible is the dead-end
+control `CUES` exists to catch, so the heading, the notice and the row note all say so. The fix is a
+prefab per body: *Source real car art*, the owner's own section.
+
+**DRIVE OUT is a tab, and that is a measurement rather than a taste.** Every other action on a list
+page sits in the column at `PagerX`, which is also where the pager strip goes. This is the first list
+in the game that can reach a second page from what a player owns — the loaner and three bought cars
+is four rows against a capacity of three — so a button in that column would be drawn on top of the
+pager in exactly the save that can afford it, and **nothing in this project checks that two widgets
+are not in the same place**. The tab row is the one strip on this page no list can grow into. The
+route itself goes through `DripKingsMenuController.DriveOutFromTablet`, which calls `OpenRace`: the
+hub is still the only screen that loads a scene, and the build check, the time scale and the page
+all happen there. It drives the course `TrackCatalog` already holds — no new course, no new `Page`,
+no world work.
 
 ### The CLASSIFIEDS tree
 
@@ -137,8 +183,12 @@ artwork. Review trademark clearance before distributing the game.
 ## Navigation acceptance tests
 
 1. START -> main menu -> TABLET opens tablet home, not the old Gazette list.
-2. Home displays CLASSIFIEDS, DEP BOYS and DK GAZETTE tiles, and the tester panel or "MORE APPS
-   COMING" in the next free slot. It displays no D-BAY, DAUTO ZONE or DK JOBS tile.
+2. Home displays CLASSIFIEDS, FREE ROAM, DEP BOYS and DK GAZETTE tiles, and the tester panel or
+   "MORE APPS COMING" in the next free slot. It displays no D-BAY, DAUTO ZONE or DK JOBS tile.
+2a. FREE ROAM opens on its index, never on the section a previous visit left it in. MY CARS lists the
+   loaner and every owned car, marks the one being driven, and DRIVE THIS on any other row takes the
+   wheel of it. With a vehicle on hire, no row is marked and the heading says why. DRIVE OUT loads
+   the course the hub last chose, or says it cannot.
 3. OPEN enters each app, HOME returns to tablet home. ESC from an app returns home; ESC from home
    returns to the main hub.
 4. CLASSIFIEDS opens on its index, never on the section a previous visit left it in. SECTIONS and
@@ -175,6 +225,9 @@ artwork. Review trademark clearance before distributing the game.
   attached by the menu controller.
 - `Assets/Editor/TabletSmokeTests.cs`: the suite roster, app and nav routing, the launcher and holder
   walk, and the pagers.
+- `Assets/Editor/FreeRoamSmokeTests.cs`: the FREE ROAM tile, tree and pick-a-car list, with the
+  driven row driven in all three tenures — owned, hired, on foot — and the launcher held to the
+  five-apps-plus-panel ceiling it actually has.
 - `Assets/Editor/TabletLayoutSmokeTests.cs`: renders every page in two saves and holds every widget
   between the content ceiling and the footer rule.
 - `Assets/Editor/MvpWindowsBuild.cs`: development and release build plans, with a prune of old builds.
@@ -190,10 +243,11 @@ artwork. Review trademark clearance before distributing the game.
 - **Day work and careers:** application review, shift completion, mechanic wages, shop property
   lifecycle.
 - **NEWS:** the DK GAZETTE rename, plus upcoming changes, bug fixes and updates.
-- **FREE ROAM:** sized on 2026-12-28 into four queue pieces — split the driven vehicle from the
-  owned cars, then the section and its pick-a-car list, then rentals, then the taxi. Its own-car
-  third is blocked on *Source real car art*, not on code: nothing in `RaceCarVisuals` reads which
-  car is being driven, so choosing one changes a label and nothing in the scene.
+- **FREE ROAM:** sized on 2026-12-28 into four queue pieces. **Pieces 1 and 2 have landed** — the
+  driven vehicle is split from the owned cars, and the section and its pick-a-car list are on the
+  launcher. **Rentals and the taxi are next.** The own-car third is still blocked on *Source real
+  car art*, not on code: nothing in `RaceCarVisuals` reads which car is being driven, so choosing
+  one changes every screen that asks about the car and nothing in the scene. The page says so.
 - **SOCIAL MEDIA:** sized on 2026-12-28 into three queue pieces — move the section and CLUBS up
   out of CLASSIFIEDS (nav only), then a club roster that can be joined, then SHARE PROGRESS.
   Its economic third is blocked, and not on art: **nothing in a build ever serves a demand day**,
@@ -211,10 +265,14 @@ artwork. Review trademark clearance before distributing the game.
   the tester / MORE APPS panel takes a slot — `slot = Mathf.Min(apps.Length, TileCapacity - 1)` —
   so the launcher holds **five apps plus the panel**, and a sixth app is drawn underneath the
   panel with every suite still green. Piece 3's note of "room for three more apps" is one too
-  many; it is two. The hub redesign needs six tiles, so whoever adds the sixth should add the
-  overlap assertion first. The two free slots belong to FREE ROAM piece 2 and SOCIAL MEDIA
-  piece 1, so **whichever of those two lands second fills the launcher**, and the queue tells it
-  to add the assertion before its tile. CIRCUIT RACES is the sixth app with nowhere to go.
+  many; it is two. **One of the two is now spent: FREE ROAM piece 2 landed on 2026-12-29 as the
+  fourth tile, and SOCIAL MEDIA piece 1 takes the fifth and last.** That run closed half of this
+  from the cheapest end rather than leaving it whole — `FreeRoamSmokeTests` holds
+  `LauncherApps().Length <= TileCapacity - 1`, so **a sixth app now fails a suite** instead of
+  being drawn underneath the panel with everything green. What is still owed is the general case,
+  which this does not touch: **any two widgets on any page in the same place**, measured rect
+  against rect rather than rect against the footer rule. That is still the run that fills the last
+  slot. CIRCUIT RACES is the sixth app with nowhere to go, and now it will say so out loud.
 - **No NPC customer is ever served in a build.** `ShopDemand.TryServeToday` is called only from
   `DemandTuning.Sweep` and the Editor suites, `GasStation.TryServe` only from its suite, and
   `ClassifiedsMarket.Receive` only from suites; the sole day advance in shipped code is the hub

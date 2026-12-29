@@ -613,6 +613,36 @@ namespace DripKings.MVP
             MarkUiDirty();
         }
 
+        /// <summary>
+        /// Takes FREE ROAM's DRIVE OUT off the tablet and onto the chosen course. Says whether
+        /// it went, so the page that drew the control can own up to a refusal rather than
+        /// leaving a player pressing something that does nothing.
+        ///
+        /// <para><b>It goes through <see cref="OpenRace"/> rather than loading a scene, which
+        /// is the whole of why this method exists on the menu.</b> The hub is the only screen
+        /// in the game that loads one - the same reason the circuit's sign-up card lives here
+        /// and not on the tablet - and three things have to happen in the right order on the
+        /// way out: the build check, so a course missing from the scene list falls back
+        /// instead of throwing and stranding a player on a dead menu; the time scale, which is
+        /// nought while the tablet is open over a loaded race; and the page itself. A tablet
+        /// page calling <c>SceneManager.LoadScene</c> would be a second place all three are
+        /// dealt with, and the first to drift.</para>
+        ///
+        /// <para><b>No new course and no new page, deliberately.</b> This drives whatever
+        /// <see cref="TrackCatalog"/> says the player last chose, which is the choice the hub's
+        /// own lanes record - a free drive with no race objective would be a new
+        /// <c>Page</c> and world work, and the queue's sizing says so in as many words. What
+        /// FREE ROAM adds here is a second door to the course a player already picked, from the
+        /// screen where they picked the car.</para>
+        /// </summary>
+        private bool DriveOutFromTablet()
+        {
+            if (!EnsureSelectedTrackIsInThisBuild()) return false;
+            OpenRace();
+            MarkUiDirty();
+            return true;
+        }
+
         private bool BuySelectedPaint(int index)
         {
             if (!LocalGarage.BuySavedPaint(index)) return false;

@@ -183,6 +183,13 @@ namespace DripKings.EditorTools
             ("TESTER",      TesterCreditsSmokeTests.Run),
             ("FEEDBACK",    FeedbackReportSmokeTests.Run),
             ("MVP_SMOKE",   MvpSmokeTests.Run),
+            // FREE ROAM's tile, tree and pick-a-car list. It runs after OWNERSHIP and SELLING
+            // because every row it draws is a car bought by one and can leave by the other,
+            // and after CUES because the page it measures is the one the art decision made
+            // honest rather than silent - a cue table that broke should name itself there.
+            // It runs before LAYOUT for the reason every content suite does: a row that names
+            // the wrong vehicle should fail as a wrong vehicle, not as a widget.
+            ("ROAM",        FreeRoamSmokeTests.Run),
             // Then the slate itself, measured rather than reasoned about: every page drawn
             // for real and every rect it produced walked, so a row that falls through the
             // footer rule fails here. It runs last of the tablet suites on purpose - it

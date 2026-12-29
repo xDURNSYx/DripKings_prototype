@@ -114,6 +114,19 @@ namespace DripKings.EditorTools
             ("CLASSIFIEDS / SOCIAL MEDIA", t => Open(t, DripKingsTabletView.App.Classifieds,
                 () => t.OpenClassifiedsSection(
                     DripKingsTabletView.ClassifiedsSection.SocialMedia))),
+
+            // FREE ROAM is the second tree on the slate, so its pages are listed the same way
+            // CLASSIFIEDS' are: the presses a player makes, not the draw calls behind them.
+            // MY CARS is the page this sweep most needs of the four - it is the only one whose
+            // widget count changes between the two saves, because a fresh save draws the
+            // loaner alone and an owner's draws a bought car beside it.
+            ("FREE ROAM / INDEX", t => Open(t, DripKingsTabletView.App.FreeRoam, null)),
+            ("FREE ROAM / MY CARS", t => Open(t, DripKingsTabletView.App.FreeRoam,
+                () => t.OpenFreeRoamSection(DripKingsTabletView.FreeRoamSection.MyCars))),
+            ("FREE ROAM / RENTAL CARS", t => Open(t, DripKingsTabletView.App.FreeRoam,
+                () => t.OpenFreeRoamSection(DripKingsTabletView.FreeRoamSection.Rental))),
+            ("FREE ROAM / TAXI / UBER", t => Open(t, DripKingsTabletView.App.FreeRoam,
+                () => t.OpenFreeRoamSection(DripKingsTabletView.FreeRoamSection.Ride))),
         };
 
         private static void Open(DripKingsTabletView tablet, DripKingsTabletView.App app,
@@ -159,6 +172,12 @@ namespace DripKings.EditorTools
                     "page of its own before it is added");
                 Check(CategoryCount() <= DripKingsTabletView.NavRowCapacity,
                     "the FOR SALE categories fit one menu: " + CategoryCount() +
+                    " against a capacity of " + DripKingsTabletView.NavRowCapacity);
+                // The second tree's index, held to the same capacity by the same arithmetic.
+                // Its three sections are the owner's three - own car, hire, ride - so a fourth
+                // would be a change to the redesign rather than a row to squeeze in.
+                Check(FreeRoamSectionCount() <= DripKingsTabletView.NavRowCapacity,
+                    "the FREE ROAM sections fit one menu: " + FreeRoamSectionCount() +
                     " against a capacity of " + DripKingsTabletView.NavRowCapacity);
 
                 // The launcher's grid, checked the way the nav rows are: derived geometry
@@ -252,6 +271,18 @@ namespace DripKings.EditorTools
                     DripKingsTabletView.ListCapacity(DripKingsTabletView.PagedList.Business),
                     "the property board");
 
+                // And the pick-a-car list, which is the first of these whose length is the
+                // player's own property: the loaner plus however many cars are owned. It is
+                // also the only one that can be longer than one page in a save a player can
+                // actually reach - the loaner and three bought cars is four rows against a
+                // capacity of three - which is why the DRIVE OUT control is in the tab row and
+                // not in the column the pager lands in.
+                PagingReaches(DripKingsTabletView.ListCount(
+                        DripKingsTabletView.PagedList.FreeRoamCars),
+                    DripKingsTabletView.ListCapacity(
+                        DripKingsTabletView.PagedList.FreeRoamCars),
+                    "the pick-a-car list");
+
                 using (SimulationStore.Isolate())
                 {
                     int bare = Sweep(tablet, root, "a fresh save");
@@ -310,7 +341,7 @@ namespace DripKings.EditorTools
             {
                 Clear(root);
                 Pages[i].Open(tablet);
-                tablet.Render(root, null);
+                tablet.Render(root, null, null);
                 widgets += Measure(root, Pages[i].Label + ", " + save);
             }
 
@@ -437,6 +468,10 @@ namespace DripKings.EditorTools
         /// </summary>
         private static int SectionCount() =>
             Enum.GetValues(typeof(DripKingsTabletView.ClassifiedsSection)).Length - 1;
+
+        /// <summary>How many rows the FREE ROAM index draws, counted the same way.</summary>
+        private static int FreeRoamSectionCount() =>
+            Enum.GetValues(typeof(DripKingsTabletView.FreeRoamSection)).Length - 1;
 
         /// <summary>How many rows the FOR SALE index draws, counted the same way.</summary>
         private static int CategoryCount() =>

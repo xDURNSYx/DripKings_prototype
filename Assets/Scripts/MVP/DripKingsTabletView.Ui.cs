@@ -11,7 +11,17 @@ namespace DripKings.MVP
     /// </summary>
     public sealed partial class DripKingsTabletView
     {
-        internal void Render(RectTransform root, Func<int, bool> buyPaint)
+        /// <param name="driveOut">
+        /// Leaves the tablet for the chosen course, and says whether it went. Handed in for
+        /// the reason <paramref name="buyPaint"/> is: the hub is the only screen in the game
+        /// that loads a scene, and a tablet page that loaded one itself would be a second
+        /// place the build check and the pause state are dealt with. A <c>Func&lt;bool&gt;</c>
+        /// rather than an <c>Action</c> because the route can refuse - a course missing from
+        /// this build - and a button that refuses in silence is the dead end the cue table
+        /// exists to stop. Null in a headless render, which draws the control and presses
+        /// nothing.
+        /// </param>
+        internal void Render(RectTransform root, Func<int, bool> buyPaint, Func<bool> driveOut)
         {
             DripKingsUi.Panel(root, "Tablet Frame", 92f, 172f, 1096f, 450f,
                 new Color32(5, 9, 17, 255));
@@ -67,6 +77,7 @@ namespace DripKings.MVP
                     case App.Jobs: DrawJobs(page); break;
                     case App.Gazette: DrawGazette(page); break;
                     case App.Classifieds: DrawClassifieds(page); break;
+                    case App.FreeRoam: DrawFreeRoam(page, driveOut); break;
                 }
             }
 
@@ -165,6 +176,10 @@ namespace DripKings.MVP
                 case App.DAutoZone: return new Color32(85, 132, 96, 255);
                 case App.Jobs: return new Color32(99, 82, 149, 255);
                 case App.Gazette: return new Color32(139, 108, 58, 255);
+                // Its own stripe rather than the default, which is CLASSIFIEDS' blue: two
+                // tiles in the same colour on the same row is the kind of thing nothing in
+                // this project measures, since the layout walk reads rects and not pixels.
+                case App.FreeRoam: return new Color32(62, 128, 134, 255);
                 default: return new Color32(59, 107, 153, 255);
             }
         }
@@ -392,6 +407,13 @@ namespace DripKings.MVP
                 // also with what the player owns: a business bought stops being leasable and
                 // starts being lettable, which is a row either way.
                 case PagedList.Lease: return PropertyLeases.RowCount;
+                // The loaner and then every car the player owns. The loaner is a row because
+                // it is a vehicle - it has a body, takes parts, bends and mends, and
+                // CarOwnership.TryDrive("") is the verb that hands it back - and because
+                // without it a save that owns nothing would draw an empty page on the one
+                // screen whose job is to say what you are driving. Roster() is owned cars
+                // only, which is why this is a count and not Roster().Length.
+                case PagedList.FreeRoamCars: return CarOwnership.Count + 1;
                 default: return ClassifiedsMarket.PartCount;
             }
         }
@@ -2135,6 +2157,267 @@ namespace DripKings.MVP
         /// </summary>
         private void UpTab(RectTransform root, string name, float x, string label) =>
             PageTab(root, name, x, TabRow, false, label, GoUpClassifieds);
+
+        // -------------------------------------------------------------------- free roam
+
+        /// <summary>
+        /// FREE ROAM, on its index or one of its three sections. Branched the way
+        /// <see cref="DrawClassifieds"/> is, for the reason that app became a tree: the owner's
+        /// redesign names three things under this one, and three tabs would fill
+        /// <see cref="TabCapacity"/> exactly.
+        /// </summary>
+        private void DrawFreeRoam(RectTransform root, Func<bool> driveOut)
+        {
+            switch (CurrentFreeRoamSection)
+            {
+                case FreeRoamSection.MyCars:
+                    DrawMyCars(root, driveOut);
+                    break;
+                case FreeRoamSection.Rental:
+                case FreeRoamSection.Ride:
+                    DrawFreeRoamLeaf(root, CurrentFreeRoamSection);
+                    break;
+                default:
+                    DrawFreeRoamIndex(root);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// The root of the tree: one row per section, each opening a page. Drawn from the enum
+        /// rather than from a list written here, so a section that exists is a row a player can
+        /// press and a row a player presses is a section that exists - the rule
+        /// <see cref="DrawClassifiedsIndex"/> set.
+        /// </summary>
+        private void DrawFreeRoamIndex(RectTransform root)
+        {
+            Header(root, AppTitle(App.FreeRoam),
+                "Your own cars, a hire, or a ride. Three ways out of the garage.");
+
+            int slot = 0;
+            foreach (FreeRoamSection section in Enum.GetValues(typeof(FreeRoamSection)))
+            {
+                if (section == FreeRoamSection.Index) continue;
+                FreeRoamSection target = section;
+                NavRow(root, slot++, SectionTitle(section), FreeRoamRowNote(section),
+                    () => OpenFreeRoamSection(target));
+            }
+        }
+
+        /// <summary>
+        /// The pick-a-car page: the loaner and every car the player owns, the one that is
+        /// actually under them marked, and the way out to a course.
+        ///
+        /// <para><b>It asks two different questions, which is what the piece before this one
+        /// made possible.</b> Which rows exist is a question about property, so it is
+        /// <see cref="CarOwnership.Count"/> and <see cref="CarOwnership.IdAt"/>; which row is
+        /// marked DRIVING is a question about the vehicle under the player, so it is
+        /// <see cref="CarOwnership.DrivenVehicleId"/>. While a hire is out those two disagree
+        /// on purpose - <c>ActiveCarId</c> still names the owned car the player will land back
+        /// in - and a page that marked that row DRIVING would be telling somebody sitting in a
+        /// hired sedan that they are in their own coupe.</para>
+        ///
+        /// <para><b>The statement that the scene does not change is on the page, not in a
+        /// comment.</b> No visual class in this project reads which car is being driven, so
+        /// every row here moves a saved id and the screens that read it and leaves the shape in
+        /// the scene alone. A control that silently changes nothing visible is the dead end
+        /// <c>CUES</c> was built to catch, so the row count, the notice and the heading all say
+        /// it. The fix is a prefab per body - <i>Source real car art</i>, the owner's call.</para>
+        ///
+        /// <para><b>The route out is a tab, and that placement is a measurement rather than a
+        /// taste.</b> Every other action on a list page sits in the column at
+        /// <see cref="PagerX"/>, which is also where the pager strip goes - and this is the
+        /// first list in the game that can reach a second page from what a player owns rather
+        /// than from a catalogue, since the loaner plus three cars is four rows against a
+        /// capacity of three. A DRIVE OUT button in that column would sit on top of the pager
+        /// in exactly the save that can afford it, and nothing in this project checks that two
+        /// widgets are not in the same place. The tab row is the one strip on this page that no
+        /// list can grow into.</para>
+        /// </summary>
+        private void DrawMyCars(RectTransform root, Func<bool> driveOut)
+        {
+            Header(root, SectionTitle(FreeRoamSection.MyCars), DrivenVehicleLine);
+
+            // Two tabs of three: the walk back up, and the one control on this page that
+            // leaves the tablet. DRIVE OUT is drawn with PageTab rather than UpTab and is
+            // never marked as the page in view, because it is not a page - the same
+            // arrangement the BUSINESS board's holder tab has.
+            PageTab(root, "Drive Out Tab", TabX(1), TabRow, false, "DRIVE OUT",
+                () => DriveOut(driveOut));
+            FreeRoamUpTab(root, "Free Roam Tab", TabX(0), AppTitle(App.FreeRoam));
+
+            int page = PageOf(PagedList.FreeRoamCars);
+            int count = ListCount(PagedList.FreeRoamCars);
+            int capacity = ListCapacity(PagedList.FreeRoamCars);
+            int first = ListPaging.FirstRow(page, count, capacity);
+            int rows = ListPaging.RowsOnPage(page, count, capacity);
+            string driven = CarOwnership.DrivenVehicleId;
+
+            for (int slot = 0; slot < rows; slot++)
+            {
+                int i = first + slot;
+                string id = FreeRoamCarIdAt(i);
+                bool loaner = string.IsNullOrEmpty(id);
+                // Equality against the driven read, and only while the player is in something
+                // of their own: an unknown vehicle's id is the NoVehicle sentinel and the
+                // loaner's is the empty string, so a player on foot must not match the loaner
+                // row by both reading as "nothing in particular".
+                bool driving = CarOwnership.HasVehicle &&
+                               !CarOwnership.DrivingHiredVehicle && driven == id;
+                string carId = id;
+                float y = RowTop + slot * RowStep;
+
+                DripKingsUi.Panel(root, "Roam Car " + i, 154f, y, 970f, RowHeight,
+                    DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Roam Car Name " + i, 171f, y + 5f, 520f, 30f,
+                    CarOwnership.NameOf(id), 21, DripKingsUi.Cream,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Roam Car Note " + i, 171f, y + 34f, 560f, 22f,
+                    loaner
+                        ? "The car you started with. Always in the yard."
+                        : "Bought from the paper. Yours to sell on D-BAY.", 14,
+                    DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal,
+                    false);
+                // The same column, and the same two facts, the car rows on D-BAY put there:
+                // the shape, because the parts page is sorted by it, and the condition,
+                // because it is what decides whether the bodywork counter has a quote.
+                DripKingsUi.Label(root, "Roam Car State " + i, 742f, y + 34f, 160f, 22f,
+                    CarCatalog.BodyLabel(CarOwnership.BodyClassOf(id)) + " - " +
+                    CarCatalog.ConditionLabelFor(CarOwnership.ConditionOf(id)), 14,
+                    DripKingsUi.Muted, TextAlignmentOptions.MidlineRight, FontStyles.Normal,
+                    false);
+
+                if (driving)
+                    DripKingsUi.Label(root, "Roam Car Driving " + i, 896f, y + 11f, 205f, 39f,
+                        "DRIVING", 15, DripKingsUi.Gold, TextAlignmentOptions.Center,
+                        FontStyles.Bold, false);
+                else
+                    DripKingsUi.SmallButton(root, "Roam Drive " + i, 896f, y + 12f, 205f, 38f,
+                        "DRIVE THIS", () => DriveCar(carId, CarOwnership.NameOf(carId)));
+            }
+
+            DripKingsUi.Label(root, "Roam Note", NoticeX, 543f,
+                NoticeWidth(Pages(PagedList.FreeRoamCars), 850f), 23f,
+                "Choosing a car moves what every shop and the police ask about. The car in " +
+                "the scene is one shape until real car art lands.", 14, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            PagerStrip(root, "Roam Cars", PagedList.FreeRoamCars);
+        }
+
+        /// <summary>
+        /// A section of this tree with nothing in it yet: RENTAL CARS and TAXI / UBER, each
+        /// naming the queue piece that will fill it.
+        ///
+        /// <para><b>It names no holder app and offers no button out, unlike a CLASSIFIEDS
+        /// skeleton, because there is nothing anywhere to be handed on to.</b> A hire and a
+        /// fare do not exist under another name in this build - no file, type or key under
+        /// <c>Assets</c> matches rental or taxi - so a button here would be the thing a
+        /// skeleton leaf exists to avoid. What it carries instead is the walk back up, which
+        /// is the one thing the two empty CLASSIFIEDS leaves do not have and the reason the
+        /// queue is moving them.</para>
+        /// </summary>
+        private void DrawFreeRoamLeaf(RectTransform root, FreeRoamSection section)
+        {
+            Header(root, SectionTitle(section),
+                AppTitle(App.FreeRoam) + " · " + SectionTitle(section));
+            FreeRoamUpTab(root, "Free Roam Tab", TabX(0), AppTitle(App.FreeRoam));
+
+            float y = NavRowY(0);
+            DripKingsUi.Panel(root, "Roam Leaf Row", 154f, y, 970f, 112f, DripKingsUi.Tile);
+            DripKingsUi.Label(root, "Roam Leaf Title", 172f, y + 8f, 700f, 30f,
+                "NOTHING HERE YET", 20, DripKingsUi.Cream, TextAlignmentOptions.MidlineLeft,
+                FontStyles.Bold, false);
+            DripKingsUi.Label(root, "Roam Leaf Note", 172f, y + 42f, 930f, 26f,
+                NoticeForFreeRoam(section), 15, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            DripKingsUi.Label(root, "Roam Leaf Queue", 172f, y + 70f, 930f, 24f,
+                section == FreeRoamSection.Rental
+                    ? "Hires are the next FREE ROAM piece on the queue: a catalogue, a daily " +
+                      "fee and the bill for a car brought back bent."
+                    : "Rides are the FREE ROAM piece after that: a fare, and somewhere to be " +
+                      "taken that a player cannot already walk to.", 14, DripKingsUi.Muted,
+                TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+        }
+
+        /// <summary>
+        /// A step back up the FREE ROAM tree, drawn where a page tab would be. Its own helper
+        /// rather than <see cref="UpTab"/> because that one walks the CLASSIFIEDS tree, and a
+        /// back control that walked the wrong tree would leave a player on a page they never
+        /// came from.
+        /// </summary>
+        private void FreeRoamUpTab(RectTransform root, string name, float x, string label) =>
+            PageTab(root, name, x, TabRow, false, label, GoUpFreeRoam);
+
+        /// <summary>
+        /// Which car a row of the FREE ROAM list draws: row nought is the loaner, and the rest
+        /// are the roster in the order it was bought.
+        ///
+        /// <para>Public and static so the suite can walk the list the way the page does rather
+        /// than against a copy of this arithmetic - the habit <see cref="ListCount"/> and
+        /// <see cref="HoldersOf"/> both have. A row outside the list reads as the loaner, for
+        /// the reason <see cref="CarOwnership.IdAt"/> does: a save whose roster shrank between
+        /// a draw and a press recovers forward onto a vehicle that is always there.</para>
+        /// </summary>
+        public static string FreeRoamCarIdAt(int row) =>
+            row <= 0 ? CarOwnership.StarterCar : CarOwnership.IdAt(row - 1);
+
+        /// <summary>
+        /// What the MY CARS heading says about the vehicle under the player right now.
+        ///
+        /// <para>Three answers, because there are three tenures and the page has to be honest
+        /// about all of them. A player on foot has no row marked and needs to know why; a
+        /// player out in a hire has no row marked either, and needs to know that picking one of
+        /// their own leaves the hire out rather than handing it back -
+        /// <see cref="CarOwnership.TryDrive"/> writes the owned tenure and touches no hire
+        /// key, which is the behaviour this line describes.</para>
+        /// </summary>
+        public static string DrivenVehicleLine
+        {
+            get
+            {
+                if (!CarOwnership.HasVehicle)
+                    return "You are on foot. Pick a car to get back behind the wheel.";
+                if (CarOwnership.DrivingHiredVehicle)
+                    return "You are out in a hire. Taking one of yours leaves the hire out, " +
+                           "not back.";
+                return "Driving " + CarOwnership.NameOf(CarOwnership.DrivenVehicleId) +
+                       ". Every shop asks about this one.";
+            }
+        }
+
+        /// <summary>The line on a FREE ROAM section's row in the index.</summary>
+        private static string FreeRoamRowNote(FreeRoamSection section)
+        {
+            switch (section)
+            {
+                // A count rather than a description, the habit the BUSINESS and FOR LEASE rows
+                // set: the row a player presses to look is the row that tells them whether
+                // there is anything to look at.
+                case FreeRoamSection.MyCars:
+                    return ListCount(PagedList.FreeRoamCars) == 1
+                        ? "1 to drive"
+                        : ListCount(PagedList.FreeRoamCars) + " to drive";
+                case FreeRoamSection.Rental: return "Not built yet";
+                case FreeRoamSection.Ride: return "Not built yet";
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// Leaves the tablet for the chosen course, and says what happened either way.
+        ///
+        /// <para>The notice is the whole reason this is a method rather than the callback
+        /// wired straight to the tab. A course missing from this build refuses, and a player
+        /// pressing DRIVE OUT and staying exactly where they are with nothing said would be
+        /// looking at a control that does nothing - which is the failure the cue table and the
+        /// <c>CUES</c> tripwire both exist to stop. It also refuses in a headless render,
+        /// where there is no route to take.</para>
+        /// </summary>
+        private void DriveOut(Func<bool> driveOut)
+        {
+            if (driveOut != null && driveOut()) return;
+            SetNotice("Cannot drive out: no course in this build to drive to.");
+        }
 
         // ---------------------------------------------------------------------- helpers
 

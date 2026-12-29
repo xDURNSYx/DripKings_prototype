@@ -3,6 +3,95 @@
 Newest first. One entry per run, including skips and failures.
 Format: date, queue item, verdict, commit or reason.
 
+## 2026-12-29 06:36 — queue item: FREE ROAM piece 2, the section and the pick-a-car list
+
+Scheduled run, the 06:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
+Editor was shut. Topmost unchecked item, taken whole.
+
+- Baseline gate before any edit: **PASS**, 36 suites, return code 0, no `error CS`, no `_FAIL`
+  markers, 111s on a warm import. `Logs/agent-verify-20261229-063732.log`.
+- **What shipped.** `App.FreeRoam` as the fourth launcher tile, and a tree of three under it:
+  MY CARS, RENTAL CARS and TAXI / UBER. MY CARS is the live one - the loaner plus every car the
+  player owns, drawn through `ListPaging` as `PagedList.FreeRoamCars`, `TryDrive` behind each row,
+  the vehicle actually under the player marked DRIVING, and DRIVE OUT in the tab row taking them
+  off the tablet to the course the hub last chose. No rental, no fare, no new course and no new
+  `Page`, which is what the item drew its line around.
+- **A tree and not a tab row.** `TabCapacity` is 3 and the owner's redesign names exactly three
+  things under FREE ROAM, so tabs would have filled it to the last slot and left the heading
+  nothing to grow into. The nav row page holds `NavRowCapacity` of 5, which was not grown, and it
+  lets the two unbuilt rows carry a line saying which queue piece fills them - something a tab
+  cannot do.
+- **The page asks two different questions, which is the whole of what piece 1 bought.** Which rows
+  exist is property, so it is `Count` and `IdAt`; which row is marked DRIVING is the vehicle under
+  the player, so it is `DrivenVehicleId`. **While a hire is out those two disagree on purpose** -
+  `ActiveCarId` still names the owned car the player will land back in - so a page reading the
+  obvious field would have told somebody sitting in a hired sedan that they were in their own
+  coupe. All three tenures are driven in the suite rather than reasoned about: owned, hired, and
+  on foot. The last of those is the quiet one, because the loaner's id is the empty string and a
+  player in nothing reads as the `NoVehicle` sentinel, so a page comparing ids alone would have
+  marked the loaner row for somebody standing in the road.
+- **The loaner is a row, and that was a decision rather than an oversight.** `Roster()` is owned
+  cars only, so the obvious list would have drawn nothing at all on a fresh save - an empty page
+  on the one screen whose job is to say what you are driving. It is a vehicle by every test this
+  project applies: it has a body, takes parts, bends, mends, and `TryDrive("")` is the verb that
+  hands it back. So the count is the roster plus one and row nought is always there, which is also
+  what gives a player out in a hire somewhere to go.
+- **DRIVE OUT is a tab, and that placement is this run's one real measurement.** Every other action
+  on a list page sits in the column at `PagerX`, and so does the pager strip. **This is the first
+  list in the game whose length the player sets by buying things**: the loaner and three bought
+  cars is four rows against a capacity of three, so the pager draws in exactly the save that can
+  afford it - and a DRIVE OUT button in that column would have been drawn on top of it, with every
+  suite green, because nothing in this project compares one widget's rect against another's. The
+  tab row is the one strip on the page no list can grow into. The suite asserts the second page
+  exists rather than trusting the arithmetic, so the reason the control is where it is cannot be
+  lost.
+- **The statement the item required is on the page three times over**, in the heading, the notice
+  and the row note, and the suite checks the words rather than trusting them. Nothing visual in
+  this project - `RaceCarVisuals`, `ArcadeCarController`, `RaceHandlingFeedback`,
+  `GarageVehiclePreview`, `CarBodyMesh` - names `CarOwnership` or `CarCatalog`, so a row moves a
+  saved id and every screen that reads it and leaves the shape in the scene alone. That is still
+  *Source real car art*, the owner's call, and it is why this piece was allowed to ship at all.
+- **One thing was closed that the item did not ask for, and the reason is worth the four lines.**
+  The launcher states `TileCapacity` of 6 and every suite has held it to that, but the tester /
+  MORE APPS panel takes the first free slot of its own - `slot = Mathf.Min(apps.Length,
+  TileCapacity - 1)` - so the true ceiling is **five apps plus the panel**, and a sixth app would
+  be drawn underneath the panel with nothing failing. This run put FREE ROAM in the fourth slot, so
+  it could not have tripped it; the `ROAM` suite now holds `LauncherApps().Length <=
+  TileCapacity - 1` anyway, which fails a sixth app at the cheapest point rather than leaving it to
+  be found in a screenshot. **This is not the overlap assertion the queue owes**, and the log
+  should not be read as paying it: what is still missing is the general case - any two widgets on
+  any page in the same place, rect against rect - and that stays with SOCIAL MEDIA piece 1, which
+  takes the fifth and last slot. CIRCUIT RACES is still the sixth app with nowhere to go.
+- The route out goes through `DripKingsMenuController.DriveOutFromTablet` rather than loading a
+  scene from a tablet page. The hub is still the only screen that loads one, and three things have
+  to happen in order on the way out: the build check, so a course missing from the scene list falls
+  back instead of throwing onto a dead menu; the time scale, which is nought while the tablet is
+  open over a loaded race; and the page. It returns a `bool` so the page can own up to a refusal,
+  which is the same arrangement the paint callback has.
+- Gate after the change: **PASS**, 37 suites, return code 0, no `error CS`, no `_FAIL` markers,
+  first attempt, no fix attempts spent. `Logs/agent-verify-20261229-065638.log`.
+  `DRIP_KINGS_ROAM_PASS` **136 assertions** (new). `LAYOUT` **570 → 623 across 20 → 24 pages** in
+  two saves, four more pages exactly as the item sized it. `TABLET` navigation **148 → 156** and
+  `CYCLE` **595 → 603**, both of which walk the `App` enum and so gained one app's worth. `DAYWORK`
+  **873 → 875**, which walks every app's title and subtitle. Every other suite count identical to
+  the baseline, which is the evidence that a new app and a new paged list moved nothing that was
+  already there.
+- 8 files, 576 insertions against 32 deletions, one of them new
+  (`Assets/Editor/FreeRoamSmokeTests.cs`). The item sized itself against tablet piece 1's 673 over
+  4 files; this is a little under that over twice as many, because the four it names are each
+  touched in one place.
+- In-game credits only. No token, no convertibility, no real-world value.
+
+Verdict: PASS. Commit `30de550`.
+
+For the next run: piece 3 is rentals, and the item tells it to check its own size before starting.
+Two things from in here bear on it. `TryHire` takes the hire's body value, shape and condition as
+arguments because there was no catalogue - piece 3 is what fills them, and nothing in piece 1 or 2
+has to move for it. And MY CARS deliberately does **not** draw the hire as a row: it is a list of
+cars the player owns, and a hire is a liability. Where the hire appears is piece 3's decision, but
+`DrivenVehicleLine` already tells a player in one that they are, so whatever piece 3 draws has to
+agree with that line rather than add a second answer.
+
 ## 2026-12-29 00:36 — queue item: FREE ROAM piece 1, the driven vehicle against the owned car
 
 Scheduled run, the 00:36 slot, fired on time. Branch `feature/npc-demand`, confirmed first. The
