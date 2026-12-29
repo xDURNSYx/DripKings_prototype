@@ -224,6 +224,12 @@ namespace DripKings.MVP
             get
             {
                 if (ClassifiedsMarket.OwnsShop) return false;
+                // A lease counts too, and it is the one entry here that is not a purchase. A
+                // player renting a business has bought nothing and is plainly not new, and a
+                // player who has let one out owns it anyway; reading only the three deeds
+                // would have sent the first-launch line to somebody running a forecourt.
+                for (int i = 0; i < PropertyListings.Count; i++)
+                    if (PropertyLeases.IsLeased(PropertyListings.IdOf(i))) return false;
                 // A bought car counts, or the first-launch line would still be telling a
                 // player who has just spent their allowance on a car where to find the shops.
                 // The starter car does not count: everybody has that, so counting it would

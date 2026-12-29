@@ -298,10 +298,14 @@ namespace DripKings.MVP
         /// What the shop charges to fit them, and nought for an owner who does it themselves.
         /// Worked out from the materials rather than from the car, so one turn of
         /// <see cref="LabourPermille"/> moves every bill in the game.
+        ///
+        /// <para>Asks who <i>runs</i> the shop rather than who owns it, since leasing: the
+        /// labour is free because the job is done on the player's own lift, and a lift belongs
+        /// to whoever holds the keys this month.</para>
         /// </summary>
         public static int LabourBill(string id)
         {
-            if (ClassifiedsMarket.OwnsShop) return 0;
+            if (ClassifiedsMarket.RunsShop) return 0;
             long labour = (long)PartsBill(id) * LabourPermille / CarValuation.Permille;
             return labour > int.MaxValue ? int.MaxValue : (int)labour;
         }

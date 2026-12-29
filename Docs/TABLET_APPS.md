@@ -1,7 +1,7 @@
 # Drip Kings Tablet | Player-facing app hub
 
 **Decision made:** 2026-11-26 (America/Chicago)
-**Last revised:** 2026-12-28, by the run that put the three businesses on a property board.
+**Last revised:** 2026-12-28, by the run that added leasing beside the property board.
 **Scope:** Offline MVP in Unity 6000.3.2f1 and C#. Work now happens on `feature/npc-demand`; the
 `feature/mvp-driving-sprint` branch this doc was written against is history.
 
@@ -36,7 +36,7 @@ tiles leave free. The grid holds six.
 | **FOR SALE** | **AUTO** | Cars from local sellers | D-BAY (cars page) |
 | | **AUTO PARTS** | Parts and upgrades | D-BAY and DAUTO ZONE |
 | | **BUSINESS** | **The property board itself** — whatever is for sale today | Here. DK JOBS (careers) and DEP BOYS (BOOTH) still draw a row each, but what decides whether a BUY appears is this board, not the balance |
-| **FOR LEASE** | | Nothing listed yet | — |
+| **FOR LEASE** | | **The lease board** — rent one instead of buying, or let out one of yours | Here |
 | **CLUBS** | | Not built yet | — |
 | **SOCIAL MEDIA** | | Not built yet | — |
 
@@ -72,8 +72,44 @@ takes; DK JOBS / CAREERS and DEP BOYS / BOOTH draw their own rows off the same b
 verb. The businesses' own purchase verbs are deliberately **not** gated by the window — that is the
 simulation's door, which the sweep and every suite's setup use on any date.
 
-**No lease yet.** FOR LEASE still says so. A listing has no kind field, because one value is not a
-field, and a lease listing with no lease verb behind it would be a dead-end control.
+### The lease board (FOR LEASE)
+
+`PropertyLeases` reads the same board, the same ids and the same window, and holds the tenure, the
+rent and the two verbs. A listing still has no kind field: what the lease needed from the sale was
+the window arithmetic, not a second table.
+
+**One page, and the row decides which verb it carries.** A business on the board and not yours gets a
+LEASE; one that is yours gets a LET; one already on your lease or already let gets the way out. Two
+pages would have been empty at different times — nothing to rent once all three are owned, nothing
+to let until one is.
+
+**Rent is priced off the asset, not off its takings, and the agent's cut is the wedge.** A day costs
+the purchase price over a 100-day term, rounded up, so a term covers the price: 5 CR a day for the
+garage, 10 for the forecourt, 5 for the booth. Letting your own place out pays 60% of that — 3, 6, 3
+— so taking a lease always costs more than granting one earns. Without the wedge a player could take
+a lease, let it straight back out, and stand still.
+
+**Why not off takings: only the forecourt earns anything per in-game day.** Its settle is the one the
+hub calls. The booth's upsell has no caller outside its own suite and the garage's shelf is served
+only by the offline sweep, so what those two return is a discount on the player's own spending. The
+`LEASES` suite therefore measures the queue's balance rule three ways and prints all three.
+
+**A lease changes who runs the place, which is a seam rather than a flag.** Each business now answers
+two questions: `OwnsShop` / `OwnsStation` / `OwnsPaintShop` is the deed, and decides the for-sale
+board and whether it can be let; `RunsShop` / `RunsStation` / `RunsPaintShop` is the keys, and every
+operational read goes through it — the wholesale counter, the free labour, the pump dial, the tank,
+the price of a respray and the day's trade. A landlord who kept the counter while collecting rent
+would be running the place twice.
+
+**Rent moves on the hub's clock, after the forecourt's takings.** `AdvanceClock` calls
+`GasStation.SettleDueDays()` and then `PropertyLeases.SettleDueDays()`. That order is the difference
+between a tenant on a thin balance paying the rent out of the day's takings and one evicted at dawn
+for want of credits that arrive at noon; the suite runs both orders and asserts the two outcomes.
+
+**The rent going unpaid ends the lease, and says so.** The clock only moves when a player presses for
+it, so a leaseholder who goes racing for twenty days comes back to twenty days due. The lease stops
+on the first day the balance will not cover it — no debt is carried — and the business, the day and
+the reason are written down so `PropertyLeases.EndedNotice` can name them on the board.
 
 ### The three retired apps
 

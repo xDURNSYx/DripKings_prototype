@@ -70,13 +70,14 @@ namespace DripKings.MVP
     /// names a day number rather than a wait: "listed on day 10" is something a player can act
     /// on with a control that exists, and "back in a few days" is not.</para>
     ///
-    /// <para><b>No lease here, on purpose.</b> The queue item names sale and lease together
-    /// and the leasing item sits directly under it. There is no kind field on a listing and no
-    /// FOR LEASE row, because a listing kind with one value is a constant dressed as a factor -
-    /// the inert-weight finding of 2026-12-11, which this project has now repeated on purpose
-    /// twice - and a lease listing with no lease verb behind it would be the dead-end control
-    /// the <c>CUES</c> tripwire exists to catch. The window arithmetic is the half of this
-    /// that leasing needs, and it is written here to be read, not copied.</para>
+    /// <para><b>The lease is next door rather than a kind field here.</b> The run that built
+    /// this board left no kind on a listing, because a kind with one value is a constant
+    /// dressed as a factor, and said the window arithmetic was what leasing would want from it.
+    /// That is what happened: <see cref="PropertyLeases"/> reads this board - the same ids, the
+    /// same prices, the same window - and holds the tenure, the rent and the two verbs. A
+    /// listing is still one listing; what changed is that there are now two things a player can
+    /// press on it. The one line that crosses back the other way is in <see cref="TryBuy"/>,
+    /// which ends a lease a player has just bought out of.</para>
     ///
     /// In-game credits only. No token, no convertibility, no real-world value.
     /// </summary>
@@ -226,6 +227,19 @@ namespace DripKings.MVP
 
         /// <summary>Whether a position names a listing.</summary>
         public static bool IsValid(int index) => index >= 0 && index < board.Length;
+
+        /// <summary>
+        /// The id of the listing at that position, or an empty string. The other half of
+        /// <see cref="IndexOf"/>, and it exists because <see cref="PropertyLeases"/> keys a
+        /// lease off an id while every screen holds a row number: without it the lease verbs
+        /// would each have spelled <c>At(index).Id</c> behind a null check, which is four
+        /// places for a null reference to live rather than one.
+        /// </summary>
+        public static string IdOf(int index)
+        {
+            Listing listing = At(index);
+            return listing == null ? string.Empty : listing.Id;
+        }
 
         // ------------------------------------------------------------------ the window
 
@@ -413,6 +427,13 @@ namespace DripKings.MVP
         /// purchase: the business's own verb spends the credits, writes its own keys and
         /// refuses what it has always refused, so a window added here cannot quietly change
         /// what owning one means.</para>
+        ///
+        /// <para><b>A lease a player buys out of ends here, and nowhere else.</b> Taking the
+        /// deed on a business they were renting is the one way a lease can stop without anyone
+        /// pressing a lease control, and a buy-out that left the lease running would charge
+        /// rent on a place whose deed is in the buyer's own name - a debit with no landlord
+        /// behind it. The call is after the purchase rather than before it, so a refused
+        /// purchase leaves the lease exactly where it was.</para>
         /// </summary>
         public static bool TryBuy(int index)
         {
@@ -420,7 +441,10 @@ namespace DripKings.MVP
             if (listing == null) return false;
             if (listing.Owned) return false;
             if (!IsListedToday(index)) return false;
-            return listing.Buy();
+            if (!listing.Buy()) return false;
+
+            PropertyLeases.EndOnPurchase(listing.Id);
+            return true;
         }
 
         // ------------------------------------------------------------------- the screens

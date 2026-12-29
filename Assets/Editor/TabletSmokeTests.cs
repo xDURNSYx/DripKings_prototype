@@ -105,6 +105,15 @@ namespace DripKings.EditorTools
             // stopped advancing should fail as a clock rather than as a forecourt that is
             // never for sale.
             ("PROPERTY",    PropertyListingsSmokeTests.Run),
+            // Then the leases, which are the same three businesses and the same board read a
+            // second way: the sale is the suite above, the rent is this one. It runs after
+            // PROPERTY because a lease is keyed off a listing's id and gated by that board's
+            // own window, so an id renamed or a window that moved should name itself there
+            // rather than surface here as a lease that will not take. It runs after STATION
+            // because the one figure the queue told this item to watch - what running the place
+            // earns against what letting it out pays - is measured off the forecourt's own
+            // takings, so a margin that moved should fail as a forecourt first.
+            ("LEASES",      PropertyLeaseSmokeTests.Run),
             // Then the circuit, which is priced against the day-work board above it and gated
             // by the same cycle table: a board that moved should name itself as a day-work
             // failure before it surfaces here as relief work out-earning a race. It also runs

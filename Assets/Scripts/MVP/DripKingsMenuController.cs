@@ -588,6 +588,15 @@ namespace DripKings.MVP
         /// them silently; settling is idempotent per day, so the only thing that can go wrong
         /// here is nothing. Everything else is still earned: the board, the card and the yard
         /// all want a press. See <see cref="GasStation"/>.</para>
+        ///
+        /// <para><b>And time now costs, for one thing only, which is the other half of the same
+        /// sentence.</b> <see cref="PropertyLeases.SettleDueDays"/> moves a day's rent in
+        /// whichever direction a lease runs, and it is called <i>after</i> the forecourt's
+        /// settle rather than before it. That ordering is load-bearing and invisible: a player
+        /// renting a forecourt on a thin balance pays the rent out of the day's takings this
+        /// way round, and is evicted at dawn for want of credits that arrive at noon the other.
+        /// Both settles are idempotent per day, so the order is the only thing about this pair
+        /// that can decide anything - see <see cref="PropertyLeases"/>.</para>
         /// </summary>
         private void AdvanceClock()
         {
@@ -597,6 +606,10 @@ namespace DripKings.MVP
             // scene load. The clock has no tick by design, so this is the moment it moved.
             HangoutGathering.RefreshLive();
             GasStation.SettleDueDays();
+            // Rent after takings, deliberately. See the note above: this order is the
+            // difference between a leased forecourt that pays its own rent and one evicted
+            // before the day it owes for has earned anything.
+            PropertyLeases.SettleDueDays();
             MarkUiDirty();
         }
 

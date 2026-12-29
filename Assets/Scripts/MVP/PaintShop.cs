@@ -173,6 +173,26 @@ namespace DripKings.MVP
         public static bool OwnsPaintShop => Store.GetInt(OwnedKey, 0) == 1;
 
         /// <summary>
+        /// The id the property board and the lease table know the booth by. Spelled once, here,
+        /// and read by both of them rather than typed into either.
+        /// </summary>
+        public const string ListingId = "spray-booth";
+
+        /// <summary>
+        /// Whether the player <i>runs</i> the booth, as against whose name is on the deed.
+        /// <see cref="ResprayPrice"/> and the two notices read this; <see cref="OwnsPaintShop"/>
+        /// stays what decides whether the booth is on the for-sale board and whether it can be
+        /// let out.
+        ///
+        /// <para>The booth is where the split is easiest to see, because its whole return is a
+        /// price on one screen: an owner pays <see cref="OwnerJobPrice"/> for a respray and
+        /// everybody else pays <see cref="RetailJobPrice"/>. A tenant pays the owner's price -
+        /// it is their booth this month - and an owner who has let it out pays retail again,
+        /// which is the thing they gave up in exchange for the rent.</para>
+        /// </summary>
+        public static bool RunsPaintShop => PropertyLeases.Runs(ListingId, OwnsPaintShop);
+
+        /// <summary>
         /// What the booth costs to take on: the garage's price, because it is the garage's
         /// other counter.
         ///
@@ -214,7 +234,7 @@ namespace DripKings.MVP
         /// sells paint reads, so a booth that changes hands cannot leave a button saying the
         /// old price.
         /// </summary>
-        public static int ResprayPrice => OwnsPaintShop ? OwnerJobPrice : RetailJobPrice;
+        public static int ResprayPrice => RunsPaintShop ? OwnerJobPrice : RetailJobPrice;
 
         /// <summary>What a respray saves its owner, against what everybody else is asked.</summary>
         public static int OwnerSavingPerJob => RetailJobPrice - OwnerJobPrice;
@@ -335,7 +355,7 @@ namespace DripKings.MVP
         public static bool TryServe(int customerId, int day, out Row row)
         {
             row = default(Row);
-            if (!OwnsPaintShop) return false;
+            if (!RunsPaintShop) return false;
 
             int price = RetailJobPrice;
             int cost = MaterialCostPerJob;
@@ -396,7 +416,7 @@ namespace DripKings.MVP
         public static bool TryUpsell(ShopDemand.Row[] served, int day, out Row[] rows)
         {
             rows = NoRows;
-            if (!OwnsPaintShop || served == null || served.Length == 0) return false;
+            if (!RunsPaintShop || served == null || served.Length == 0) return false;
 
             var produced = new List<Row>();
             for (int i = 0; i < served.Length; i++)
@@ -425,9 +445,14 @@ namespace DripKings.MVP
                   "you " + OwnerJobPrice + " CR for the paint rather than " + RetailJobPrice +
                   " CR for the job.";
 
-        /// <summary>What the counter is charging this save, and who that is.</summary>
+        /// <summary>
+        /// What the counter is charging this save, and who that is. Reads
+        /// <see cref="RunsPaintShop"/> rather than the deed, so a tenant is quoted their own
+        /// booth's price and a landlord who has let it out is quoted DEP BOYS' - the two halves
+        /// of what a lease actually does, on the one screen a player sees it on.
+        /// </summary>
         public static string CounterNotice =>
-            OwnsPaintShop
+            RunsPaintShop
                 ? "YOUR BOOTH: " + OwnerJobPrice + " CR a respray, the paint only. You save " +
                   OwnerSavingPerJob + " CR a colour."
                 : "DEP BOYS CHARGE " + RetailJobPrice + " CR A RESPRAY. Owning the booth " +

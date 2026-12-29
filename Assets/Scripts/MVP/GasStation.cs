@@ -259,6 +259,25 @@ namespace DripKings.MVP
         /// <summary>Whether the player owns the forecourt.</summary>
         public static bool OwnsStation => Store.GetInt(OwnedKey, 0) == 1;
 
+        /// <summary>
+        /// The id the property board and the lease table know the forecourt by. Spelled once,
+        /// here, and read by both of them rather than typed into either.
+        /// </summary>
+        public const string ListingId = "gas-station";
+
+        /// <summary>
+        /// Whether the player <i>runs</i> the forecourt, as against whose name is on the deed.
+        /// Every operational read below goes through this - the tank, the markup dial, a day's
+        /// trade and the settle the hub calls - while <see cref="OwnsStation"/> stays what
+        /// decides whether the forecourt is on the for-sale board and whether it can be let.
+        ///
+        /// <para>This is the one of the three businesses where the difference is money rather
+        /// than a discount, because it is the only one that trades in a shipped build. A
+        /// leaseholder's days are settled here and the takings are theirs; a landlord who has
+        /// let it out settles nothing, which is what the rent is instead of.</para>
+        /// </summary>
+        public static bool RunsStation => PropertyLeases.Runs(ListingId, OwnsStation);
+
         /// <summary>Litres in the ground, never outside the tank's range.</summary>
         public static int FuelLitres =>
             Mathf.Clamp(Store.GetInt(FuelKey, 0), 0, TankCapacityLitres);
@@ -339,10 +358,10 @@ namespace DripKings.MVP
         public static bool MarkupIsStandard => MarkupPercent == StandardMarkupPercent;
 
         /// <summary>Whether the dial has anywhere left to go up.</summary>
-        public static bool CanRaiseMarkup => OwnsStation && MarkupPercent < MaxMarkupPercent;
+        public static bool CanRaiseMarkup => RunsStation && MarkupPercent < MaxMarkupPercent;
 
         /// <summary>Whether the dial has anywhere left to go down.</summary>
-        public static bool CanLowerMarkup => OwnsStation && MarkupPercent > MinMarkupPercent;
+        public static bool CanLowerMarkup => RunsStation && MarkupPercent > MinMarkupPercent;
 
         /// <summary>What the forecourt makes on one fill. Negative if it undercuts its own cost.</summary>
         public static int MarginPerFill => PricePerFill - WholesaleCostPerFill;
@@ -415,7 +434,7 @@ namespace DripKings.MVP
         /// </summary>
         public static bool TryRefill(int fills)
         {
-            if (!OwnsStation) return false;
+            if (!RunsStation) return false;
             if (fills <= 0 || fills > FillsMissing) return false;
             if (!ClassifiedsMarket.TrySpend(RefillCostFor(fills))) return false;
             Store.SetInt(FuelKey, FuelLitres + fills * LitresPerFill);
@@ -443,7 +462,7 @@ namespace DripKings.MVP
         /// </summary>
         public static bool TrySetMarkup(int percent)
         {
-            if (!OwnsStation) return false;
+            if (!RunsStation) return false;
             DemandSettings settings = Settings;
             if (percent < MinMarkupOf(settings) || percent > MaxMarkupOf(settings)) return false;
             Store.SetInt(MarkupKey, percent);
@@ -458,7 +477,7 @@ namespace DripKings.MVP
         /// </summary>
         public static bool TryNudgeMarkup(int steps)
         {
-            if (!OwnsStation || steps == 0) return false;
+            if (!RunsStation || steps == 0) return false;
             DemandSettings settings = Settings;
             int current = MarkupOf(settings);
             int wanted = Mathf.Clamp(current + steps * MarkupStepPercent,
@@ -622,7 +641,7 @@ namespace DripKings.MVP
         public static bool TryServe(int motoristId, int day, out Row row)
         {
             row = default;
-            if (!OwnsStation) return false;
+            if (!RunsStation) return false;
             if (!IsMotorist(motoristId)) return false;
             if (day < SimulationClock.FirstDay) return false;
 
@@ -677,7 +696,7 @@ namespace DripKings.MVP
         public static bool TryTrade(int day, out Row[] rows)
         {
             rows = NoRows;
-            if (!OwnsStation) return false;
+            if (!RunsStation) return false;
             if (day < SimulationClock.FirstDay) return false;
             if (day <= LastTradedDay) return false;
 
@@ -709,7 +728,7 @@ namespace DripKings.MVP
         /// </summary>
         public static int SettleDueDays()
         {
-            if (!OwnsStation) return 0;
+            if (!RunsStation) return 0;
 
             int today = SimulationClock.Day;
             int settled = 0;
@@ -753,7 +772,7 @@ namespace DripKings.MVP
         {
             get
             {
-                if (!OwnsStation) return ForSaleNotice;
+                if (!RunsStation) return ForSaleNotice;
                 int missing = FillsMissing;
                 if (missing <= 0)
                     return "Tank full. " + PricePerFill + " CR a fill, " + MarginPerFill +
@@ -847,7 +866,7 @@ namespace DripKings.MVP
             get
             {
                 int affordable = AffordableRefillFills;
-                if (!OwnsStation || affordable <= 0) return string.Empty;
+                if (!RunsStation || affordable <= 0) return string.Empty;
                 return "REFILL  -" + RefillCostFor(affordable) + " CR";
             }
         }

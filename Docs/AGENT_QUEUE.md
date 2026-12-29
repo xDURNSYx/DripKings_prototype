@@ -1113,9 +1113,34 @@ where sizing does not earn them a jump.
       business instead of three on day one, so the second sweep would have measured the first
       sweep's slate. Both halves of that are asserted, in both files, so they cannot drift.
       See the log entry.
-- [ ] **Leasing.** Lease one instead of buying, and lease out one you own. Watch the
+- [x] **Leasing.** Lease one instead of buying, and lease out one you own. Watch the
       balance: lease income must stay well under what running the place earns, or
       nobody runs anything.
+      Done on 2026-12-28. `PropertyLeases` reads the sale board - same ids, same prices, same
+      window - and holds the tenure, the rent and the two verbs. FOR LEASE is a real page: a
+      LEASE on a listing that is not yours, a LET on one that is, and the way out of either.
+      150 assertions in a new `LEASES` suite.
+      **The balance rule could not be read off daily income, and that is this item's finding.**
+      Only the forecourt earns anything per in-game day in a shipped build, because its settle
+      is the one the hub calls; `PaintShop.TryUpsell` has no caller outside its own suite and
+      `ShopDemand.TryServeToday` only the offline sweep, so the booth and the garage return a
+      **discount on the player's own spending** and nothing per day. A rent priced as a share of
+      that would have been a share of nothing, and letting a garage out would have been strictly
+      better than running one - the queue's own "nobody runs anything", arriving from the
+      opposite direction. So rent is the purchase price over a 100-day term (5 / 10 / 5 CR a
+      day) and letting out pays 60% of it (3 / 6 / 3). Measured: forecourt 32 CR/day run against
+      6 let, booth 21 capacity against 3, garage nothing per day against 52 CR of discount on
+      one part. All three printed in the marker line.
+      **What a lease changes is who runs the place, and that needed a seam rather than a flag.**
+      Each business now answers the deed and the keys separately - `OwnsShop` and `RunsShop`,
+      and the same pair on the other two - with every operational read moved to the keys. A
+      landlord who kept the wholesale counter while collecting rent on the shop would have been
+      running it twice, which is asserted rather than noted.
+      **And the invisible one: the hub settles rent after the forecourt's takings.** The other
+      order evicts a tenant on a thin balance at dawn for want of credits that arrive at noon.
+      The suite runs both orders from the same opening state and asserts the two outcomes, so a
+      later run tidying two adjacent lines in `AdvanceClock` fails rather than quietly evicting
+      everybody. See the log entry.
 
 ## FREE ROAM, sized 2026-12-28 — four pieces, topmost first
 

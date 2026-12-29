@@ -170,10 +170,17 @@ namespace DripKings.MVP
         /// <see cref="ListPaging.ClampPage"/> already clamps on read rather than on write, and
         /// its own note names exactly this case, "a listing withdrawn". A player left on page
         /// two of a board that is now one page lands on page one instead of on nothing.</para>
+        ///
+        /// <para><b>The seventh list is the first whose rows are not all the same kind of
+        /// thing.</b> <c>Lease</c> draws the lease board, which carries a business a player can
+        /// take on beside a business of theirs they can let out - two verbs in one column. It
+        /// pages off <see cref="PropertyLeases.RowCount"/> for the same reason <c>Business</c>
+        /// pages off the sale board: the count moves with the date and with what the player
+        /// owns, and <see cref="ListPaging.ClampPage"/> already clamps on read.</para>
         /// </summary>
         public enum PagedList
         {
-            DBayParts, DBayCars, DAutoZone, DepBoysFitting, DayWork, Business
+            DBayParts, DBayCars, DAutoZone, DepBoysFitting, DayWork, Business, Lease
         }
 
         /// <summary>Raised whenever the visible app changes, so the view can rebuild.</summary>
@@ -414,11 +421,12 @@ namespace DripKings.MVP
         /// <summary>
         /// What a CLASSIFIEDS page says it is for, in one line.
         ///
-        /// <para><b>Every section here is a skeleton, and the notice says so rather than
-        /// implying a listing that is not there.</b> Three of the five describe listings that
-        /// exist today under another app's name, and until those listings move the honest
-        /// line names the app still holding them — the habit the D-BAY notice set when it said
-        /// cars could not be bought until they could.</para>
+        /// <para><b>Three of the five sections are still skeletons, and their notices say so
+        /// rather than implying a listing that is not there.</b> Those that describe listings
+        /// existing today under another app's name say which app, until those listings move —
+        /// the habit the D-BAY notice set when it said cars could not be bought until they
+        /// could. FOR SALE and FOR LEASE are no longer among them: both read their own board,
+        /// so what their heading says is what their page is about to draw.</para>
         /// </summary>
         public static string NoticeForClassifieds(ClassifiedsSection section,
             ForSaleCategory category)
@@ -430,8 +438,11 @@ namespace DripKings.MVP
                            AppTitle(App.Jobs) + " until they move here.";
                 case ClassifiedsSection.ForSale:
                     return NoticeForCategory(category);
+                // The second leaf of this tree with listings of its own. It reads the lease
+                // table rather than naming a rent of its own, so the heading under the title
+                // says what the rent is doing to the balance this minute.
                 case ClassifiedsSection.ForLease:
-                    return "Nothing is listed to lease yet. Leasing is further down the queue.";
+                    return PropertyLeases.BoardNotice;
                 case ClassifiedsSection.Clubs:
                     return "Clubs are not built yet. Nothing here can be joined.";
                 case ClassifiedsSection.SocialMedia:
@@ -477,7 +488,7 @@ namespace DripKings.MVP
                 case JobsSection.Careers:
                     return "Standing positions and businesses for sale. These do not pay today.";
                 case JobsSection.Pumps:
-                    return GasStation.OwnsStation
+                    return GasStation.RunsStation
                         ? GasStation.PumpPriceNotice
                         : "The forecourt's own page. The station is listed for sale on CAREERS.";
                 default:

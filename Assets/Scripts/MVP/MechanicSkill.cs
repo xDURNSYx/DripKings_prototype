@@ -164,10 +164,14 @@ namespace DripKings.MVP
         /// <summary>
         /// Whether fitting this part costs nothing: the player's own hands, or their own
         /// shop. The one answer <see cref="ClassifiedsMarket.LaborPrice"/> asks.
+        ///
+        /// <para>The shop half is <see cref="ClassifiedsMarket.RunsShop"/> rather than the deed,
+        /// because a lift is used by whoever holds the keys: a tenant fits on the lift they
+        /// rent, and a landlord who has let the place out is a customer in it again.</para>
         /// </summary>
         public static bool NoLabourCharge(int index) =>
             ClassifiedsMarket.IsListing(index) &&
-            (CanSelfInstall(index) || ClassifiedsMarket.OwnsShop);
+            (CanSelfInstall(index) || ClassifiedsMarket.RunsShop);
 
         /// <summary>
         /// Who is fitting this part, in its own right. The words live here rather than in a
@@ -178,7 +182,7 @@ namespace DripKings.MVP
         {
             if (!ClassifiedsMarket.IsListing(index)) return string.Empty;
             if (CanSelfInstall(index)) return "YOU CAN FIT THIS";
-            if (ClassifiedsMarket.OwnsShop) return "YOUR SHOP FITS THIS";
+            if (ClassifiedsMarket.RunsShop) return "YOUR SHOP FITS THIS";
             if (IsHeavy(index)) return "SHOP JOB";
             return MilesRemaining(index) + " MI TO LEARN";
         }

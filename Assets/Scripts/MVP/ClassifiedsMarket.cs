@@ -167,6 +167,28 @@ namespace DripKings.MVP
         /// </summary>
         public static int Credits => Mathf.Max(0, Store.GetInt(CreditsKey, 0));
         public static bool OwnsShop => Store.GetInt(ShopKey, 0) == 1;
+
+        /// <summary>
+        /// The id the property board and the lease table know the garage by. Spelled once,
+        /// here, and read by both of them rather than typed into either.
+        /// </summary>
+        public const string ShopListingId = "mechanic-shop";
+
+        /// <summary>
+        /// Whether the player <i>runs</i> the garage, as against whose name is on the deed.
+        /// Every operational read - the wholesale counter, the free labour, the skill ladder's
+        /// shortcut and the cue that sends a player here - goes through this; the deed above
+        /// stays what decides whether the garage is on the for-sale board and whether it can be
+        /// let out.
+        ///
+        /// <para>The two were one question until leasing, and collapsing them again would break
+        /// in both directions at once: a player renting the garage would pay retail for parts
+        /// in a shop they are paying rent on, and a player letting theirs out would keep the
+        /// wholesale counter while collecting rent for it - which is running the place twice
+        /// and is the dominant strategy the queue's balance warning is about.</para>
+        /// </summary>
+        public static bool RunsShop => PropertyLeases.Runs(ShopListingId, OwnsShop);
+
         public static bool MechanicApplicationSent => Store.GetInt(AppliedKey, 0) == 1;
         public static bool OwnsPart(int index) =>
             IsValid(index) && Store.GetInt(PartKey(index), 0) == 1;
@@ -195,9 +217,13 @@ namespace DripKings.MVP
         public static int WholesalePartPrice(int index) =>
             IsValid(index) ? (Catalog[index].Price * 3 + 3) / 4 : 0;
 
-        /// <summary>What this player pays: wholesale while they own the shop, retail otherwise.</summary>
+        /// <summary>
+        /// What this player pays: wholesale while they run the shop, retail otherwise. Runs
+        /// rather than owns since leasing - a tenant buys at the counter they are paying rent
+        /// on, and a landlord who has let theirs out buys at the one they let.
+        /// </summary>
         public static int PartPrice(int index) =>
-            OwnsShop ? WholesalePartPrice(index) : RetailPartPrice(index);
+            RunsShop ? WholesalePartPrice(index) : RetailPartPrice(index);
 
         /// <summary>
         /// What a shop charges to fit this listing, before anyone's hands or lift come into

@@ -388,6 +388,10 @@ namespace DripKings.MVP
                 // this count falls and rises with the date, which is the one thing no other
                 // list here does - see the note on PagedList.
                 case PagedList.Business: return PropertyListings.AvailableCount;
+                // The lease board, which moves with the date like the sale board above it and
+                // also with what the player owns: a business bought stops being leasable and
+                // starts being lettable, which is a row either way.
+                case PagedList.Lease: return PropertyLeases.RowCount;
                 default: return ClassifiedsMarket.PartCount;
             }
         }
@@ -963,7 +967,11 @@ namespace DripKings.MVP
             const float rowStep = 80f;
             const float rowHeight = 72f;
 
+            // The deed heads the row and decides whether a BUY belongs on it; who runs the
+            // booth decides what the line under it says, because that line is a price. Same
+            // split as the forecourt's row on CAREERS, and for the same reason.
             bool owned = PaintShop.OwnsPaintShop;
+            bool runsBooth = PaintShop.RunsPaintShop;
 
             // The booth is a listing on the property board like the other two, so its row is
             // drawn the same way the careers rows now are: a BUY only on the days it is on the
@@ -973,11 +981,16 @@ namespace DripKings.MVP
             DripKingsUi.Panel(root, "Booth Row", 154f, rowTop, 970f, rowHeight,
                 DripKingsUi.Tile);
             DripKingsUi.Label(root, "Booth Title", 170f, rowTop + 6f, 602f, 28f,
-                owned ? "YOUR SPRAY BOOTH" : "SPRAY BOOTH FOR SALE", 20, DripKingsUi.Cream,
+                owned
+                    ? "YOUR SPRAY BOOTH"
+                    : runsBooth ? "SPRAY BOOTH ON YOUR LEASE" : "SPRAY BOOTH FOR SALE",
+                20, DripKingsUi.Cream,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
             DripKingsUi.Label(root, "Booth Note", 170f, rowTop + 36f, 700f, 24f,
                 owned ? PaintShop.ForSaleNotice
-                      : PropertyListings.WaitNotice(boothListing), 14, DripKingsUi.Muted,
+                      : runsBooth
+                          ? PropertyLeases.RunningNotice(boothListing)
+                          : PropertyListings.WaitNotice(boothListing), 14, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
             if (PropertyListings.IsAvailableToday(boothListing))
                 DripKingsUi.SmallButton(root, "Buy Booth", 884f, rowTop + 19f, 213f, 36f,
@@ -1218,7 +1231,11 @@ namespace DripKings.MVP
         /// </summary>
         private void DrawPumps(RectTransform root)
         {
-            if (!GasStation.OwnsStation)
+            // Runs rather than owns: this page is the dial, the tank and the takings, and all
+            // three belong to whoever holds the keys. A tenant prices the pumps they are
+            // paying rent on; an owner who has let the place out is looking at a forecourt
+            // somebody else is running, which is what the rent is instead of.
+            if (!GasStation.RunsStation)
             {
                 DripKingsUi.Panel(root, "Pump Row", 154f, 330f, 970f, 76f, DripKingsUi.Tile);
                 DripKingsUi.Label(root, "Pump Title", 172f, 336f, 700f, 30f,
@@ -1427,13 +1444,19 @@ namespace DripKings.MVP
             float shopTop = rowTop + rowStep;
             DripKingsUi.Panel(root, "Shop Row", 154f, shopTop, 970f, rowHeight, DripKingsUi.Tile);
             DripKingsUi.Label(root, "Shop Title", 170f, shopTop + 6f, 602f, 28f,
-                ClassifiedsMarket.OwnsShop ? "YOUR MECHANIC SHOP" : "MECHANIC SHOP FOR SALE",
+                ClassifiedsMarket.OwnsShop
+                    ? "YOUR MECHANIC SHOP"
+                    : ClassifiedsMarket.RunsShop
+                        ? "MECHANIC SHOP ON YOUR LEASE"
+                        : "MECHANIC SHOP FOR SALE",
                 20, DripKingsUi.Cream,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
             DripKingsUi.Label(root, "Shop Note", 170f, shopTop + 36f, 638f, 24f,
                 ClassifiedsMarket.OwnsShop
                     ? ClassifiedsMarket.ShopForSaleNotice
-                    : PropertyListings.WaitNotice(shopListing), 14, DripKingsUi.Muted,
+                    : ClassifiedsMarket.RunsShop
+                        ? PropertyLeases.RunningNotice(shopListing)
+                        : PropertyListings.WaitNotice(shopListing), 14, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
             if (PropertyListings.IsAvailableToday(shopListing))
                 DripKingsUi.SmallButton(root, "Buy Shop", 903f, shopTop + 19f, 194f, 36f,
@@ -1449,14 +1472,24 @@ namespace DripKings.MVP
 
             float stationTop = rowTop + 2f * rowStep;
             bool owned = GasStation.OwnsStation;
+            // Two questions, not one, since leasing: whose the forecourt is decides what this
+            // row is headed and whether a BUY belongs on it, and who runs it decides whether
+            // the refill control does. A tenant whose tank runs dry on a day the forecourt is
+            // off the board would otherwise be looking at "LISTED DAY 17" with no way to buy
+            // stock - a dead end reached by paying rent, which is the worst kind this board
+            // could have introduced.
+            bool runs = GasStation.RunsStation;
             DripKingsUi.Panel(root, "Station Row", 154f, stationTop, 970f, rowHeight,
                 DripKingsUi.Tile);
             DripKingsUi.Label(root, "Station Title", 170f, stationTop + 6f, 602f, 28f,
-                owned ? "YOUR GAS STATION" : "GAS STATION FOR SALE", 20, DripKingsUi.Cream,
+                owned
+                    ? "YOUR GAS STATION"
+                    : runs ? "GAS STATION ON YOUR LEASE" : "GAS STATION FOR SALE",
+                20, DripKingsUi.Cream,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
             DripKingsUi.Label(root, "Station Note", 170f, stationTop + 36f, 700f, 24f,
-                owned ? GasStation.ForecourtNotice
-                      : PropertyListings.WaitNotice(stationListing), 14, DripKingsUi.Muted,
+                runs ? GasStation.ForecourtNotice
+                     : PropertyListings.WaitNotice(stationListing), 14, DripKingsUi.Muted,
                 TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
 
             string refill = GasStation.RefillLabel;
@@ -1464,7 +1497,7 @@ namespace DripKings.MVP
                 DripKingsUi.SmallButton(root, "Buy Station", 884f, stationTop + 19f, 213f, 36f,
                     "BUY " + PropertyListings.PriceOf(stationListing) + " CR",
                     () => BuyListing(stationListing));
-            else if (!owned)
+            else if (!runs)
                 DripKingsUi.Label(root, "Station Listing", 884f, stationTop + 22f, 213f, 32f,
                     PropertyListings.StatusLabel(stationListing), 17, DripKingsUi.Gold,
                     TextAlignmentOptions.Center, FontStyles.Bold, false);
@@ -1559,6 +1592,16 @@ namespace DripKings.MVP
                 CurrentForSaleCategory == ForSaleCategory.Business)
             {
                 DrawBusinessListings(root);
+                return;
+            }
+
+            // FOR LEASE is the second leaf with listings of its own, and the first that draws
+            // two different verbs in one column. Branched here beside BUSINESS rather than
+            // inside the skeleton page, so the five leaves still waiting keep saying exactly
+            // what they said.
+            if (section == ClassifiedsSection.ForLease)
+            {
+                DrawLeaseListings(root);
                 return;
             }
 
@@ -1714,6 +1757,162 @@ namespace DripKings.MVP
             }
 
             SetNotice(PropertyListings.BoughtNotice(index));
+        }
+
+        /// <summary>
+        /// The lease board: a business a player can rent instead of buying, and a business of
+        /// theirs they can let out, in one column with the verb that fits each.
+        ///
+        /// <para><b>One page rather than two, and the row decides which verb it carries.</b>
+        /// The alternative was a TO RENT page and a TO LET page, which would have been two
+        /// pages that are empty at different times - nothing to rent once all three are owned,
+        /// nothing to let until one is. Here a business the player owns swaps its LEASE for a
+        /// LET the moment the deed lands, which is the one thing about this feature a player
+        /// has to understand and the cheapest place to show it.</para>
+        ///
+        /// <para><b>The row a player is already on a lease for carries the way out.</b> Not an
+        /// extra page and not a confirmation: a lease a player cannot end is a recurring debit
+        /// with no control attached, which is the dead end this board exists on the other side
+        /// of. Ending settles what is owed first - see
+        /// <see cref="PropertyLeases.TryEndLease"/> - so handing the keys back the day before
+        /// rent falls due is not a free day.</para>
+        ///
+        /// <para><b>And the last ending is reported here rather than nowhere.</b> A lease that
+        /// stopped because the rent went unpaid stopped while the clock was moving for some
+        /// other reason, so there was no press to answer and no screen that would have said so.
+        /// The board's own notice carries it until something else ends.</para>
+        /// </summary>
+        private void DrawLeaseListings(RectTransform root)
+        {
+            Header(root, SectionTitle(ClassifiedsSection.ForLease),
+                AppTitle(App.Classifieds) + " · " +
+                SectionTitle(ClassifiedsSection.ForLease));
+            UpTab(root, "Sections Tab", TabX(0), "SECTIONS");
+
+            int count = ListCount(PagedList.Lease);
+            if (count <= 0)
+            {
+                DripKingsUi.Panel(root, "Lease Empty Row", 154f, RowTop, 970f, RowHeight,
+                    DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Lease Empty Title", 171f, RowTop + 5f, 520f, 30f,
+                    "NOTHING TO RENT OR LET TODAY", 21, DripKingsUi.Cream,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Lease Empty Note", 171f, RowTop + 34f, 930f, 22f,
+                    PropertyLeases.BoardNotice, 14, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+                return;
+            }
+
+            int[] live = PropertyLeases.Rows();
+            int capacity = ListCapacity(PagedList.Lease);
+            int page = PageOf(PagedList.Lease);
+            int first = ListPaging.FirstRow(page, count, capacity);
+            int rows = ListPaging.RowsOnPage(page, count, capacity);
+
+            for (int slot = 0; slot < rows && first + slot < live.Length; slot++)
+            {
+                int listing = live[first + slot];
+                int index = listing;
+                string id = PropertyListings.IdOf(listing);
+                float y = RowTop + slot * RowStep;
+
+                bool onLease = PropertyLeases.IsLeasedIn(id);
+                bool letOut = PropertyLeases.IsLeasedOut(id);
+                string note = onLease || letOut
+                    ? PropertyLeases.RunningNotice(listing)
+                    : PropertyListings.IsOwned(listing)
+                        ? PropertyLeases.LetLineOf(listing)
+                        : PropertyLeases.LeaseLineOf(listing);
+
+                DripKingsUi.Panel(root, "Lease " + listing, 154f, y, 970f, RowHeight,
+                    DripKingsUi.Tile);
+                DripKingsUi.Label(root, "Lease Name " + listing, 171f, y + 5f, 520f, 30f,
+                    PropertyListings.TitleOf(listing), 21, DripKingsUi.Cream,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Bold, false);
+                DripKingsUi.Label(root, "Lease Note " + listing, 171f, y + 34f, 700f, 22f,
+                    note, 14, DripKingsUi.Muted,
+                    TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+
+                if (onLease)
+                    DripKingsUi.SmallButton(root, "Hand Back " + listing, 896f, y + 12f, 205f,
+                        38f, "HAND BACK THE KEYS", () => HandBackLease(index));
+                else if (letOut)
+                    DripKingsUi.SmallButton(root, "Take Back " + listing, 896f, y + 12f, 205f,
+                        38f, "TAKE IT BACK", () => TakeBackLease(index));
+                else if (PropertyListings.IsOwned(listing))
+                    DripKingsUi.SmallButton(root, "Let " + listing, 896f, y + 12f, 205f, 38f,
+                        "LET  +" + PropertyLeases.LetIncomeOf(listing) + " CR/DAY",
+                        () => LetListing(index));
+                else
+                    DripKingsUi.SmallButton(root, "Lease " + listing, 896f, y + 12f, 205f, 38f,
+                        "LEASE  " + PropertyLeases.RentOf(listing) + " CR/DAY",
+                        () => LeaseListing(index));
+            }
+
+            string ended = PropertyLeases.EndedNotice;
+            DripKingsUi.Label(root, "Lease Board Note", NoticeX, 543f,
+                NoticeWidth(Pages(PagedList.Lease), 950f), 23f,
+                string.IsNullOrEmpty(ended) ? PropertyLeases.BoardNotice : ended, 13,
+                DripKingsUi.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Normal, false);
+            PagerStrip(root, "Lease Board", PagedList.Lease);
+        }
+
+        /// <summary>
+        /// Takes a lease on a business through the lease board's own door. A refusal says why
+        /// in the model's words, for the reason <see cref="BuyListing"/> does: the four reasons
+        /// a lease is refused are four different things to do about.
+        /// </summary>
+        private void LeaseListing(int index)
+        {
+            if (!PropertyLeases.TryLeaseIn(index))
+            {
+                SetNotice(PropertyLeases.WhyNotLeasable(index) ??
+                    "That business could not be leased.");
+                return;
+            }
+
+            SetNotice(PropertyListings.TitleOf(index) + " is on your lease at " +
+                PropertyLeases.RentOf(index) + " CR a day, due from tomorrow. You run it from " +
+                "now; the rent comes off every time the day turns.");
+        }
+
+        /// <summary>Lets out a business the player owns.</summary>
+        private void LetListing(int index)
+        {
+            if (!PropertyLeases.TryLeaseOut(index))
+            {
+                SetNotice(PropertyLeases.WhyNotLettable(index) ??
+                    "That business could not be let.");
+                return;
+            }
+
+            SetNotice(PropertyListings.TitleOf(index) + " is let at " +
+                PropertyLeases.LetIncomeOf(index) + " CR a day. A tenant runs it until you " +
+                "take it back, so it earns you rent and nothing else.");
+        }
+
+        /// <summary>Hands the keys back on a lease the player is on.</summary>
+        private void HandBackLease(int index)
+        {
+            if (!PropertyLeases.TryHandBack(index))
+            {
+                SetNotice("That lease could not be ended.");
+                return;
+            }
+
+            SetNotice(PropertyLeases.EndedNotice);
+        }
+
+        /// <summary>Takes a business back off its tenant.</summary>
+        private void TakeBackLease(int index)
+        {
+            if (!PropertyLeases.TryTakeBack(index))
+            {
+                SetNotice("That tenancy could not be ended.");
+                return;
+            }
+
+            SetNotice(PropertyLeases.EndedNotice);
         }
 
         /// <summary>
@@ -1877,7 +2076,12 @@ namespace DripKings.MVP
             {
                 case ClassifiedsSection.HelpWanted: return "Day work and positions";
                 case ClassifiedsSection.ForSale: return "Cars, parts, businesses";
-                case ClassifiedsSection.ForLease: return "Nothing listed yet";
+                // A count rather than a description, the habit the BUSINESS row set, and the
+                // second live row in this index.
+                case ClassifiedsSection.ForLease:
+                    return PropertyLeases.RowCount == 1
+                        ? "1 to rent or let"
+                        : PropertyLeases.RowCount + " to rent or let";
                 case ClassifiedsSection.Clubs: return "Not built yet";
                 case ClassifiedsSection.SocialMedia: return "Not built yet";
                 default: return "";
